@@ -23,6 +23,12 @@ TAG = re.compile(r"v0\.1\.0-labs\.([1-9][0-9]{0,8})")
 ARCH = {"arm64": "arm64-v8a", "x64": "x86_64"}
 HISTORICAL_TAG = "v0.1.0-labs.12"
 HISTORICAL_SHA = "3a3f788d2e898839b2f88e4020c573cf7566d77e2d79650ae82cbbb6a77dea33"
+# Exact anonymous public release readbacks of the two public predecessors
+# shipped before the package-scoped install-permission Settings query.
+HISTORICAL_PUBLIC_PREDECESSORS = {
+    5013: "ef502dba947ce4da7653b7fac6e1d34d13850bcc5b605a5f8f9e28b41be6dd54",
+    5014: "facb673f4bc57b793d960bf9c6960f37e79c597ce9fd2bb7826d0edfb367b6ac",
+}
 RECEIPT = "assets/flutter_assets/assets/locale-package/receipt.json"
 REQUIRED = {"libapp.so", "libflutter.so", "libocf_engine.so", "libocf_labs_projectm.so",
             "libprojectM-4.so", "libc++_shared.so"}
@@ -40,12 +46,17 @@ def run(*args) -> str:
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
 
 
-def validate_manifest(apk: Path, analyzer: Path, *, public: bool) -> None:
+def validate_manifest(apk: Path, analyzer: Path, *, public: bool, historical_labs_predecessor_code=None) -> None:
     with tempfile.TemporaryDirectory(prefix="ocf-labs-public-manifest-") as temp:
         manifest = Path(temp) / "manifest.xml"
         manifest.write_text(run(analyzer, "manifest", "print", apk), encoding="utf-8")
+        historical = []
+        if historical_labs_predecessor_code is not None:
+            if not public or historical_labs_predecessor_code not in HISTORICAL_PUBLIC_PREDECESSORS:
+                raise ValueError("Historical predecessor manifest exception is not permitted")
+            historical = ["--historical-labs-predecessor-code", historical_labs_predecessor_code]
         run(sys.executable, ROOT / "check-android-installer-manifest.py",
-            "--channel", "github-labs" if public else "labs", manifest)
+            "--channel", "github-labs" if public else "labs", *historical, manifest)
 
 
 def verify_previous(args) -> None:
@@ -56,13 +67,19 @@ def verify_previous(args) -> None:
         raise ValueError("Previous Labs bytes differ")
     if args.previous_tag == HISTORICAL_TAG and args.previous_sha256 != HISTORICAL_SHA:
         raise ValueError("Historical .12 is pinned")
+    if previous_code in HISTORICAL_PUBLIC_PREDECESSORS and args.previous_sha256 != HISTORICAL_PUBLIC_PREDECESSORS[previous_code]:
+        raise ValueError("Historical public Labs predecessor is pinned")
     if previous_code < 5012:
         raise ValueError("Public Labs starts after the retained .12 lineage")
     check_identity(run(args.build_tools / "aapt2", "dump", "badging", args.previous),
                    previous_code, args.previous_tag[1:])
     assert_signer(run(args.build_tools / "apksigner", "verify", "--verbose",
                       "--print-certs", args.previous))
-    validate_manifest(args.previous, args.analyzer, public=previous_code > 5012)
+    if previous_code in HISTORICAL_PUBLIC_PREDECESSORS:
+        validate_manifest(args.previous, args.analyzer, public=True,
+                          historical_labs_predecessor_code=previous_code)
+    else:
+        validate_manifest(args.previous, args.analyzer, public=previous_code > 5012)
 
 
 def verify_candidate(args, signed: Path, unsigned: Path, version: str, code: int) -> dict:

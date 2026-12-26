@@ -21,10 +21,18 @@ PACKAGES = {
 }
 
 
-def check(path, channel):
+def check(path, channel, *, historical_labs_predecessor_code=None):
     root = ET.parse(path).getroot()
     if root.get("package") != PACKAGES[channel]:
         raise ValueError("Unexpected Android package for distribution")
+    # Only the receipt tool's exact pinned historical public predecessors
+    # may use the version-bound original query contract. A new candidate or
+    # any other distribution must never inherit this exception.
+    if historical_labs_predecessor_code is not None and (
+        channel != "github-labs" or historical_labs_predecessor_code not in (5013, 5014)
+        or root.get(ANDROID + "versionCode") != str(historical_labs_predecessor_code)
+    ):
+        raise ValueError("Historical Labs predecessor scope is not exact")
     names = [
         node.get(ANDROID + "name")
         for node in root
@@ -52,8 +60,15 @@ def check(path, channel):
         return
     if names.count(INSTALL) != 1 or len(providers) != 1 or len(actions) != 1:
         raise ValueError("GitHub Preview installer manifest is incomplete")
-    if len(settings_queries) != 1 or [node.attrib for node in settings_queries[0].findall("data")] != [{ANDROID + "scheme": "package"}]:
-        raise ValueError("GitHub installer permission screen query must be package scoped")
+    if historical_labs_predecessor_code is not None:
+        if settings_queries:
+            raise ValueError("Historical Labs predecessor query differs from its original contract")
+    else:
+        if (len(settings_queries) != 1
+                or [node.attrib for node in settings_queries[0].findall("action")] != [{ANDROID + "name": SETTINGS_ACTION}]
+                or [node.attrib for node in settings_queries[0].findall("data")] != [{ANDROID + "scheme": "package"}]
+                or len(list(settings_queries[0])) != 2):
+            raise ValueError("GitHub installer permission screen query must be package scoped")
     provider = providers[0]
     exact = {
         "name": PROVIDER,
@@ -68,10 +83,11 @@ def check(path, channel):
 if __name__ == "__main__":
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--channel", required=True, choices=PACKAGES)
+    args.add_argument("--historical-labs-predecessor-code", type=int, choices=(5013, 5014))
     args.add_argument("manifest", type=Path)
     parsed = args.parse_args()
     try:
-        check(parsed.manifest, parsed.channel)
+        check(parsed.manifest, parsed.channel, historical_labs_predecessor_code=parsed.historical_labs_predecessor_code)
     except (ValueError, OSError, ET.ParseError) as error:
         args.error(str(error))
     print(f"Verified {parsed.channel} installer manifest")

@@ -42,10 +42,30 @@ class LabsReceiptTest(unittest.TestCase):
             mod.verify_previous(args)
             check.assert_called_once_with(args.previous,args.analyzer,public=False)
             check.reset_mock()
-            args.previous_tag = "v0.1.0-labs.13"
-            args.tag = "v0.1.0-labs.14"
-            mod.verify_previous(args)
-            check.assert_called_once_with(args.previous,args.analyzer,public=True)
+            for code in (5013,5014):
+                args.previous_tag = f"v0.1.0-labs.{code-5000}"
+                args.tag = f"v0.1.0-labs.{code-4999}"
+                args.previous_sha256 = mod.HISTORICAL_PUBLIC_PREDECESSORS[code]
+                with patch.object(mod,"sha",return_value=args.previous_sha256):
+                    mod.verify_previous(args)
+                    check.assert_called_once_with(args.previous,args.analyzer,public=True,historical_labs_predecessor_code=code)
+                    check.reset_mock()
+            args.previous_tag = "v0.1.0-labs.15"
+            args.tag = "v0.1.0-labs.16"
+            args.previous_sha256 = "f"*64
+            with patch.object(mod,"sha",return_value=args.previous_sha256):
+                mod.verify_previous(args)
+                check.assert_called_once_with(args.previous,args.analyzer,public=True)
+
+    def test_historical_public_wrong_bytes_rejected_before_manifest_or_signer(self):
+        for code in (5013,5014):
+            args=self.args()
+            args.previous_tag=f"v0.1.0-labs.{code-5000}"
+            args.tag=f"v0.1.0-labs.{code-4999}"
+            args.previous_sha256="f"*64
+            with patch.object(mod,"sha",return_value=args.previous_sha256),                  patch.object(mod,"run",side_effect=AssertionError("wrong historical bytes")),                  self.assertRaisesRegex(ValueError,"pinned"):
+                mod.verify_previous(args)
+
 
 if __name__ == "__main__":
     unittest.main()
