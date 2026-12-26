@@ -485,3 +485,23 @@ the real Labs routes, migration, four-language 320px/200% text controls,
 manual/cue override, pause, seek, reset and no-image. Headless raster and
 synthetic timing tests are not physical phone performance or installed
 package proof. No new release or signature is authorized by this draft.
+
+### Refined CC0 humanoid checkpoint (subsequent source draft)
+
+The detailed renderer now selects the verified higher-fidelity
+[MPFB-derived geometry](third-party/mpfb-humanoid/INTEGRATION.md) by default.
+The previous original procedural model and two-pose proof above describe
+the earlier source checkpoint, not the new default. Three distinct
+full-coverage neutral-satin poses, precise conceptual surface/internal
+chakra anchors, feet/crown convergence, and actual body-map stick fallback
+are bound to the same scene/cue model. The exact supine asset is pre-posed;
+its single verified coordinate conversion prevents double rotation. The
+field adds soft convergence glows, direction-travelling trails and a
+central return through the internal symbolic seeds while preserving
+the same direction, color/extent/style/speed, static/reduced-motion,
+manual override, background-bed-independent cue and no-image controls.
+Attribution is visible in rendering settings and retained with the pinned
+upstream source and asset receipt. No soundtrack, medical/physiological
+claim or automatic inference from user script text is involved. The
+synthetic timed cue still does not claim existing authored audio has
+embedded video tracks or that any new physical-device build is admitted.

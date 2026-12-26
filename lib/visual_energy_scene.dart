@@ -8,53 +8,12 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import 'visual_energy_scene_settings.dart';
+import 'visual_energy_model.dart';
+import 'mpfb_humanoid_model.dart';
+export 'visual_energy_model.dart';
 import 'visual_humanoid_mesh_data.dart';
 
 const _tau = math.pi * 2;
-
-/// Body-local coordinates. x: right; y: front; z: headward. The supine
-/// transform rotates every body, field, and anchor together, not just a bitmap.
-class EnergyPoint {
-  const EnergyPoint(this.x, this.y, this.z);
-  final double x, y, z;
-  EnergyPoint operator +(EnergyPoint p) =>
-      EnergyPoint(x + p.x, y + p.y, z + p.z);
-  EnergyPoint operator *(double d) => EnergyPoint(x * d, y * d, z * d);
-  double dot(EnergyPoint p) => x * p.x + y * p.y + z * p.z;
-  EnergyPoint get normalized {
-    final norm = math.sqrt(dot(this));
-    return norm < 1e-9 ? this : this * (1 / norm);
-  }
-
-  EnergyPoint transform(HumanoidPose pose) =>
-      pose == HumanoidPose.supine ? EnergyPoint(x, -z, y) : this;
-}
-
-/// Immutable, versioned, bundled model geometry and conceptual pose anchors.
-/// An admitted replacement can supply the same compact mesh format without
-/// changing state, cue IDs, animation math or renderer. Native code and external
-/// file paths are not accepted by this type through script inputs.
-class EnergyHumanoidModel {
-  const EnergyHumanoidModel({
-    required this.id,
-    required this.standingMesh,
-    required this.seatedMesh,
-    required this.standingAnchors,
-    required this.seatedAnchors,
-    required this.standingFeet,
-    required this.seatedFeet,
-    this.lowerBound = const EnergyPoint(-.64, -.16, -1.15),
-    this.upperBound = const EnergyPoint(.64, .51, 1.04),
-  });
-  final String id, standingMesh, seatedMesh;
-  final List<EnergyPoint> standingAnchors, seatedAnchors;
-  final EnergyPoint standingFeet, seatedFeet, lowerBound, upperBound;
-
-  EnergyPoint anchor(int index, HumanoidPose pose) =>
-      (pose == HumanoidPose.seated ? seatedAnchors : standingAnchors)[index];
-  EnergyPoint feet(HumanoidPose pose) =>
-      pose == HumanoidPose.seated ? seatedFeet : standingFeet;
-}
 
 const _originalAnchors = [
   EnergyPoint(0, .045, -.545),
@@ -125,19 +84,13 @@ EnergyPoint toroidalPoint(
 }) {
   final p = progress % 1;
   final feet = model.feet(pose), crown = model.anchor(6, pose);
-  final bottom = feet.z, feetY = feet.y, top = crown.z;
+  final bottom = feet.z, top = crown.z;
 
   final rise = .27 + .08 * (extent - 1);
   final radius = 1.02 + .27 * (extent - 1);
   final sign = clockwise ? 1.0 : -1.0;
-  if (p >= .86) {
-    final t = (p - .86) / .14;
-    return EnergyPoint(
-      0,
-      feetY * math.pow(1 - t, 3),
-      bottom + (top - bottom) * t,
-    );
-  }
+  if (p >= .86) return model.innerReturn(pose, (p - .86) / .14);
+
   final t = p / .86;
   final sine = math.sin(math.pi * t);
   final r = radius * math.pow(math.max(0, sine), .72);
@@ -147,8 +100,8 @@ EnergyPoint toroidalPoint(
       rise * math.sin(_tau * t);
   final theta = strand + sign * _tau * (.24 + .06 * math.cos(strand * 3)) * t;
   return EnergyPoint(
-    r * math.sin(theta),
-    feetY * t * t + r * math.cos(theta),
+    crown.x + (feet.x - crown.x) * t * t + r * math.sin(theta),
+    crown.y + (feet.y - crown.y) * t * t + r * math.cos(theta),
     z,
   );
 }
@@ -188,9 +141,9 @@ class _Projection {
     // Fit the posed model and the largest visible field. Do not crop front
     // vortex mouths or crowns when the user changes posture or aspect.
     final points = <EnergyPoint>[
-      for (final x in [model.lowerBound.x, model.upperBound.x])
-        for (final y in [model.lowerBound.y, model.upperBound.y])
-          for (final z in [model.lowerBound.z, model.upperBound.z])
+      for (final x in [model.minBound(pose).x, model.maxBound(pose).x])
+        for (final y in [model.minBound(pose).y, model.maxBound(pose).y])
+          for (final z in [model.minBound(pose).z, model.maxBound(pose).z])
             EnergyPoint(x, y, z),
       for (var i = 0; i < 7; i++)
         for (var j = 0; j < 8; j++)
@@ -251,57 +204,62 @@ class _Mesh {
   _Mesh(this.vertices, this.normals, this.faces);
   final List<EnergyPoint> vertices, normals;
   final Uint16List faces;
-  static final _cache = <(EnergyHumanoidModel, bool), _Mesh>{};
-  static _Mesh read(
-    EnergyHumanoidModel model,
-    bool seated,
-  ) => _cache.putIfAbsent((model, seated), () {
-    final data = Uint8List.fromList(
-      zlib.decode(base64Decode(seated ? model.seatedMesh : model.standingMesh)),
-    );
-    final b = ByteData.sublistView(data);
-    final n = b.getUint32(0, Endian.little), f = b.getUint32(4, Endian.little);
-    if (n < 100 ||
-        n > 20000 ||
-        f < 100 ||
-        f > 50000 ||
-        data.length != 8 + n * 9 + f * 6) {
-      throw const FormatException('Invalid bundled mesh');
-    }
-    final vertices = <EnergyPoint>[], normals = <EnergyPoint>[];
-    for (var i = 0; i < n; i++) {
-      final k = 8 + i * 6;
-      vertices.add(
-        EnergyPoint(
-          b.getInt16(k, Endian.little) / 16000,
-          b.getInt16(k + 2, Endian.little) / 16000,
-          b.getInt16(k + 4, Endian.little) / 16000,
-        ),
-      );
-      final no = 8 + n * 6 + i * 3;
-      normals.add(
-        EnergyPoint(
-          b.getInt8(no) / 127,
-          b.getInt8(no + 1) / 127,
-          b.getInt8(no + 2) / 127,
-        ),
-      );
-    }
-    final faces = Uint16List(f * 3);
-    for (var i = 0; i < faces.length; i++) {
-      faces[i] = b.getUint16(8 + n * 9 + i * 2, Endian.little);
-      if (faces[i] >= n)
-        throw const FormatException('Invalid bundled mesh index');
-    }
-    return _Mesh(vertices, normals, faces);
-  });
+  static final _cache = <(EnergyHumanoidModel, HumanoidPose), _Mesh>{};
+  static _Mesh read(EnergyHumanoidModel model, HumanoidPose pose) =>
+      _cache.putIfAbsent((model, pose), () {
+        final data = Uint8List.fromList(
+          zlib.decode(base64Decode(model.mesh(pose))),
+        );
+        final b = ByteData.sublistView(data);
+        final n = b.getUint32(0, Endian.little),
+            f = b.getUint32(4, Endian.little);
+        if (n < 100 ||
+            n > 20000 ||
+            f < 100 ||
+            f > 50000 ||
+            data.length != 8 + n * 9 + f * 6) {
+          throw const FormatException('Invalid bundled mesh');
+        }
+        final vertices = <EnergyPoint>[], normals = <EnergyPoint>[];
+        for (var i = 0; i < n; i++) {
+          final k = 8 + i * 6;
+          vertices.add(
+            model.storedToBodyLocal(
+              EnergyPoint(
+                b.getInt16(k, Endian.little) / 16000,
+                b.getInt16(k + 2, Endian.little) / 16000,
+                b.getInt16(k + 4, Endian.little) / 16000,
+              ),
+              pose,
+            ),
+          );
+          final no = 8 + n * 6 + i * 3;
+          normals.add(
+            model.storedToBodyLocal(
+              EnergyPoint(
+                b.getInt8(no) / 127,
+                b.getInt8(no + 1) / 127,
+                b.getInt8(no + 2) / 127,
+              ),
+              pose,
+            ),
+          );
+        }
+        final faces = Uint16List(f * 3);
+        for (var i = 0; i < faces.length; i++) {
+          faces[i] = b.getUint16(8 + n * 9 + i * 2, Endian.little);
+          if (faces[i] >= n)
+            throw const FormatException('Invalid bundled mesh index');
+        }
+        return _Mesh(vertices, normals, faces);
+      });
 }
 
 /// Original projected mesh, smooth per-vertex light, static body cached at
 /// each pose/view size. Flutter Canvas composites the vertices on the selected
 /// native rendering backend; this is a CPU projection, not a native 3D API.
 class EnergySceneRenderer {
-  EnergySceneRenderer({this.model = originalEnergyHumanoid});
+  EnergySceneRenderer({this.model = mpfbEnergyHumanoid});
   final EnergyHumanoidModel model;
   Size? _size;
   HumanoidPose? _pose;
@@ -330,29 +288,20 @@ class EnergySceneRenderer {
 
   ui.Vertices _bodyVertices(_Projection p) {
     if (_body != null) return _body!;
-    final mesh = _Mesh.read(model, p.pose == HumanoidPose.seated);
+    final mesh = _Mesh.read(model, p.pose);
     final points = mesh.vertices.map(p.project).toList();
     final colors = <Color>[];
-    const dark = Color(0xff10243a),
-        lit = Color(0xff83bfd4),
-        rim = Color(0xffb5ecff);
+    const dark = Color(0xff20334a),
+        lit = Color(0xffb2d7e8),
+        rim = Color(0xffd3f1ff);
     final l = const EnergyPoint(-.42, .63, .66).normalized;
     for (var i = 0; i < mesh.normals.length; i++) {
       final n = p.view(mesh.normals[i]);
       final v = EnergyPoint(n.$1, n.$3, n.$2).normalized;
       final illumination = math.max(0.0, v.dot(l));
       final edge = math.pow((1 - v.y.abs()).clamp(0.0, 1.0), 2.4).toDouble();
-      final shade = Color.lerp(dark, lit, .14 + illumination * .72)!;
-      final point = mesh.vertices[i];
-      var faceShade = 0.0;
-      if (point.y > .092 && point.z > .67 && point.z < .92) {
-        final dx = (point.x.abs() - .056) / .034;
-        final dz = (point.z - .823) / .012;
-        faceShade = .17 * math.exp(-(dx * dx + dz * dz));
-      }
-      colors.add(
-        Color.lerp(Color.lerp(shade, rim, edge * .42)!, dark, faceShade)!,
-      );
+      final shade = Color.lerp(dark, lit, .18 + illumination * .72)!;
+      colors.add(Color.lerp(shade, rim, edge * .37)!);
     }
     final visible = <(int, double)>[];
     final f = mesh.faces;
@@ -483,6 +432,21 @@ class EnergySceneRenderer {
           phase,
           true,
         );
+      if (field) {
+        final crown = p.project(model.anchor(6, p.pose)).$1;
+        final feet = p.project(model.feet(p.pose)).$1;
+        _glow(canvas, crown, unit * .054, fieldColor, .50);
+        _glow(canvas, feet, unit * .054, fieldColor, .48);
+        for (var i = 0; i < 3; i++) {
+          final t = .86 + .14 * ((phase + i / 3) % 1);
+          final q = p
+              .project(
+                toroidalPoint(t, 0, p.pose, extent, clockwise, model: model),
+              )
+              .$1;
+          _glow(canvas, q, unit * .019, fieldColor, .50);
+        }
+      }
       for (final v in vortices.where((v) => !v.active)) {
         _vortex(canvas, p, v, phase, settings);
       }
@@ -577,33 +541,70 @@ class EnergySceneRenderer {
         ..color = const Color(0xff9db8cb);
       void line(EnergyPoint a, EnergyPoint b) =>
           canvas.drawLine(p.project(a).$1, p.project(b).$1, person);
-      final head = p.project(const EnergyPoint(0, .015, .809)).$1;
-      canvas.drawCircle(head, p.scale * .13, person);
-      line(
-        const EnergyPoint(0, 0, .65),
-        EnergyPoint(0, 0, seated ? -.42 : -.34),
-      );
-      for (final side in [-1.0, 1.0]) {
-        final shoulder = EnergyPoint(side * .23, 0, .32);
-        final elbow = seated
-            ? EnergyPoint(side * .38, .01, -.03)
-            : EnergyPoint(side * .327, .009, -.025);
-        final hand = seated
-            ? EnergyPoint(side * .55, .19, -.44)
-            : EnergyPoint(side * .37, .04, -.41);
-        line(const EnergyPoint(0, 0, .39), shoulder);
-        line(shoulder, elbow);
-        line(elbow, hand);
-        final hip = EnergyPoint(side * .12, 0, seated ? -.45 : -.37);
-        final knee = seated
-            ? EnergyPoint(side * .492, .298, -.586)
-            : EnergyPoint(side * .131, .027, -.731);
-        final ankle = seated
-            ? EnergyPoint(side * .026, .471, -.727)
-            : EnergyPoint(side * .141, .068, -1.082);
-        line(EnergyPoint(0, 0, seated ? -.42 : -.34), hip);
-        line(hip, knee);
-        line(knee, ankle);
+      final joint = model.bodyMap(settings.pose);
+      if (joint.keys.toSet().containsAll([
+        'head',
+        'neck_01',
+        'spine_03',
+        'spine_02',
+        'spine_01',
+        'pelvis',
+        for (final side in ['l', 'r']) ...[
+          'clavicle_$side',
+          'upperarm_$side',
+          'lowerarm_$side',
+          'hand_$side',
+          'thigh_$side',
+          'calf_$side',
+          'foot_$side',
+        ],
+      ])) {
+        final head = p.project(joint['head']!).$1;
+        canvas.drawCircle(head, p.scale * .095, person);
+        void link(String a, String b) => line(joint[a]!, joint[b]!);
+        link('head', 'neck_01');
+        link('neck_01', 'spine_03');
+        link('spine_03', 'spine_02');
+        link('spine_02', 'spine_01');
+        link('spine_01', 'pelvis');
+        for (final side in ['l', 'r']) {
+          link('neck_01', 'clavicle_$side');
+          link('clavicle_$side', 'upperarm_$side');
+          link('upperarm_$side', 'lowerarm_$side');
+          link('lowerarm_$side', 'hand_$side');
+          link('pelvis', 'thigh_$side');
+          link('thigh_$side', 'calf_$side');
+          link('calf_$side', 'foot_$side');
+        }
+      } else {
+        final head = p.project(const EnergyPoint(0, .015, .809)).$1;
+        canvas.drawCircle(head, p.scale * .13, person);
+        line(
+          const EnergyPoint(0, 0, .65),
+          EnergyPoint(0, 0, seated ? -.42 : -.34),
+        );
+        for (final side in [-1.0, 1.0]) {
+          final shoulder = EnergyPoint(side * .23, 0, .32);
+          final elbow = seated
+              ? EnergyPoint(side * .38, .01, -.03)
+              : EnergyPoint(side * .327, .009, -.025);
+          final hand = seated
+              ? EnergyPoint(side * .55, .19, -.44)
+              : EnergyPoint(side * .37, .04, -.41);
+          line(const EnergyPoint(0, 0, .39), shoulder);
+          line(shoulder, elbow);
+          line(elbow, hand);
+          final hip = EnergyPoint(side * .12, 0, seated ? -.45 : -.37);
+          final knee = seated
+              ? EnergyPoint(side * .492, .298, -.586)
+              : EnergyPoint(side * .131, .027, -.731);
+          final ankle = seated
+              ? EnergyPoint(side * .026, .471, -.727)
+              : EnergyPoint(side * .141, .068, -1.082);
+          line(EnergyPoint(0, 0, seated ? -.42 : -.34), hip);
+          line(hip, knee);
+          line(knee, ankle);
+        }
       }
       for (final v in vortices) {
         if (v.strength <= 0) continue;
@@ -695,8 +696,8 @@ class EnergySceneRenderer {
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = math.max(.8, scale * (ribbons ? .037 : .014))
-          ..color = tint.withValues(alpha: front ? .09 : .10),
+          ..strokeWidth = math.max(.8, scale * (ribbons ? .048 : .019))
+          ..color = tint.withValues(alpha: front ? .11 : .17),
       );
       c.drawPath(
         path,
@@ -704,8 +705,8 @@ class EnergySceneRenderer {
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = math.max(.55, scale * (ribbons ? .011 : .0055))
-          ..color = tint.withValues(alpha: front ? .28 : .34),
+          ..strokeWidth = math.max(.55, scale * (ribbons ? .014 : .006))
+          ..color = tint.withValues(alpha: front ? .40 : .48),
       );
       c.drawPath(
         path,
@@ -717,7 +718,7 @@ class EnergySceneRenderer {
             tint,
             Colors.white,
             .25,
-          )!.withValues(alpha: front ? .35 : .32),
+          )!.withValues(alpha: front ? .52 : .48),
       );
       // Continuously moving beads and short tapered trails, no opacity pulses.
       for (var b = 0; b < 2; b++) {
@@ -737,8 +738,9 @@ class EnergySceneRenderer {
         final r = math.max(1.0, scale * (front ? .019 : .011));
         _glow(c, q.$1, r, tint, front ? .85 : .30);
         final trail = Path()..moveTo(q.$1.dx, q.$1.dy);
-        for (var k = 1; k <= 7; k++) {
-          final prev = (t - k * .005 + 1) % 1;
+        var tail = q.$1;
+        for (var k = 1; k <= 12; k++) {
+          final prev = (t - k * .006 + 1) % 1;
           final w = p.project(
             toroidalPoint(
               prev,
@@ -751,15 +753,24 @@ class EnergySceneRenderer {
           );
           if ((w.$2 >= -.025 || prev >= .86) != front) break;
           trail.lineTo(w.$1.dx, w.$1.dy);
+          tail = w.$1;
         }
-        c.drawPath(
-          trail,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = math.max(.7, r * .65)
-            ..strokeCap = StrokeCap.round
-            ..color = tint.withValues(alpha: front ? .65 : .28),
-        );
+        if (tail != q.$1)
+          c.drawPath(
+            trail,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = math.max(.7, r * .8)
+              ..strokeCap = StrokeCap.round
+              ..shader = ui.Gradient.linear(q.$1, tail, [
+                Color.lerp(
+                  tint,
+                  Colors.white,
+                  .4,
+                )!.withValues(alpha: front ? .76 : .42),
+                tint.withValues(alpha: 0),
+              ]),
+          );
       }
     }
   }

@@ -315,6 +315,29 @@ class EnergySceneControls extends StatelessWidget {
         },
         (v) => emit(settings.copyWith(quality: v)),
       ),
+      ExpansionTile(
+        title: Text(
+          t(
+            '3D model attribution (CC0)',
+            'Créditos del modelo 3D (CC0)',
+            'Créditos do modelo 3D (CC0)',
+            'Crédits du modèle 3D (CC0)',
+          ),
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              t(
+                'Humanoid geometry adapted from MakeHuman Community MPFB core assets, CC0 1.0. Base mesh credits: Data Collection AB, Joel Palmius and Jonas Hauquier. Pinned source: github.com/makehumancommunity/mpfb2 (30c159e).',
+                'Geometría humanoide adaptada de recursos básicos MPFB de MakeHuman Community, CC0 1.0. Créditos de la malla: Data Collection AB, Joel Palmius y Jonas Hauquier. Fuente: github.com/makehumancommunity/mpfb2 (30c159e).',
+                'Geometria humanoide adaptada dos recursos básicos MPFB da MakeHuman Community, CC0 1.0. Créditos da malha: Data Collection AB, Joel Palmius e Jonas Hauquier. Fonte: github.com/makehumancommunity/mpfb2 (30c159e).',
+                'Géométrie humanoïde adaptée des ressources de base MPFB de MakeHuman Community, CC0 1.0. Crédits du maillage : Data Collection AB, Joel Palmius et Jonas Hauquier. Source : github.com/makehumancommunity/mpfb2 (30c159e).',
+              ),
+            ),
+          ),
+        ],
+      ),
       _choices(
         t(
           'Field style',
