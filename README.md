@@ -10,7 +10,7 @@ The shared OCF app is free and open source, with local practice data, no account
 
 1. Back up existing OCF data. Download the signed ARM64 Labs APK from the exact release page and check its published checksum. No x64 Labs APK is currently offered. Install with Android's own confirmation; never uninstall an existing copy just to update it.
 2. In **Play → Visual practice (Labs)**, choose **Stillwater 3D** or **Learn Energy Bar Tool · Focus 10**. The original Energy Ball, Energy Conversion Box, REBAL circulation and Seven chakra centers remain available as lightweight studies.
-3. Both 3D routes are bundled offline: drag to rotate, pinch to zoom, choose posture and visual controls, or hide imagery/use the lightweight view. Their independent **Audio settings** offer a Focus bed or optional narration from eligible Library or file sources. Audio is never required; it does not determine the visual color, body layer or pose.
+3. Both 3D routes are bundled offline: drag to rotate, pinch to zoom, choose posture and visual controls, or hide imagery/use the lightweight view. Their independent **Audio settings** offer a Focus bed, optional narration, or both from eligible Library or file sources. Audio is never required; it does not determine the visual color, body layer or pose.
 4. Check future signed Labs updates in **Settings → About OCF → App updates**; the updater only uses this dedicated repository. If Android has not allowed installation from OCF Labs, follow the explicit permission Settings action or use the verified Downloads fallback. [Update instructions and verification limits](docs/ANDROID_LABS_RELEASES.md).
 
 ### Actual installed Labs .15 screenshots
