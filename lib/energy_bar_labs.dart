@@ -101,7 +101,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
       _audioLoaded = false,
       _audioError = false,
       _frameSending = false;
-  int? _pendingFrame;
+  int? _pendingFrame, _lastHostFrame;
   bool _backgrounded = false;
   PlaybackState _guidedState = PlaybackState.stopped;
   int _generation = 0;
@@ -202,6 +202,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         return;
       }
       _audioActive = true;
+      _lastHostFrame = null;
       if (_backgrounded && access.engine.state == PlaybackState.playing) {
         access.engine.pause();
         access.changed();
@@ -246,6 +247,8 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     final access = widget.audio;
     if (!mounted || !_audioActive || access == null) return;
     try {
+      final previousState = _guidedState;
+      final previousPosition = _position;
       final state = access.engine.state;
       _guidedState = state;
       final elapsed = access.engine.timelineElapsed;
@@ -257,7 +260,13 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         _audioTimer?.cancel();
       }
       _queueHostFrame();
-      setState(() {});
+      // Native frames retain sub-second precision, visible/accessibility
+      // clocks update once per second playing and exactly when paused.
+      if (state != previousState ||
+          (state == PlaybackState.playing
+              ? _position.floor() != previousPosition.floor()
+              : (_position - previousPosition).abs() >= .001))
+        setState(() {});
       if (state == PlaybackState.expired || state == PlaybackState.stopped)
         _audioTimer?.cancel();
     } catch (_) {
@@ -268,7 +277,10 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
 
   void _queueHostFrame() {
     if (!_ready || _simple || !_audioActive) return;
-    _pendingFrame = (_position * 1000).round();
+    final frame = (_position * 1000).round();
+    if (_lastHostFrame == frame) return;
+    _lastHostFrame = frame;
+    _pendingFrame = frame;
     if (!_frameSending) unawaited(_drainHostFrames());
   }
 
@@ -322,6 +334,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     } catch (_) {}
     _audioActive = false;
     _pendingFrame = null;
+    _lastHostFrame = null;
     // Keep the same step/proportion when leaving an extended guided run.
     final fraction = _position / lesson.duration;
     lesson.retime(80);
@@ -383,6 +396,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
   Future<void> _created(int id) async {
     final channel = MethodChannel('$_view/$id');
     final generation = ++_generation;
+    _lastHostFrame = null;
     _channel = channel;
     channel.setMethodCallHandler((call) async {
       if (call.method == 'unavailable' &&

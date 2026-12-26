@@ -377,12 +377,14 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
             chooseFile: () => _file(MediaRole.signalBed),
             onChanged: (x) => setState(() => _bed = x?.value),
           ),
-          if (_bed != null)
+          if (_bed != null) ...[
+            Text('${copy.quickFocusBedVolume}: ${levelDisplay(_bedGain)}'),
             LevelSlider(
               label: copy.quickFocusBedVolume,
               value: _bedGain,
               onChanged: (v) => setState(() => _bedGain = v),
             ),
+          ],
           AudioSourceChooser<LocalAudio>(
             key: const Key('energy-bar-narration-source'),
             label: t(
@@ -398,7 +400,10 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
             chooseFile: () => _file(MediaRole.narration),
             onChanged: (x) => setState(() => _narration = x?.value),
           ),
-          if (_narration != null)
+          if (_narration != null) ...[
+            Text(
+              '${t('Narration volume', 'Volumen de narración', 'Volume da narração', 'Volume de narration')}: ${levelDisplay(_narrationGain)}',
+            ),
             LevelSlider(
               label: t(
                 'Narration volume',
@@ -409,6 +414,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
               value: _narrationGain,
               onChanged: (v) => setState(() => _narrationGain = v),
             ),
+          ],
           if (widget.scene == VisualAudioScene.stillwater) ...[
             Text(
               t(

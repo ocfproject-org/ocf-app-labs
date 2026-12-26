@@ -194,6 +194,25 @@ int stillwaterGuidePosition(double absoluteSeconds, int guideDurationMs) {
   return (absoluteSeconds * 1000).round().clamp(0, guideDurationMs).toInt();
 }
 
+/// A paused seek must explicitly update the cue driver. Its transport
+/// reducer intentionally freezes position while paused; use seek before
+/// transport to rehydrate an absolute native timeline position.
+void applyStillwaterAudioPosition(
+  VisualCuePlayback playback,
+  double absoluteSeconds, {
+  required bool playing,
+}) {
+  final ms = stillwaterGuidePosition(
+    absoluteSeconds,
+    playback.track.durationMs,
+  );
+  playback.seek(ms);
+  playback.transport(
+    positionMs: ms,
+    playing: playing && ms < playback.track.durationMs,
+  );
+}
+
 /// Silent demonstration of every supplied effect layer, not an official
 /// session, recording or inference. Future playback transport supplies real
 /// section-position cues through the same frame adapter.
@@ -290,7 +309,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     unawaited(_loadAudio());
     _clock.addListener(_tick);
     _clock.addStatusListener((status) {
-      if (status == AnimationStatus.completed && mounted) {
+      if (status == AnimationStatus.completed && mounted && !_audioActive) {
         _running = false;
         _playback.transport(
           positionMs: _playback.track.durationMs,
@@ -459,6 +478,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     final access = widget.audio;
     if (!mounted || !_audioActive || access == null) return;
     try {
+      final previousState = _audioState;
+      final previousPosition = _audioPosition;
       final state = access.engine.state;
       _audioState = state;
       final elapsed = access.engine.timelineElapsed;
@@ -466,19 +487,22 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         _audioPosition = elapsed.clamp(0, _audioDuration).toDouble();
       if (state == PlaybackState.expired) _audioPosition = _audioDuration;
       if (_guided) {
-        final guideMs = stillwaterGuidePosition(
-          _audioPosition,
-          _playback.track.durationMs,
-        );
         _clock.stop();
         _running = false;
-        _clock.value = guideMs / _playback.track.durationMs;
-        _playback.transport(
-          positionMs: guideMs,
-          playing:
-              state == PlaybackState.playing &&
-              guideMs < _playback.track.durationMs,
+        applyStillwaterAudioPosition(
+          _playback,
+          _audioPosition,
+          playing: state == PlaybackState.playing,
         );
+        // The native frame keeps full precision. The visible accessibility
+        // slider updates at a whole-second cadence while playing, and exact
+        // on a paused seek; do not flood Flutter on identical paused polls.
+        final position = _playback.positionMs;
+        final visible = state == PlaybackState.playing
+            ? position ~/ 1000 * 1000
+            : position;
+        final value = visible / _playback.track.durationMs;
+        if (_clock.value != value) _clock.value = value;
         _queue();
       }
       if (state == PlaybackState.failed) _audioError = true;
@@ -486,7 +510,12 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
           state == PlaybackState.expired ||
           state == PlaybackState.failed)
         _audioTimer?.cancel();
-      setState(() {});
+      final changed =
+          state != previousState ||
+          (state == PlaybackState.playing
+              ? _audioPosition.floor() != previousPosition.floor()
+              : (_audioPosition - previousPosition).abs() >= .001);
+      if (changed) setState(() {});
     } catch (_) {
       _audioTimer?.cancel();
       setState(() => _audioError = true);
@@ -596,6 +625,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _tick() {
+    if (_audioActive && _guided) return;
     _playback.transport(
       positionMs: (_clock.value * _playback.track.durationMs).round(),
       playing: _audioActive && _guided

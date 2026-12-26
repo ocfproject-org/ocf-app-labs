@@ -8,6 +8,8 @@ import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/stillwater_labs.dart';
+import 'package:ocf_preview/visual_scene_cues.dart';
+import 'package:ocf_preview/visual_energy_scene_settings.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/energy_bar_labs.dart';
@@ -182,6 +184,20 @@ void main() {
     expect(stillwaterGuidePosition(7.25, 26000), 7250);
     expect(stillwaterGuidePosition(32.25, 26000), 26000);
     expect(stillwaterGuidePosition(13, 26000), 13000);
+    final playback = VisualCuePlayback(
+      VisualCueTrack.decode(stillwaterSampleCueScript),
+    );
+    applyStillwaterAudioPosition(playback, 39.2, playing: false);
+    expect(playback.positionMs, 26000);
+    expect(playback.frame!.pose, HumanoidPose.supine);
+    expect(playback.playing, false);
+    applyStillwaterAudioPosition(playback, 6.5, playing: false);
+    expect(playback.positionMs, 6500);
+    expect(playback.frame!.field, CueField.sphere);
+    expect(playback.playing, false);
+    applyStillwaterAudioPosition(playback, 7.3, playing: true);
+    expect(playback.positionMs, 7300);
+    expect(playback.playing, true);
   });
 
   test(

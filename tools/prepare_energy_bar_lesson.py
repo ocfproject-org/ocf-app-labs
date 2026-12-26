@@ -31,7 +31,7 @@ def replace(a,b):
     assert s.count(a)==1,a
     s=s.replace(a,b,1)
 def part(a,b):return viewer[viewer.index(a):viewer.index(b,viewer.index(a))]
-replace('</style>', '#ebLesson{padding:12px 16px;background:#091c30}#ebCaption{min-height:3em;line-height:1.5}#ebProgress{width:100%;min-height:28px}.ebControls{display:flex;gap:8px;flex-wrap:wrap}.ebControls button{min-height:44px}#ebLesson label{margin:12px 0;min-height:38px}#ebChapter{display:none!important}#ebChapterChoiceList{max-height:38dvh;overflow-y:auto;overscroll-behavior:contain}#ebLesson h2{font-size:17px}</style>')
+replace('</style>', '#ebLesson{padding:12px 16px;background:#091c30}#ebCaption{min-height:3em;line-height:1.5}#ebProgress{width:100%;min-height:28px}.ebControls{display:flex;gap:8px;flex-wrap:wrap}.ebControls button{min-height:44px}#ebLesson label{margin:12px 0;min-height:38px}#ebTime{display:block}#ebChapter{display:none!important}#ebChapterChoiceList{max-height:38dvh;overflow-y:auto;overscroll-behavior:contain}#ebLesson h2{font-size:17px}</style>')
 replace('<div class="toolbar">','''<div id="ebLesson" hidden>
 <h2 id="ebTitle">Learn Energy Bar Tool · Focus 10</h2>
 <strong id="ebCue"></strong><p id="ebCaption"></p>
@@ -150,7 +150,7 @@ window.OCF={
   energyBarMode(){if(ebMode)return;ebMode=true;state.field='off';state.overlay=false;$('chakra').checked=false;$('map').checked=false;state.run=false;state.turn=false;state.clock=0;$('ebLesson').hidden=false;ebLocalize();sync();},
   lessonGuided(value){if(!ebMode||typeof value!=='boolean')return false;
     ebGuided=value;state.run=false;state.turn=false;
-    for(const id of ['play','turn','ebProgress','ebPrior','ebNext','ebReplay','ebChapterChoice'])$(id).hidden=value;
+    for(const id of ['play','turn','ebPosition','ebProgress','ebPrior','ebNext','ebReplay','ebStep','ebChapterChoice'])$(id).hidden=value;
     sync();return true;
   },
   lessonOptions(data){

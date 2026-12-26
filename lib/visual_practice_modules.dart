@@ -409,10 +409,10 @@ class _ModuleCopy {
     'Circulation REBAL',
   );
   String get choose => t(
-    'Choose an interactive visual study. These examples are silent, symbolic and optional.',
-    'Elige un estudio visual interactivo. Estos ejemplos son silenciosos, simbólicos y opcionales.',
-    'Escolha um estudo visual interativo. Estes exemplos são silenciosos, simbólicos e opcionais.',
-    'Choisissez une étude visuelle interactive. Ces exemples sont silencieux, symboliques et facultatifs.',
+    'Choose an interactive visual study. These examples are symbolic, optional and silent by default.',
+    'Elige un estudio visual interactivo. Estos ejemplos son simbólicos, opcionales y silenciosos de forma predeterminada.',
+    'Escolha um estudo visual interativo. Estes exemplos são simbólicos, opcionais e silenciosos por padrão.',
+    'Choisissez une étude visuelle interactive. Ces exemples sont symboliques, facultatifs et silencieux par défaut.',
   );
   String get boxIntro => t(
     'Choose one box. Open it, place a symbolic concern inside, close the lid securely, then turn away. Nothing is erased or stored.',
