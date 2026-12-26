@@ -19,9 +19,12 @@ showed the install-source and manual Downloads alternatives when permission
 was absent. An explicit user action and Android confirmation are still
 required; opening the GitHub release does not start installation.
 
-If Android has not allowed OCF Preview to request installations, choose
-**Open Android install settings** to grant or decline that permission.
-Returning to OCF never starts an installation automatically. On Android 10
+If Android has not allowed OCF Preview to request installations, the update
+offer checks this before downloading and prominently offers **Open Android
+install settings** to grant or decline the per-app permission. Return to OCF;
+it rechecks permission and offers a fresh explicit download only after a
+grant. Use **Check permission again** if the settings screen did not trigger
+a normal return event. Returning to OCF never starts an installation automatically. On Android 10
 or later, **Save verified APK to Downloads** is also available after a
 denied or unavailable installation source. OCF verifies the exact APK and
 reads back the saved file before making it visible. Choose **Open Downloads**

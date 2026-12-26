@@ -9,6 +9,12 @@
         <intent>
             <action android:name="android.intent.action.VIEW_DOWNLOADS" />
         </intent>
+        <!-- Resolve the system permission screen for the current app on
+             Android 11+ without broad package visibility. -->
+        <intent>
+            <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
+            <data android:scheme="package" />
+        </intent>
     </queries>
     <application>
         <provider

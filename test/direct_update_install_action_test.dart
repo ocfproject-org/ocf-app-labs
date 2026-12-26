@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/direct_update_settings.dart';
+import 'package:ocf_preview/android_update_transport.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/local_preview_installer.dart';
 
 final _offer = (
@@ -27,13 +29,16 @@ Widget host({
   RequestPreviewInstall? install,
   RequestPreviewInstall? save,
   Future<bool> Function()? openDownloads,
+  Future<bool> Function()? openSourceSettings,
+  Future<bool> Function()? isSourceReady,
+  DirectUpdateOffer? offer,
   Future<bool> Function(Uri)? openLink,
 }) => MaterialApp(
   home: Scaffold(
     body: Builder(
       builder: (context) => TextButton(
         onPressed: () =>
-            showDirectUpdateOffer(context, _offer, openLink, install: install, save: save, openDownloads: openDownloads),
+            showDirectUpdateOffer(context, offer ?? _offer, openLink, install: install, save: save, openDownloads: openDownloads, openSourceSettings: openSourceSettings, isSourceReady: isSourceReady),
         child: const Text('Details'),
       ),
     ),
@@ -41,6 +46,57 @@ Widget host({
 );
 
 void main() {
+  test('permission instructions are translated in all admitted locales', () {
+    final expected = {'en': 'Check permission again', 'es': 'Volver a comprobar el permiso',
+      'pt': 'Verificar a permissão novamente', 'fr': 'Vérifier à nouveau l’autorisation'};
+    for (final entry in expected.entries) {
+      final copy = lookupAppLocalizations(Locale(entry.key));
+      expect(copy.directInstallCheckPermission, entry.value);
+      expect(copy.directInstallPermissionHint, isNotEmpty);
+      expect(copy.directInstallCheckingPermission, isNotEmpty);
+    }
+  });
+
+  testWidgets('Labs denied permission preflight, manual fallback and explicit recheck without lifecycle', (tester) async {
+    final labsOffer = (asset: (
+      tag: 'v0.1.0-labs.15', file: 'ocf-labs_0.1.0-labs.15_android_arm64.apk',
+      platform: 'android', architecture: 'arm64-v8a', identity: 'org.ocfproject.ocf.labs',
+      signerSha256: 'a' * 64, sha256: 'b' * 64, bytes: 200, build: 5015,
+      minimumSystem: 24, prerelease: true,
+    ), changelog: '## 0.1.0-labs.15\n- Example');
+    var ready = false, installCalls = 0, saveCalls = 0, settingsCalls = 0, statusCalls = 0;
+    await tester.pumpWidget(host(offer: labsOffer,
+      openLink: (_) async => true,
+      install: (_, {cancel, onProgress}) async { installCalls++; return PreviewInstallOutcome.handedOff; },
+      save: (_, {cancel, onProgress}) async { saveCalls++; return PreviewInstallOutcome.savedForManualInstall; },
+      openDownloads: () async => true,
+      openSourceSettings: () async { settingsCalls++; return true; },
+      isSourceReady: () async { statusCalls++; return ready; },
+    ));
+    await tester.tap(find.text('Details')); await tester.pumpAndSettle();
+    expect((statusCalls, settingsCalls, installCalls, saveCalls), (1, 0, 0, 0));
+    expect(find.textContaining('Android has not approved OCF Labs'), findsOneWidget);
+    expect(find.text('Download verified update'), findsNothing);
+    final save = find.text('Save verified APK to Downloads');
+    final settings = find.text('Open Android install settings');
+    final recheck = find.text('Check permission again');
+    await tester.ensureVisible(save); await tester.tap(save); await tester.pumpAndSettle();
+    expect(saveCalls, 1); expect(installCalls, 0); expect(find.text('Open Downloads'), findsOneWidget);
+    await tester.ensureVisible(settings); await tester.tap(settings); await tester.pumpAndSettle();
+    expect(settingsCalls, 1); expect(installCalls, 0);
+    // No lifecycle event: a deliberate read-only recheck clears the pending
+    // state and permits another explicit settings tap, never a loop.
+    await tester.ensureVisible(recheck); await tester.tap(recheck); await tester.pumpAndSettle();
+    expect(statusCalls, 2); expect(settingsCalls, 1); expect(installCalls, 0);
+    await tester.tap(settings); await tester.pumpAndSettle();
+    ready = true;
+    await tester.ensureVisible(recheck); await tester.tap(recheck); await tester.pumpAndSettle();
+    expect(statusCalls, 3); expect(settingsCalls, 2); expect(installCalls, 0);
+    expect(settings, findsNothing);
+    final download = find.text('Download verified update');
+    await tester.ensureVisible(download); await tester.tap(download); await tester.pumpAndSettle();
+    expect(installCalls, 1); expect(find.textContaining('Android will ask you to confirm'), findsOneWidget);
+  });
   testWidgets('builds with no installer offer expose only GitHub actions', (
     tester,
   ) async {

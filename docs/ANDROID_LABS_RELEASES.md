@@ -57,7 +57,15 @@ in the update dialog; the release history link points to the Labs repository.
 a matching package, ABI, newer exact code, archive metadata, native library
 inventory and fixed historical signer, plus APK byte count and SHA-256
 verification. Android must approve the install source and requires user
-confirmation. Granting permission does not start a download or install.
+confirmation. The offer checks permission without opening Settings. If the
+source is not approved, **Open Android install settings** is the primary
+action, alongside **Check permission again** and the manual APK alternative.
+Use the Android per-app permission screen and return to OCF. A read-only
+recheck after return (or the explicit recheck button on devices without a
+complete lifecycle transition) enables a fresh **Download verified update**
+tap only after a grant. No Settings or installer launches automatically.
+The scoped query exposes only the system unknown-app-source Settings handler;
+other channels have no installer permission, provider or query.
 If Android declines or cannot hand off installation, on Android 10 or later
 **Save verified APK to Downloads** verifies the archive, copies it and reads
 back the saved file before publishing. Open Downloads in Files and manually

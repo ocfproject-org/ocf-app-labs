@@ -5409,6 +5409,17 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível abrir Transferências. Abra a aplicação Ficheiros e escolha Transferências.';
 
   @override
+  String get directInstallCheckingPermission =>
+      'Verificando a permissão de instalação do Android…';
+
+  @override
+  String get directInstallCheckPermission => 'Verificar a permissão novamente';
+
+  @override
+  String get directInstallPermissionHint =>
+      'Nas configurações do Android, permita instalações desta fonte e volte aqui. O Android ainda solicitará sua confirmação da atualização.';
+
+  @override
   String get directInstallOpenSettings =>
       'Abrir definições de instalação do Android';
 

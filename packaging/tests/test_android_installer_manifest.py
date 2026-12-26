@@ -10,7 +10,8 @@ verifier = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verifier)
 
 PREVIEW = """<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-  <queries><intent><action android:name="android.intent.action.INSTALL_PACKAGE"/></intent></queries>
+  <queries><intent><action android:name="android.intent.action.INSTALL_PACKAGE"/></intent>
+  <intent><action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES"/><data android:scheme="package"/></intent></queries>
   <application>
     <provider android:name="org.ocfproject.ocf.preview.PreviewUpdateProvider"
         android:authorities="org.ocfproject.ocf.preview.preview-update"
@@ -48,6 +49,14 @@ class InstallerManifestTest(unittest.TestCase):
                 self.check(channel, exact)
         with self.assertRaises(ValueError):
             self.check("github-labs", PREVIEW)
+
+    def test_permission_settings_query_is_exactly_scoped_and_direct_only(self):
+        with self.assertRaises(ValueError):
+            self.check("github-preview", PREVIEW.replace('<data android:scheme="package"/>', ''))
+        query = '<queries><intent><action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES"/><data android:scheme="package"/></intent></queries>'
+        for channel in ("play", "fdroid", "labs", "preview"):
+            with self.assertRaises(ValueError):
+                self.check(channel, query + '<application/>')
 
     def test_exported_provider_is_never_accepted(self):
         with self.assertRaises(ValueError):

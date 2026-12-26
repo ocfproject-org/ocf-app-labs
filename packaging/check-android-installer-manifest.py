@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 INSTALL = "android.permission.REQUEST_INSTALL_PACKAGES"
 INSTALL_ACTION = "android.intent.action.INSTALL_PACKAGE"
+SETTINGS_ACTION = "android.settings.MANAGE_UNKNOWN_APP_SOURCES"
 PROVIDER = "org.ocfproject.ocf.preview.PreviewUpdateProvider"
 PACKAGES = {
     "github-preview": "org.ocfproject.ocf.preview",
@@ -38,14 +39,21 @@ def check(path, channel):
         node for node in root.findall("./queries/intent/action")
         if node.get(ANDROID + "name") == INSTALL_ACTION
     ]
+    settings_queries = [
+        intent for intent in root.findall("./queries/intent")
+        if any(node.get(ANDROID + "name") == SETTINGS_ACTION
+               for node in intent.findall("action"))
+    ]
     if "android.permission.INSTALL_PACKAGES" in names:
         raise ValueError("Silent installation permission is not permitted")
     if channel not in ("github-preview", "github-labs"):
-        if INSTALL in names or providers or actions:
+        if INSTALL in names or providers or actions or settings_queries:
             raise ValueError("Non-GitHub output has direct-installer capability")
         return
     if names.count(INSTALL) != 1 or len(providers) != 1 or len(actions) != 1:
         raise ValueError("GitHub Preview installer manifest is incomplete")
+    if len(settings_queries) != 1 or [node.attrib for node in settings_queries[0].findall("data")] != [{ANDROID + "scheme": "package"}]:
+        raise ValueError("GitHub installer permission screen query must be package scoped")
     provider = providers[0]
     exact = {
         "name": PROVIDER,
