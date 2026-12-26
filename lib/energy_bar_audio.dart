@@ -207,7 +207,7 @@ NativeTimelineBlock energyBarAudioBlock({
       if (narrationPath != null)
         (path: narrationPath, startFrame: 0, gain: settings.narrationGain),
     ],
-    bedRepeat: true,
+    bedRepeat: bedPath != null,
     bedGain: settings.bedGain,
     bedOffset: 0,
     bedWindowStart: 0,

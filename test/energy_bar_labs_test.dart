@@ -200,6 +200,81 @@ void main() {
     expect(playback.playing, true);
   });
 
+  test('Optional audio combinations retain only selected sources and repeat only a real bed', () {
+    for (final scene in VisualAudioScene.values) {
+      for (final includeBed in [false, true]) {
+        for (final includeNarration in [false, true]) {
+          final settings = EnergyBarAudioPreferences(
+            bedKey: includeBed ? bed.key : null,
+            narrationKey: includeNarration ? narration.key : null,
+            bedGain: .37,
+            narrationGain: .91,
+          );
+          final plan = energyBarAudioBlock(
+            settings: settings,
+            duration: 80,
+            bedPath: includeBed ? 'fixture-bed.wav' : null,
+            narrationPath: includeNarration ? 'fixture-voice.wav' : null,
+            scene: scene,
+          );
+          expect(settings.hasAudio, includeBed || includeNarration);
+          expect(plan.bed != null, includeBed);
+          expect(plan.bedRepeat, includeBed);
+          expect(plan.voices.length, includeNarration ? 1 : 0);
+          expect(plan.frames, 80 * timelineRate);
+          expect(plan.bedGain, .37);
+          if (includeNarration) {
+            expect(plan.voices.single.gain, .91);
+            expect(plan.voices.single.startFrame, 0);
+          }
+        }
+      }
+    }
+  });
+
+  test(
+    'Paced-null native timeline starts every optional audio combination in both visual scenes',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'visual-optional-audio-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final bedPath = await _testWav(root, 'bed', 3);
+      final voicePath = await _testWav(root, 'voice', 2);
+      for (final scene in VisualAudioScene.values) {
+        for (final (includeBed, includeNarration) in [
+          (false, true),
+          (true, false),
+          (true, true),
+        ]) {
+          final engine = NativeEngine(independent: true);
+          try {
+            final settings = EnergyBarAudioPreferences(
+              bedKey: includeBed ? bed.key : null,
+              narrationKey: includeNarration ? narration.key : null,
+            );
+            final plan = energyBarAudioBlock(
+              settings: settings,
+              duration: 80,
+              bedPath: includeBed ? bedPath : null,
+              narrationPath: includeNarration ? voicePath : null,
+              scene: scene,
+            );
+            engine.playTimeline([plan], 0, 0);
+            await _wait(() => engine.timelineElapsed > .2);
+            expect(engine.state, PlaybackState.playing);
+            expect(engine.playbackDuration, closeTo(80, .01));
+            engine.stop();
+          } finally {
+            engine.dispose();
+          }
+        }
+      }
+    },
+    skip: Platform.environment['OCF_EBT_PACED_NULL'] != '1',
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
+
   test(
     'Paced-null native timeline stays absolute beyond looping bed and short narration; pause/seek/resume',
     () async {
