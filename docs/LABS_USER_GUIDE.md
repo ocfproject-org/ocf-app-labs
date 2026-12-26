@@ -1,16 +1,16 @@
 # OCF Labs visual practice — user guide
 
-**Current public release:** [0.1.0-labs.15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) (Android ARM64, build 5015). This separate experimental edition is even more bleeding edge than [regular OCF Preview](https://github.com/ocfproject-org/ocf-app/releases). Use Preview for ordinary practice. Labs is not distributed in Google Play, F-Droid or Apple/desktop stores. All visual fields, colors and body centers are optional symbolic teaching aids, not anatomical measurements, physical effects or medical claims. No ability to visualize an image is required.
+**Verified visual baseline:** [0.1.0-labs.15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) (Android ARM64, build 5015). This separate experimental edition is even more bleeding edge than [regular OCF Preview](https://github.com/ocfproject-org/ocf-app/releases). Use Preview for ordinary practice. Labs is not distributed in Google Play, F-Droid or Apple/desktop stores. All visual fields, colors and body centers are optional symbolic teaching aids, not anatomical measurements, physical effects or medical claims. No ability to visualize an image is required.
 
 ## Install or update
 
-Back up your data first. Download the signed `ocf-labs_0.1.0-labs.15_android_arm64.apk` from the [exact release](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15), compare its SHA-256 checksum, and open it with Android's system installer. Labs has its own app identity and can be installed without removing Preview or Play. Do not uninstall to update. An x64 Labs APK has not been released.
+Back up your data first. Select the newest compatible signed ARM64 Labs APK from the [release list](https://github.com/ocfproject-org/ocf-app-labs/releases), compare its published SHA-256 checksum, and open it with Android's system installer. Labs has its own app identity and can be installed without removing Preview or Play. Do not uninstall to update. An x64 Labs APK has not been released.
 
 For future public Labs releases, open **Settings → About OCF → App updates → Check now**. The verified newer APK can be downloaded in-app. If Android requires special permission, open the system's per-app install settings, allow OCF Labs as a source, return to OCF and explicitly start the verified download again. Android always asks you to confirm installation. On Android 10+, the **Save verified APK to Downloads** fallback verifies the file and lets you open it in Files; verify the exact manual release if the in-app route is unavailable. Automatic checks and notices are optional and off initially. [Detailed update behavior and acceptance boundaries](ANDROID_LABS_RELEASES.md).
 
 ## Find the visual studies
 
-Stop an active playback session and open **Play → Visual practice (Labs)**. The installed .15 selector offers these independent routes:
+Stop an active playback session and open **Play → Visual practice (Labs)**. The installed .15 baseline selector offers these independent routes. Newer builds that show **Visual practice help** in this selector include the offline localized control guide:
 
 - **Stillwater 3D:** detailed, locally bundled model and all visual fields, centers, and body-map layers, plus an optional 26-second visual cue example.
 - **Learn Energy Bar Tool · Focus 10:** the separate original 16-step, 80-second captioned visual lesson.

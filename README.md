@@ -2,15 +2,15 @@
 
 **Experimental Android-only edition.** OCF Labs is even more bleeding edge than ordinary OCF Preview. Features may be unstable or incomplete; use [regular OCF Preview](https://github.com/ocfproject-org/ocf-app/releases) for ordinary practice. Labs installs separately alongside Preview or Google Play and keeps its own local data. It is not a Play, F-Droid, iOS, macOS, Linux, or Windows distribution.
 
-[Download Labs releases](https://github.com/ocfproject-org/ocf-app-labs/releases) · [Current Labs .15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) · [Labs visual practice guide](docs/LABS_USER_GUIDE.md) · [Project website](https://ocfproject.org/) · [Report a Labs issue](https://github.com/ocfproject-org/ocf-app-labs/issues)
+[Download Labs releases](https://github.com/ocfproject-org/ocf-app-labs/releases) · [Verified .15 visual baseline](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) · [Labs visual practice guide](docs/LABS_USER_GUIDE.md) · [Project website](https://ocfproject.org/) · [Report a Labs issue](https://github.com/ocfproject-org/ocf-app-labs/issues)
 
 The shared OCF app is free and open source, with local practice data, no account, ads or telemetry. Official recordings are downloaded separately; visual studies are symbolic, optional and silent by default.
 
-## Start with Labs .15
+## Install the latest signed Labs release
 
-1. Back up existing OCF data. Download the signed ARM64 Labs APK from the exact release page and check its published checksum. No x64 Labs APK is currently offered. Install with Android's own confirmation; never uninstall an existing copy just to update it.
+1. Back up existing OCF data. Choose the newest compatible signed ARM64 Labs APK from the release page and check its published checksum. No x64 Labs APK is currently offered. Install with Android's own confirmation; never uninstall an existing copy just to update it.
 2. In **Play → Visual practice (Labs)**, choose **Stillwater 3D** or **Learn Energy Bar Tool · Focus 10**. The original Energy Ball, Energy Conversion Box, REBAL circulation and Seven chakra centers remain available as lightweight studies.
-3. Both 3D routes are bundled offline: drag to rotate, pinch to zoom, choose posture and visual controls, or hide imagery/use the lightweight view. Their independent **Audio settings** offer a Focus bed, optional narration, or both from eligible Library or file sources. Audio is never required; it does not determine the visual color, body layer or pose.
+3. If your Labs build includes **Visual practice help**, open it from the selector for an offline localized guide. Both 3D routes are bundled offline: drag to rotate, pinch to zoom, choose posture and visual controls, or hide imagery/use the lightweight view. Their independent **Audio settings** offer a Focus bed, optional narration, or both from eligible Library or file sources. Audio is never required; it does not determine the visual color, body layer or pose.
 4. Check future signed Labs updates in **Settings → About OCF → App updates**; the updater only uses this dedicated repository. If Android has not allowed installation from OCF Labs, follow the explicit permission Settings action or use the verified Downloads fallback. [Update instructions and verification limits](docs/ANDROID_LABS_RELEASES.md).
 
 ### Actual installed Labs .15 screenshots

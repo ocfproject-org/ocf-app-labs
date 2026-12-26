@@ -1,6 +1,6 @@
 # Visual practice Labs — implementation history
 
-**Current release: [Labs .15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15).** Start with the [current user guide](LABS_USER_GUIDE.md) for the actual installed Stillwater 3D and Learn Energy Bar Tool features, optional audio and screenshots. The chronological draft notes below preserve earlier design/build checkpoints; their historical signing holds and statements about not-yet-implemented features are not current release status. Current packaging and update rules are in [Android Labs releases](ANDROID_LABS_RELEASES.md).
+**Verified visual baseline: [Labs .15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15).** Start with the [current user guide](LABS_USER_GUIDE.md) for the actual installed Stillwater 3D and Learn Energy Bar Tool features, optional audio and screenshots. The chronological draft notes below preserve earlier design/build checkpoints; their historical signing holds and statements about not-yet-implemented features are not current release status. Current packaging and update rules are in [Android Labs releases](ANDROID_LABS_RELEASES.md).
 
 This branch starts at current App main and carries forward the existing
 `org.ocfproject.ocf.labs` application identity and ProjectM native renderer.

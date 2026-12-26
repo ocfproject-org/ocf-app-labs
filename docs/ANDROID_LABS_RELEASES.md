@@ -41,7 +41,7 @@ public Labs build. Prefer the first verified self-updating build for new
 testers, since .12 was a private handoff with incomplete physical and
 large-text acceptance. Public Labs began with .13; [Labs .15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) is now a verified signed ARM64 prerelease (5015). Earlier .12 remains legacy manual-only. No x64 APK or store edition has been released.
 
-## Current .15 release evidence
+## Verified .15 baseline and updater evidence
 
 The exact .15 source is `f80a875ffb7aa657bf0796f5d1313a739fafac79` and its
 published signed ARM64 APK SHA-256 is
