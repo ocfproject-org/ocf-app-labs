@@ -25,14 +25,13 @@ class PreviewUpdateProvider : FileProvider()
  * release targets. The user, policy manager and Android installer retain the
  * final say; no silent sessions, alternate installer or permission writes. */
 internal object PreviewSystemInstaller {
-    private const val authority = "$directPreviewPackage.preview-update"
     private const val apkMimeType = "application/vnd.android.package-archive"
 
     internal data class Verified(val file: File?, val status: String)
 
     fun available(context: Context): Boolean =
         Build.VERSION.SDK_INT >= 26 &&
-            context.packageName == directPreviewPackage &&
+            directUpdatePackage(context) != null &&
             installedDirectPreview(context) != null
 
     fun readiness(context: Context): String {
@@ -174,7 +173,8 @@ internal object PreviewSystemInstaller {
             val pm = activity.packageManager
             if (!pm.canRequestPackageInstalls()) return "sourceNotAllowed"
             if (!file.isFile || file.canonicalFile != file) return "invalidPackage"
-            val uri = FileProvider.getUriForFile(activity, authority, file)
+            val identity = directUpdatePackage(activity) ?: return "unavailable"
+            val uri = FileProvider.getUriForFile(activity, "$identity.preview-update", file)
             val intent = Intent(Intent.ACTION_INSTALL_PACKAGE)
                 .setDataAndType(uri, apkMimeType)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -185,7 +185,7 @@ internal object PreviewSystemInstaller {
             ).map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
                 .distinct().singleOrNull() ?: return "unavailable"
             intent.component = system
-            intent.clipData = ClipData.newRawUri("Verified OCF Preview update", uri)
+            intent.clipData = ClipData.newRawUri(if (identity == directLabsPackage) "Verified OCF Labs update" else "Verified OCF Preview update", uri)
             activity.startActivity(intent)
             "handedOff"
         } catch (_: ActivityNotFoundException) {

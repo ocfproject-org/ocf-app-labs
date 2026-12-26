@@ -68,10 +68,12 @@ internal object PreviewApkArchive {
         val sha = expected["sha256"] as? String ?: return false
         val abi = installed["abi"] as? String ?: return false
         val currentBuild = installed["build"] as? Long ?: return false
-        if (!stageName.matches(stage) || !tag.matches(expectedTag) ||
+        val identity = installed["identity"] as? String ?: return false
+        val labs = identity == directLabsPackage
+        if (!stageName.matches(stage) || !(if (labs) labsBuildForTag(expectedTag) == build else tag.matches(expectedTag)) ||
             bytes !in 1L..maxBytes || build !in (currentBuild + 1)..2100000000L ||
             minimumSdk !in 1..Build.VERSION.SDK_INT || !hex.matches(sha) ||
-            expected["identity"] != directPreviewPackage ||
+            expected["identity"] != identity ||
             expected["abi"] != abi ||
             expected["signerSha256"] != directPreviewSigner) {
             return false
@@ -81,7 +83,7 @@ internal object PreviewApkArchive {
             "x86_64" -> "x64"
             else -> return false
         }
-        if (expected["filename"] != "ocf-preview_${expectedTag.substring(1)}_android_$architecture.apk") {
+        if (expected["filename"] != "ocf-${if (labs) "labs" else "preview"}_${expectedTag.substring(1)}_android_$architecture.apk") {
             return false
         }
         return try {
@@ -110,14 +112,27 @@ internal object PreviewApkArchive {
             } else {
                 PackageManager.GET_SIGNATURES
             }
-            val data = context.packageManager.getPackageArchiveInfo(apk.absolutePath, flags) ?: return false
+            val archiveFlags = if (labs) flags or PackageManager.GET_PERMISSIONS or PackageManager.GET_PROVIDERS else flags
+            val data = context.packageManager.getPackageArchiveInfo(apk.absolutePath, archiveFlags) ?: return false
             val application = data.applicationInfo ?: return false
-            if (data.packageName != directPreviewPackage ||
+            if (data.packageName != identity ||
                 data.versionName != expectedTag.substring(1) ||
                 androidPackageBuild(data) != build ||
                 application.minSdkVersion != minimumSdk ||
                 androidSigner(data) != directPreviewSigner ||
                 data.splitNames?.isNotEmpty() == true) return false
+            // A signed Labs version without the direct installer must not
+            // silently strand an opted-in public channel on a private build.
+            if (labs) {
+                val permissions = data.requestedPermissions.orEmpty()
+                if ("android.permission.REQUEST_INSTALL_PACKAGES" !in permissions ||
+                    "android.permission.INSTALL_PACKAGES" in permissions) return false
+                val provider = data.providers.orEmpty().singleOrNull {
+                    it.name == "org.ocfproject.ocf.preview.PreviewUpdateProvider"
+                } ?: return false
+                if (provider.authority != "$identity.preview-update" ||
+                    provider.exported || !provider.grantUriPermissions) return false
+            }
 
             ZipFile(apk).use { archive ->
                 if (archive.size() > 20000 || archive.getEntry("classes.dex") == null) return false
@@ -127,7 +142,8 @@ internal object PreviewApkArchive {
                     val parts = entry.name.split('/')
                     if (parts.size != 3 || parts[1] != abi || !libraries.add(parts[2])) return false
                 }
-                libraries.containsAll(requiredLibraries)
+                libraries.containsAll(requiredLibraries) &&
+                    (!labs || libraries.containsAll(setOf("libocf_labs_projectm.so", "libprojectM-4.so", "libc++_shared.so")))
             }
         } catch (_: IOException) {
             false

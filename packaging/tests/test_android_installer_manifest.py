@@ -39,6 +39,16 @@ class InstallerManifestTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.check(channel, PREVIEW)
 
+    def test_only_explicit_public_labs_installer_is_admitted(self):
+        exact = PREVIEW.replace("org.ocfproject.ocf.preview.preview-update",
+                                "org.ocfproject.ocf.labs.preview-update")
+        self.check("github-labs", exact)
+        for channel in ("github-preview", "labs", "play", "fdroid", "preview"):
+            with self.assertRaises(ValueError):
+                self.check(channel, exact)
+        with self.assertRaises(ValueError):
+            self.check("github-labs", PREVIEW)
+
     def test_exported_provider_is_never_accepted(self):
         with self.assertRaises(ValueError):
             self.check("github-preview", PREVIEW.replace('exported="false"', 'exported="true"'))

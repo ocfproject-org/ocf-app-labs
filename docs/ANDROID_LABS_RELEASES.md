@@ -1,0 +1,158 @@
+# Experimental Android Labs releases
+
+**OCF Labs is an experimental, even more bleeding-edge build than OCF
+Preview. Features may be incomplete, unstable, or change. Use the regular
+[OCF Preview](https://github.com/ocfproject-org/ocf-app/releases) for ordinary
+use.** Back up your local data before updating. Labs and Preview can be
+installed side by side; do not uninstall another edition to install Labs.
+Never interpret the visual-practice illustrations as medical claims.
+
+## Proposed dedicated GitHub release channel
+
+Use the separate public source/release repository
+`ocfproject-org/ocf-app-labs`. This is a separate edition, not the Google Play
+or F-Droid package. Its tags are `v0.1.0-labs.N`, with signed Android code
+`5000 + N`, package `org.ocfproject.ocf.labs` and label **OCF Labs**. Every
+release is marked **Pre-release**, not GitHub Latest. Its Android packages use
+one ABI per APK (`ocf-labs_0.1.0-labs.N_android_arm64.apk`, optionally
+`_x64.apk` when that distinct build has passed verification).
+
+The separate repository is essential, not cosmetic. Installed ordinary
+Android Preview looks through a bounded twenty-release inventory, Windows
+through ten, and the Linux notice has a five-release inventory. Posting
+rapid Labs prereleases in the same inventory could hide ordinary updates
+from older clients, even when all tag parsers reject Labs tags. Keep the
+existing ordinary repository, release history, tag allocator, installer
+links and update permissions unchanged. The dedicated repo must contain
+the exact auditable source pointed to by its tags, including normal source
+ancestry and all asset license notices. Do not enable copied ordinary
+release or Store workflows in this repo; use read-only source verification
+or separately reviewed dedicated workflows only.
+
+The historical signed ARM64 .12 is the bootstrap lineage. It has the
+historical certificate and exact SHA-256
+`3a3f788d2e898839b2f88e4020c573cf7566d77e2d79650ae82cbbb6a77dea33`,
+code 5012 and exact source
+`4913f4c47fb46814584d4000334f3a791c32316f`. It contains **no updater**, and
+must never be described as a self-updating build. If archived publicly after
+source/share audit, label .12 as legacy manual-only, omit the update receipt,
+and require a one-time manual in-place install of the first compatible
+public Labs build. Prefer the first verified self-updating build for new
+testers, since .12 was a private handoff with incomplete physical and
+large-text acceptance. No public release is claimed by this source.
+
+## In-app updates
+
+In an opted-in signed Labs Android release, open **Settings → About OCF →
+App updates**. It includes the bleeding-edge warning and a link to ordinary
+Preview. **Check now** needs internet and works even with both automatic
+switches disabled. Automatic checking and notices remain separate opt-in
+settings, only while the app is foregrounded. The package queries only the
+dedicated public Labs repository, rejects normal Preview/Play/other repos,
+drafts, non-prereleases, unrelated tags, wrong digest, incompatible ABI or
+SDK, and code/tag mismatch. An exact per-version note, if available, appears
+in the update dialog; the release history link points to the Labs repository.
+
+**Download verified update** uses the normal hardened download path with
+a matching package, ABI, newer exact code, archive metadata, native library
+inventory and fixed historical signer, plus APK byte count and SHA-256
+verification. Android must approve the install source and requires user
+confirmation. Granting permission does not start a download or install.
+If Android declines or cannot hand off installation, on Android 10 or later
+**Save verified APK to Downloads** verifies the archive, copies it and reads
+back the saved file before publishing. Open Downloads in Files and manually
+request installation. Android still owns confirmation; older Android versions
+can use the exact GitHub release manually. Never uninstall on an update
+error, because doing so can remove settings and saved content.
+
+Private development Labs without the explicit
+`ocf-github-labs-installer` flag retain no updater capability. Neither Play
+nor F-Droid nor non-GitHub Preview receives this permission.
+
+## Source and release gates (before any public upload)
+
+1. Begin with the exact previous signed APK and its retained digest, actual
+   package version and immutable tag/source. The first predecessor is .12;
+   later predecessors must have a verified public release readback and the
+   same historical signer. Review the next source relative to the ordinary
+   release and previous Labs, including every intervening commit, approved
+   notices, and no private recordings, signing files, user data, dumps or
+   local build artifacts. Do not add ordinary releases/tags to the Labs repo.
+2. Freeze source and the next monotonic version. Create one disposable
+   source archive per ABI, verified pinned native renderer stage and exact
+   locale payload. The internal `private-labs` locale receipt marker refers
+   to the existing separate Labs namespace, not a promise of private
+   distribution; the new independent installer marker governs public updates.
+   The unsigned build recipe takes these source-bound inputs, never reads a
+   signing credential and asserts the exact package, version, target SDK,
+   renderer and native locale evidence:
+   ```sh
+   bash packaging/build-android-public-labs.sh VERIFIED_RENDERER_STAGE \
+     0.1.0-labs.13 EXACT_LOCALE_PAYLOAD EXACT_SOURCE_SHA arm64 5013
+   ```
+3. Actual installed acceptance on a disposable guest, not the maintainer's
+   device: upgrade historical .12 to .13 in place with the same signer and
+   saved Labs settings; ordinary signed Preview remains separate, unchanged,
+   and cannot offer Labs. Verify download, rejection of wrong-package/signer/
+   ABI/hash/older code, permission denial, manual save + independent file
+   readback, cancellation and explicit Android confirmation; follow up with
+   a distinct newer signed test target to verify real .13 self-update.
+   A synthetic/ephemeral QA signer may be used for a rehearsal with a clearly
+   separate test-only build; it must not pass historical-signer public
+   admission. Record ARM64 physical/guest capability truthfully.
+4. Sign only the admitted exact unsigned artifact with the existing historical
+   Labs/Preview distribution certificate. Retain exact unsigned/signed pairs,
+   strip no payload and preserve v2/v3. Do not include signing material in
+   source, logs, artifacts or the release.
+5. Generate the update receipt **after** verifying signature, exact next
+   version/ABI, alignment, exact unsigned payload, locale receipt, renderer
+   and opt-in installer manifest. The validator is read-only and emits only
+   public metadata. The first expected update requires .12 as the previous
+   retained APK; do not publish a receipt for .12 itself.
+   ```sh
+   python3 packaging/android-labs-update-receipt.py \
+     --build-tools SDK/build-tools/36.0.0 --analyzer SDK/cmdline-tools/latest/bin/apkanalyzer \
+     --tag v0.1.0-labs.13 --source EXACT_SOURCE_SHA \
+     --locale-receipt-sha256 EXACT_LOCALE_SHA \
+     --previous-tag v0.1.0-labs.12 --previous-sha256 EXACT_PREVIOUS_SHA \
+     --previous RETAINED_LABS_12_APK \
+     --apk ocf-labs_0.1.0-labs.13_android_arm64.apk --unsigned EXACT_UNSIGNED_APK \
+     > OCF-ANDROID-LABS-UPDATE.json
+   ```
+   With two verified ABIs supply the matching ordered repeated `--apk` and
+   `--unsigned` pairs. Keep exact checksums per APK.
+6. Publish only after protected scope and source/asset/readback evidence:
+   exact new tag pointing to exact source, prerelease draft (never latest),
+   version-bound notes, tested APK(s), checksums. Read back each full artifact
+   anonymously from GitHub and recheck length, hash, signer and package.
+   The small `OCF-ANDROID-LABS-UPDATE.json` is attached last after the APKs
+   and checksum bytes agree. Confirm the actual public response and the
+   update receipt's GitHub digest, using the same constrained app parser.
+   Never mutate an existing tag, replace a previously delivered APK, or
+   overwrite conflicting assets; investigate conflict rather than reusing
+   the version. No sign or publication is performed by these recipes.
+
+## Release-note convention
+
+The first line must be the exact version, followed by the warning, actual
+feature/fix bullets, and exact source line before the installation footer:
+
+```text
+# OCF Labs 0.1.0-labs.13
+
+Experimental Labs. Use regular OCF Preview for normal use.
+
+## New features
+- Separate Labs update channel with verified APK download and Files fallback.
+
+Source: <40 lowercase hexadecimal source SHA>
+
+## Installation
+OCF Labs is experimental and may be unstable. For normal use install regular
+OCF Preview from https://github.com/ocfproject-org/ocf-app/releases.
+Install the APK matching your Android architecture. Back up your data before
+upgrading; do not uninstall your current copy. No Google Play release.
+```
+
+The source can be shared independently of publication, but never represent
+an untested source candidate or private delivery as an actual public release.

@@ -47,7 +47,7 @@ final class ForegroundDirectUpdates extends ChangeNotifier
   Future<void>? _hydrating;
   Future<void>? _claimingNotice;
 
-  bool get eligible => supportsAndroidPreviewUpdates(installed);
+  bool get eligible => supportsAndroidDirectUpdates(installed);
   DirectUpdateOffer? get offer => _offer;
   DirectUpdateOffer? get notice => _notice;
   bool get checking => _pending != null;

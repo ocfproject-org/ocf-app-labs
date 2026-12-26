@@ -7539,4 +7539,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderLinuxSessionUnavailable =>
       'The standard user-session notification bus is unavailable. New schedules cannot be saved. If the user manager is running, disable all reminders and save to remove existing OCF timers.';
+
+  @override
+  String get labsUpdateWarning =>
+      'Experimental Labs: more bleeding edge than Preview. Features may be incomplete or unstable; back up your data and use regular OCF Preview for normal use.';
+
+  @override
+  String get labsUpdatePreview => 'Open recommended OCF Preview releases';
+
+  @override
+  String get labsInstallNotAllowed =>
+      'Android has not approved OCF Labs as an install source. Nothing was installed. You may save the verified APK or open its GitHub release.';
+
+  @override
+  String get labsInstallSourceReady =>
+      'Android now allows OCF Labs to request installation. Tap Download verified update to continue.';
 }

@@ -105,7 +105,7 @@ final class AndroidPreviewUpdateChecker {
     InstalledDirectChannel installed, {
     Future<void>? cancel,
   }) async {
-    if (!supportsAndroidPreviewUpdates(installed)) return null;
+    if (!supportsAndroidDirectUpdates(installed)) return null;
     final elapsed = Stopwatch()..start();
     var stopped = false;
     cancel?.then((_) => stopped = true);
@@ -152,7 +152,7 @@ final class AndroidPreviewUpdateChecker {
       final releases = <AndroidUpdateRelease>[];
       for (var page = 1; page <= _pageCount; page++) {
         final listUrl = Uri.parse(
-          androidReleaseInventoryUrl,
+          androidInventoryUrl(installed),
         ).replace(queryParameters: {'per_page': '$_pageSize', 'page': '$page'});
         final list = await fetch(listUrl, androidInventoryMaxBytes);
         if (list.status != 200) {
@@ -242,7 +242,11 @@ String? _notes(String tag, Object? body) {
   if (body is! String) return null;
   final lines = const LineSplitter().convert(body);
   final version = tag.substring(1);
-  if (lines.isEmpty || lines.first != '# OCF App $version') return null;
+  final labs = labsBuildForTag(tag) != null;
+  if (lines.isEmpty ||
+      lines.first != (labs ? '# OCF Labs $version' : '# OCF App $version')) {
+    return null;
+  }
   final sourceIndex = lines.indexWhere(_source.hasMatch, 1);
   if (sourceIndex < 0) return null;
   final noteLines = lines.sublist(1, sourceIndex);
@@ -261,7 +265,9 @@ String? _notes(String tag, Object? body) {
   var bullets = 0;
   var chars = 0;
   for (final line in noteLines) {
-    if (line.isEmpty || (!section && line == 'Test release.')) continue;
+    if (line.isEmpty ||
+        (!section && (line == 'Test release.' ||
+            (labs && line == 'Experimental Labs. Use regular OCF Preview for normal use.')))) continue;
     if (_noteHeadings.contains(line)) {
       section = true;
       output.add('\n${line.substring(3)}\n');

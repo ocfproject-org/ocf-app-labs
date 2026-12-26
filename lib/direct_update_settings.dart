@@ -64,7 +64,7 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
   void initState() {
     super.initState();
     if (widget.showAutomaticControls &&
-        supportsAndroidPreviewUpdates(widget.installed)) {
+        supportsAndroidDirectUpdates(widget.installed)) {
       _load();
     }
   }
@@ -102,7 +102,7 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
   }
 
   Future<void> _check() async {
-    if (_checking || !supportsAndroidPreviewUpdates(widget.installed)) return;
+    if (_checking || !supportsAndroidDirectUpdates(widget.installed)) return;
     setState(() {
       _checking = true;
       _checkFailure = null;
@@ -149,7 +149,7 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
 
   @override
   Widget build(BuildContext context) {
-    if (!supportsAndroidPreviewUpdates(widget.installed)) {
+    if (!supportsAndroidDirectUpdates(widget.installed)) {
       return const SizedBox.shrink();
     }
     final copy = ocfStrings(context);
@@ -170,8 +170,33 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
         children: [
           ListTile(
             title: Semantics(header: true, child: Text(copy.directUpdateTitle)),
-            trailing: const AppHelpButton(AppHelpTopic.previewUpdates),
+            trailing: isAndroidLabs(widget.installed) ? null : const AppHelpButton(AppHelpTopic.previewUpdates),
           ),
+          if (isAndroidLabs(widget.installed))
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(copy.labsUpdateWarning),
+                  if (widget.openLink != null)
+                    TextButton(
+                      onPressed: () async {
+                        var opened = false;
+                        try {
+                          opened = await widget.openLink!(Uri.https(
+                            'github.com', '/ocfproject-org/ocf-app/releases',
+                          ));
+                        } on Exception {
+                          // Keep the visible warning and the explicit retry.
+                        }
+                        if (mounted) setState(() => _linkFailed = !opened);
+                      },
+                      child: Text(copy.labsUpdatePreview),
+                    ),
+                ],
+              ),
+            ),
           if (_loading) const LinearProgressIndicator(),
           if (prefs != null) ...[
             SwitchListTile(
@@ -471,10 +496,10 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
       PreviewInstallOutcome.handedOff => copy.directInstallConfirmAndroid,
       PreviewInstallOutcome.savedForManualInstall => copy.directInstallSavedDownloads,
       PreviewInstallOutcome.unavailable => copy.directInstallFailed,
-      PreviewInstallOutcome.sourceNotAllowed => copy.directInstallNotAllowed,
+      PreviewInstallOutcome.sourceNotAllowed => asset.identity == androidLabsIdentity ? copy.labsInstallNotAllowed : copy.directInstallNotAllowed,
       PreviewInstallOutcome.invalidPackage => copy.directInstallInvalid,
       PreviewInstallOutcome.cancelled => copy.directInstallCancelled,
-      null => _sourceReady ? copy.directInstallSourceReady : null,
+      null => _sourceReady ? (asset.identity == androidLabsIdentity ? copy.labsInstallSourceReady : copy.directInstallSourceReady) : null,
     };
     return PopScope(
       canPop: !busy,
@@ -485,6 +510,10 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (asset.identity == androidLabsIdentity) ...[
+              Text(copy.labsUpdateWarning),
+              const SizedBox(height: 12),
+            ],
             Text(copy.directUpdateSize(size)),
             const SizedBox(height: 12),
             Semantics(
@@ -531,7 +560,7 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
             if (widget.canOpenLink) ...[
               TextButton(
                 onPressed: () => Navigator.of(context).pop(
-                  Uri.https('github.com', '/ocfproject-org/ocf-app/releases'),
+                  Uri.https('github.com', '/${asset.identity == androidLabsIdentity ? labsReleaseRepository : 'ocfproject-org/ocf-app'}/releases'),
                 ),
                 child: Text(copy.directUpdateReleaseHistory),
               ),

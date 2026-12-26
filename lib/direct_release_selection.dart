@@ -32,6 +32,27 @@ final _fingerprint = RegExp(r'^[0-9a-f]{64}$');
 final _tag = RegExp(
   r'^v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:alpha|beta|rc)\.[0-9]+)?$',
 );
+const androidLabsIdentity = 'org.ocfproject.ocf.labs';
+const labsReleaseRepository = 'ocfproject-org/ocf-app-labs';
+const historicalAndroidDirectSigner =
+    '768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c';
+final _labsTag = RegExp(r'^v0\.1\.0-labs\.([1-9][0-9]{0,8})$');
+
+/// Labs uses a distinct package, release repository and monotonic code space.
+int? labsBuildForTag(String tag) {
+  final match = _labsTag.firstMatch(tag);
+  return match == null || match.end != tag.length
+      ? null : 5000 + int.parse(match.group(1)!);
+}
+
+bool _validTag(DirectReleaseAsset asset) =>
+    asset.identity == androidLabsIdentity
+    ? asset.platform == 'android' &&
+          asset.prerelease &&
+          asset.signerSha256 == historicalAndroidDirectSigner &&
+          labsBuildForTag(asset.tag) == asset.build
+    : _tag.hasMatch(asset.tag);
+
 final _assetName = RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$');
 
 DirectReleaseAsset? newerDirectRelease(
@@ -56,7 +77,7 @@ DirectReleaseAsset? newerDirectRelease(
         asset.minimumSystem > installed.system ||
         asset.bytes <= 0 ||
         !_fingerprint.hasMatch(asset.sha256) ||
-        !_tag.hasMatch(asset.tag) ||
+        !_validTag(asset) ||
         !_assetName.hasMatch(asset.file) ||
         !_isInstaller(asset)) {
       continue;
@@ -81,9 +102,9 @@ bool _isInstaller(DirectReleaseAsset asset) => switch (asset.platform) {
 
 /// Use the fixed OCF repository, rather than any URL supplied by a manifest.
 Uri directReleasePage(DirectReleaseAsset asset) {
-  if (!_tag.hasMatch(asset.tag)) throw const FormatException('Invalid OCF tag');
+  if (!_validTag(asset)) throw const FormatException('Invalid OCF tag');
   return Uri.https(
     'github.com',
-    '/ocfproject-org/ocf-app/releases/tag/${asset.tag}',
+    '/${asset.identity == androidLabsIdentity ? labsReleaseRepository : 'ocfproject-org/ocf-app'}/releases/tag/${asset.tag}',
   );
 }

@@ -40,6 +40,15 @@ val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-instal
 check(!githubPreviewInstaller || (previewUnsigned && !storeUnsigned && !privateLabs)) {
     "The GitHub Preview installer cannot be included in a Play or F-Droid build."
 }
+// Public Labs uses its own installer capability and exact package identity.
+// No ordinary, private rehearsal, or store output inherits this permission.
+val githubLabsInstaller = providers.gradleProperty("ocf-github-labs-installer")
+    .orNull == "true"
+check(!githubLabsInstaller || (labsUnsigned && privateLabs && visualPracticeLabs &&
+    !storeUnsigned && !previewUnsigned && !githubPreviewInstaller)) {
+    "The GitHub Labs installer requires explicit isolated Visual Labs output."
+}
+val githubDirectInstaller = githubPreviewInstaller || githubLabsInstaller
 // Ordinary locale builds must be explicitly staged. Empty properties keep
 // the current English distribution unchanged. A partial marker is invalid.
 val regularLocaleChannel = providers.gradleProperty("ocf-regular-locale-channel").orNull.orEmpty()
@@ -71,14 +80,14 @@ android {
     buildFeatures { buildConfig = true }
     sourceSets {
         getByName("main").java.srcDir(
-            if (githubPreviewInstaller) "src/githubPreview/kotlin" else "src/noPreviewInstaller/kotlin"
+            if (githubDirectInstaller) "src/githubPreview/kotlin" else "src/noPreviewInstaller/kotlin"
         )
         if (regularLocaleChannel.isNotEmpty()) {
             val staged = file("src/regularLocaleNotifications/res")
             check(staged.isDirectory) { "Missing native notification locale stage." }
             getByName("release").res.srcDir(staged)
         }
-        if (githubPreviewInstaller) {
+        if (githubDirectInstaller) {
             getByName("release") {
                 manifest.srcFile("src/githubPreview/AndroidManifest.xml")
                 res.srcDir("src/githubPreview/res")
@@ -105,6 +114,7 @@ android {
             if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
         buildConfigField("boolean", "OCF_DIRECT_GITHUB_PREVIEW", githubPreviewInstaller.toString())
+        buildConfigField("boolean", "OCF_DIRECT_GITHUB_LABS", githubLabsInstaller.toString())
         buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
         buildConfigField("String", "OCF_REGULAR_LOCALE_CHANNEL", "\"$regularLocaleChannel\"")
         buildConfigField("String", "OCF_REGULAR_LOCALE_RECEIPT_SHA256", "\"$regularLocaleReceipt\"")
@@ -128,7 +138,7 @@ android {
                 "android-arm64,android-x64" -> listOf("arm64-v8a", "x86_64")
                 else -> error("Eyes Open Preview requires explicitly selected supported Flutter ABIs.")
             }
-            check(!githubPreviewInstaller || abis.size == 1) {
+            check(!githubDirectInstaller || abis.size == 1) {
                 "GitHub Preview installer output requires one ABI."
             }
             check(providers.gradleProperty("disable-abi-filtering").orNull == "true")
@@ -136,7 +146,7 @@ android {
         }
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        if (regularLocaleChannel == "private-labs") {
+        if (regularLocaleChannel == "private-labs" || githubLabsInstaller) {
             val match = Regex("0\\.1\\.0-labs\\.([1-9][0-9]{0,8})").matchEntire(versionName ?: "")
             check(match != null && versionCode == 5000 + match.groupValues[1].toInt()) {
                 "Private Labs locale marker requires its exact Labs version and code."
@@ -182,16 +192,16 @@ android {
 }
 androidComponents {
     finalizeDsl { config ->
-        if (githubPreviewInstaller) {
+        if (githubDirectInstaller) {
             check(
-                config.defaultConfig.applicationId == "org.ocfproject.ocf.preview" &&
+                config.defaultConfig.applicationId == (if (githubLabsInstaller) "org.ocfproject.ocf.labs" else "org.ocfproject.ocf.preview") &&
                     config.productFlavors.isEmpty() &&
                     config.buildTypes.getByName("release").applicationIdSuffix.isNullOrEmpty()
             ) { "The GitHub installer requires the exact Preview application ID." }
         }
     }
     beforeVariants(selector().all()) { variant ->
-        if ((githubPreviewInstaller || regularLocaleChannel.isNotEmpty()) && variant.buildType != "release") variant.enable = false
+        if ((githubDirectInstaller || regularLocaleChannel.isNotEmpty()) && variant.buildType != "release") variant.enable = false
     }
 }
 kotlin {

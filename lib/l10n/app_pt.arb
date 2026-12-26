@@ -2069,5 +2069,9 @@
   "reminderLibraryToneHelp": "Escolha um som ambiente ou uma gravação completa independente da Biblioteca (0,05–8 segundos, até 2 MiB), um tom incluído ou um arquivo WAV, MP3, FLAC, M4A ou OGG compatível. O OCF prepara uma cópia local suave para o sinal; o áudio da Biblioteca permanece intacto. A prévia não ativa os lembretes; salve para aplicar.",
   "reminderLibraryToneEmpty": "Não há clipes curtos compatíveis na Biblioteca. Você pode usar uma predefinição ou escolher um arquivo.",
   "reminderBedtimePresetOnly": "Esta plataforma oferece apenas os tons noturnos incluídos. Sons personalizados da Biblioteca e arquivos não podem ser agendados aqui.",
-  "reminderLinuxSessionUnavailable": "O barramento padrão de notificações da sessão de usuário não está disponível. Não é possível salvar novos horários. Se o gerenciador de usuário estiver em execução, desative todos os lembretes e salve para remover os temporizadores existentes do OCF."
+  "reminderLinuxSessionUnavailable": "O barramento padrão de notificações da sessão de usuário não está disponível. Não é possível salvar novos horários. Se o gerenciador de usuário estiver em execução, desative todos os lembretes e salve para remover os temporizadores existentes do OCF.",
+  "labsUpdateWarning": "Labs experimental: mais avançado e menos estável do que Preview. As funcionalidades podem estar incompletas ou instáveis; faça uma cópia de segurança e utilize OCF Preview normal para o uso habitual.",
+  "labsUpdatePreview": "Abrir versões recomendadas do OCF Preview",
+  "labsInstallNotAllowed": "O Android não autorizou o OCF Labs como fonte de instalação. Nada foi instalado. Pode guardar o APK verificado ou abrir a versão no GitHub.",
+  "labsInstallSourceReady": "O Android permite agora que o OCF Labs solicite a instalação. Toque em Transferir atualização verificada para continuar."
 }

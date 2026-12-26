@@ -16,6 +16,7 @@ PACKAGES = {
     "play": "org.ocfproject.ocf",
     "fdroid": "org.ocfproject.ocf",
     "labs": "org.ocfproject.ocf.labs",
+    "github-labs": "org.ocfproject.ocf.labs",
 }
 
 
@@ -39,7 +40,7 @@ def check(path, channel):
     ]
     if "android.permission.INSTALL_PACKAGES" in names:
         raise ValueError("Silent installation permission is not permitted")
-    if channel != "github-preview":
+    if channel not in ("github-preview", "github-labs"):
         if INSTALL in names or providers or actions:
             raise ValueError("Non-GitHub output has direct-installer capability")
         return

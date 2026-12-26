@@ -327,3 +327,12 @@ without proving historical-signature compatibility or actual locale
 admission: the native marker intentionally rejects a different signer
 before regional language payloads become available. No signed production
 Labs package or release is authorized by this rehearsal.
+
+## Separate direct GitHub Labs release channel (proposed)
+
+See [Android Labs releases](ANDROID_LABS_RELEASES.md) for the isolated
+public opt-in updater, old .12 manual-only limitation, exact signed lineage,
+continued ordinary Preview recommendation, and independent release gates.
+The historical private rehearsal recipes and their evidence above remain
+unchanged. Public availability requires an actual verified release, not
+merely the presence of this documentation.

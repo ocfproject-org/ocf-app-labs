@@ -9,7 +9,9 @@ final _heading = RegExp(r'^## (?:v)?(\S+)');
 /// cumulative comparison body. Missing or ambiguous entries are unavailable.
 String? exactDirectUpdateNotes(String tag, String changelog) {
   final target = tag.startsWith('v') ? tag.substring(1) : tag;
-  if (!_version.hasMatch(target) || changelog.length > 512 * 1024) return null;
+  if ((!_version.hasMatch(target) &&
+          !RegExp(r'^0\.1\.0-labs\.[1-9][0-9]{0,8}$').hasMatch(target)) ||
+      changelog.length > 512 * 1024) return null;
   final lines = <String>[];
   var matches = 0;
   var inTarget = false;

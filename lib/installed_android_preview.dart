@@ -26,11 +26,13 @@ InstalledAndroidPreview? parseInstalledAndroidPreview(
   final minimumSdk = data['minimumSdk'];
   final systemSdk = data['systemSdk'];
   if (identity is! String ||
-      signer !=
-          '768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c' ||
+      signer != historicalAndroidDirectSigner ||
       signer is! String ||
       version is! String ||
-      !_version.hasMatch(version) ||
+      (identity == androidLabsIdentity
+          ? data['updateChannel'] != 'github-labs' ||
+                labsBuildForTag('v$version') != build
+          : !_version.hasMatch(version) || data.containsKey('updateChannel')) ||
       abi is! String ||
       build is! int ||
       build <= 0 ||
@@ -51,7 +53,7 @@ InstalledAndroidPreview? parseInstalledAndroidPreview(
     build: build,
     system: systemSdk,
   );
-  return supportsAndroidPreviewUpdates(channel)
+  return supportsAndroidDirectUpdates(channel)
       ? (channel: channel, version: version, minimumSdk: minimumSdk)
       : null;
 }

@@ -7659,6 +7659,21 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderLinuxSessionUnavailable =>
       'O barramento padrão de notificações da sessão de usuário não está disponível. Não é possível salvar novos horários. Se o gerenciador de usuário estiver em execução, desative todos os lembretes e salve para remover os temporizadores existentes do OCF.';
+
+  @override
+  String get labsUpdateWarning =>
+      'Labs experimental: mais avançado e menos estável do que Preview. As funcionalidades podem estar incompletas ou instáveis; faça uma cópia de segurança e utilize OCF Preview normal para o uso habitual.';
+
+  @override
+  String get labsUpdatePreview => 'Abrir versões recomendadas do OCF Preview';
+
+  @override
+  String get labsInstallNotAllowed =>
+      'O Android não autorizou o OCF Labs como fonte de instalação. Nada foi instalado. Pode guardar o APK verificado ou abrir a versão no GitHub.';
+
+  @override
+  String get labsInstallSourceReady =>
+      'O Android permite agora que o OCF Labs solicite a instalação. Toque em Transferir atualização verificada para continuar.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -8575,4 +8590,19 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String segUserSweepNextInvalid(String block) {
     return 'Para o movimento estéreo após “$block”, adicione um bloco seguinte ou desative o movimento estéreo.';
   }
+
+  @override
+  String get labsUpdateWarning =>
+      'Labs experimental: mais avançado e menos estável que Preview. Os recursos podem estar incompletos ou instáveis; faça um backup dos seus dados e use o OCF Preview normal no dia a dia.';
+
+  @override
+  String get labsUpdatePreview => 'Abrir versões recomendadas do OCF Preview';
+
+  @override
+  String get labsInstallNotAllowed =>
+      'O Android não autorizou o OCF Labs como fonte de instalação. Nada foi instalado. Você pode salvar o APK verificado ou abrir a versão no GitHub.';
+
+  @override
+  String get labsInstallSourceReady =>
+      'O Android agora permite que OCF Labs solicite a instalação. Toque em Baixar atualização verificada para continuar.';
 }
