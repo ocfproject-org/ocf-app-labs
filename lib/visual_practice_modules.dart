@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'stillwater_labs.dart';
+import 'energy_bar_labs.dart';
+import 'energy_bar_audio.dart';
 import 'visual_energy_scene.dart';
 import 'visual_energy_scene_settings.dart';
 import 'visual_practice_centers.dart';
@@ -657,7 +659,12 @@ class _ModuleCopy {
 }
 
 class VisualPracticeModulesHome extends StatelessWidget {
-  const VisualPracticeModulesHome({super.key, required this.root});
+  const VisualPracticeModulesHome({
+    super.key,
+    required this.root,
+    this.energyBarAudio,
+  });
+  final EnergyBarAudioAccess? energyBarAudio;
   final Directory root;
   @override
   Widget build(BuildContext context) {
@@ -701,6 +708,23 @@ class VisualPracticeModulesHome extends StatelessWidget {
                             'REBAL, esfera de energía, siete chakras y mapa del cuerpo vivo. Sin conexión, independiente del audio.',
                             'REBAL, esfera de energia, sete chakras e mapa do corpo vivo. Offline, independente do áudio.',
                             'REBAL, boule d’énergie, sept chakras et carte du corps vivant. Hors ligne, indépendant du son.',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          key: const Key('energy-bar-entry'),
+                          onPressed: () => open(
+                            'play/visual-practice-labs/energy-bar-tool',
+                            EnergyBarLabsPage(audio: energyBarAudio),
+                          ),
+                          icon: const Icon(Icons.light_mode_outlined),
+                          label: Text(
+                            base.t(
+                              'Learn Energy Bar Tool · Focus 10',
+                              'Aprende la barra de energía · Focus 10',
+                              'Aprenda a barra de energia · Focus 10',
+                              'Apprendre la barre d’énergie · Focus 10',
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),

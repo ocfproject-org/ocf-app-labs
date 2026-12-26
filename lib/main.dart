@@ -20,6 +20,8 @@ import 'package:material_ui/material_ui.dart';
 import 'app_identity.dart';
 import 'visual_practice_labs.dart';
 import 'visual_practice_modules.dart';
+import 'energy_bar_audio.dart';
+import 'stillwater_labs.dart' show stillwaterLabsBuild;
 import 'app_shell_issue.dart';
 
 import 'about.dart';
@@ -1824,6 +1826,60 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
+  /// The Labs lesson shares the normal engine, audio-focus guard and platform
+  /// metadata. It never opens a second output or starts audio implicitly.
+  Future<bool> _startEnergyBarAudio(
+    EnergyBarAudioPreferences settings,
+    double duration,
+  ) async {
+    final library = _library;
+    final engine = _engine;
+    if (library == null || engine == null || !mounted || _preparing ||
+        _importing || _hasPlayback(engine.state) || !settings.hasAudio) {
+      return false;
+    }
+    setState(() => _preparing = true);
+    _signalPlayer();
+    try {
+      final media = await library.list();
+      final resolved = resolveEnergyBarAudio(
+        settings, media, await _readTemplateKeys(library),
+      );
+      final plan = energyBarAudioBlock(
+        settings: settings,
+        duration: duration,
+        bedPath: resolved.bed == null ? null : library.pathOf(resolved.bed!),
+        narrationPath: resolved.narration == null
+            ? null : library.pathOf(resolved.narration!),
+      );
+      if (!mounted || !await playbackEffects.allow(context) || !mounted ||
+          _hasPlayback(engine.state)) return false;
+      final title = VisualPracticeCopy.of(context).t(
+        'Learn Energy Bar Tool', 'Aprende la barra de energía',
+        'Aprenda a barra de energia', 'Apprendre la barre d’énergie',
+      );
+      await preparePlayback(title: title, subtitle: 'Focus 10 · Labs');
+      if (!mounted || _hasPlayback(engine.state)) return false;
+      _collectPractice(engine);
+      _collectPersonalFunction(engine);
+      _pendingPractice = null;
+      _pendingPersonalFunction = null;
+      engine.playTimeline([plan], 0, 0);
+      _clearArtwork();
+      _playingOfficial = false;
+      _playingTitle = title;
+      _playingMode = 'Focus 10 · Labs';
+      setState(() => _media = media);
+      _read();
+      return true;
+    } finally {
+      if (mounted) {
+        setState(() => _preparing = false);
+        _signalPlayer();
+      }
+    }
+  }
+
   Future<void> _openQuickPlay({QuickPlayFavorite? favorite}) async {
     final library = _library;
     final engine = _engine;
@@ -3224,7 +3280,30 @@ class _ListeningPageState extends State<ListeningPage>
                         Navigator.of(context).push<void>(
                           MaterialPageRoute<void>(
                             settings: const RouteSettings(name: 'play/visual-practice-labs'),
-                            builder: (_) => VisualPracticeModulesHome(root: library.root),
+                            builder: (_) => VisualPracticeModulesHome(
+                              root: library.root,
+                              energyBarAudio: !stillwaterLabsBuild || _engine == null
+                                  ? null
+                                  : EnergyBarAudioAccess(
+                                      library: library,
+                                      engine: _engine!,
+                                      acceptedTakeKeys: _templateKeys,
+                                      start: _startEnergyBarAudio,
+                                      changed: _read,
+                                      resume: () async {
+                                        await preparePlayback();
+                                        _engine?.resume();
+                                        _read();
+                                      },
+                                      focusPicker: (choose) => OfficialFocusBedButton(
+                                        library: library,
+                                        load: loadQuickPlayFocusBeds,
+                                        quickDownloads: _quickPresetDownloads,
+                                        searchable: true,
+                                        onSelected: (_, audio) => choose(audio),
+                                      ),
+                                    ),
+                            ),
                           ),
                         ),
                       );

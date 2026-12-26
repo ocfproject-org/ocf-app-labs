@@ -111,11 +111,12 @@ private class StillwaterFactory(private val messenger:BinaryMessenger):
     override fun create(context:Context, id:Int, args:Any?):PlatformView {
         require(context.packageName=="org.ocfproject.ocf.labs" && BuildConfig.OCF_STILLWATER_LABS)
         val locale=(args as? Map<*,*>)?.get("locale") as? String ?: "en"
-        return StillwaterView(context,id,messenger,locale.takeIf{it in setOf("en","es","pt","fr")} ?: "en")
+        val energyBar=(args as? Map<*,*>)?.get("mode")=="energyBar"
+        return StillwaterView(context,id,messenger,locale.takeIf{it in setOf("en","es","pt","fr")} ?: "en",energyBar)
     }
 }
 @SuppressLint("SetJavaScriptEnabled")
-private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,locale:String):PlatformView {
+private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,locale:String,private val energyBar:Boolean):PlatformView {
     private val web=WebView(context)
     private val channel=MethodChannel(messenger,"$VIEW_TYPE/$id")
     private var closed=false
@@ -158,7 +159,9 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
             override fun onPageFinished(view:WebView,url:String) {
                 if(url!=VIEW_URL||closed)return
                 loaded=true
-                view.evaluateJavascript("window.OCF && window.OCF.locale("+JSONObject.quote(locale)+")",null)
+                view.evaluateJavascript("window.OCF && window.OCF.locale("+JSONObject.quote(locale)+")") {
+                    if(energyBar&&!closed)view.evaluateJavascript("window.OCF && window.OCF.energyBarMode()",null)
+                }
             }
             override fun onReceivedSslError(view:WebView,handler:SslErrorHandler,error:SslError){handler.cancel();failed=true}
             override fun onRenderProcessGone(view:WebView,detail:RenderProcessGoneDetail):Boolean {
@@ -180,7 +183,7 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
             when(call.method){
                 "ready" -> {
                     if(!loaded)result.success(false)
-                    else web.evaluateJavascript("Boolean(window.OCF && window.OCF.status().ready)") {
+                    else web.evaluateJavascript("Boolean(window.OCF && window.OCF.status().ready"+(if(energyBar)" && window.OCF.status().energyBar" else "")+")") {
                         result.success(it=="true")
                     }
                 }
@@ -195,6 +198,50 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
                     web.evaluateJavascript("(()=>{if(!window.OCF||!window.OCF.status().ready)return false;window.OCF.$method(JSON.parse("+JSONObject.quote(json)+"));return true})()"){
                         result.success(it=="true")
                     }
+                }
+                "lessonPosition","lessonReducedMotion","lessonTiming","lessonOptions","lessonGuided" -> {
+                    if(!energyBar||!loaded){result.success(false);return@setMethodCallHandler}
+                    val method=call.method
+                    val encoded=when(method){
+                        "lessonPosition" -> (call.arguments as? Number)?.toDouble()?.takeIf{it.isFinite()&&it>=0&&it<=3600000}?.toString()
+                        "lessonReducedMotion","lessonGuided" -> (call.arguments as? Boolean)?.toString()
+                        "lessonOptions" -> {
+                            val raw=call.arguments as? String
+                            try {
+                                if(raw==null||raw.length>256)null
+                                else {
+                                    val o=JSONObject(raw)
+                                    val keys=setOf("closeup","hidden","left","reduce")
+                                    if(o.keys().asSequence().toSet()!=keys||keys.any{o.opt(it) !is Boolean})null
+                                    else "JSON.parse("+JSONObject.quote(o.toString())+")"
+                                }
+                            }catch(_:Exception){null}
+                        }
+                        "lessonTiming" -> {
+                            val raw=call.arguments as? String
+                            try {
+                                if(raw==null||raw.length>2048)null
+                                else {
+                                    val o=JSONObject(raw)
+                                    val starts=o.optJSONArray("starts");val resets=o.optJSONArray("resets")
+                                    val duration=o.opt("duration") as? Number
+                                    if(o.keys().asSequence().toSet()!=setOf("duration","starts","resets")||
+                                        starts==null||resets==null||starts.length()!=16||resets.length()!=5||
+                                        duration==null||!duration.toDouble().isFinite()||duration.toDouble() !in 16.0..3600.0)null
+                                    else {
+                                        val a=(0 until 16).map{(starts.opt(it) as? Number)?.toDouble()}
+                                        val b=(0 until 5).map{(resets.opt(it) as? Number)?.toDouble()}
+                                        if(a.any{it==null||!it.isFinite()}||b.any{it==null||!it.isFinite()})null
+                                        else "JSON.parse("+JSONObject.quote(o.toString())+")"
+                                    }
+                                }
+                            } catch(_:Exception){null}
+                        }
+                        else -> null
+                    }
+                    if(encoded==null){result.error("invalid_lesson_data",null,null);return@setMethodCallHandler}
+                    val fixed=when(method){"lessonPosition"->"lessonPosition";"lessonTiming"->"lessonTiming";"lessonOptions"->"lessonOptions";"lessonGuided"->"lessonGuided";else->"lessonReducedMotion"}
+                    web.evaluateJavascript("Boolean(window.OCF && window.OCF.$fixed($encoded))"){result.success(it=="true")}
                 }
                 "snapshot","status" -> {
                     if(!loaded){result.success(null);return@setMethodCallHandler}

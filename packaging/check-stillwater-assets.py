@@ -17,7 +17,7 @@ def check(root:Path,apk:Path,present:bool):
     with ZipFile(apk) as z:
         names=z.namelist()
         require(len(names)==len(set(names)) and z.testzip() is None)
-        entries={p for p in names if 'stillwater' in p.lower()}
+        entries={p for p in names if 'stillwater' in p.lower() or 'energy-bar' in p.lower() or 'energy_bar' in p.lower()}
         if not present:
             require(entries==set(),f'Unexpected Stillwater asset: {entries}')
             return
@@ -34,6 +34,18 @@ def check(root:Path,apk:Path,present:bool):
         require(set(assets)=={'seated','standing','supine'})
         for pose,b64 in assets.items():
             require(sha(base64.b64decode(b64,validate=True))==receipt['reviewed_source_sha256'][f'models/{pose}.glb'])
+        if 'energy_bar' in receipt:
+            e=receipt['energy_bar']
+            require(e['kit_sha256']=='ac3d6ef1a8b25f2c019c96e2bb52b4f8c2c93a059f28840a0009858e6b9183b1')
+            require(e['redistribution'].startswith('User confirmed public redistribution'))
+            for begin,end,name,key in [
+                (b'/* ENERGY_BAR_KERNEL_BEGIN */\n',b'/* ENERGY_BAR_KERNEL_END */','energy-bar.js','kernel_sha256'),
+                (b'/* ENERGY_BAR_LESSON_BEGIN */',b'/* ENERGY_BAR_LESSON_END */','lesson.json','lesson_sha256')]:
+                require(actual.count(begin)==actual.count(end)==1)
+                payload=actual.split(begin,1)[1].split(end,1)[0]
+                require(sha(payload)==e[key] and payload==(root/'docs/third-party/energy-bar'/name).read_bytes())
+            require(e['translations_sha256']==sha((root/'docs/third-party/energy-bar/translations.json').read_bytes()))
+            print('Exact supplied Energy Bar kernel, captions, and Labs-only admission receipt verified.')
         print('Exact embedded three GLBs and Labs-only runtime asset bytes verified.')
 
 if __name__=='__main__':

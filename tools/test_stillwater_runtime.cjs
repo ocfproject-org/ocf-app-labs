@@ -50,7 +50,7 @@ get('tint').options=['multi','white','lilac','gold','blue','green'].map(value=>(
 get('system').options=names.map(value=>({value}));
 get('poses').children=['seated','standing','supine'].map(p=>({...element(),dataset:{p}}));
 get('fields').children=['off','rebal','sphere'].map(f=>({...element(),dataset:{f}}));
-const context={document:{getElementById:get,createElement:element,documentElement:{}},window:{devicePixelRatio:1},
+const context={document:{addEventListener(){},getElementById:get,createElement:element,documentElement:{}},window:{devicePixelRatio:1},
   matchMedia:()=>({matches:true}),requestAnimationFrame:f=>{tick=f;},ResizeObserver:class{observe(){}},
   URL,Blob,TextDecoder,atob,console};
 vm.runInNewContext(script,context);
@@ -124,3 +124,61 @@ choose('quality','full');assert.equal(api.snapshot().quality,'full');
 get('qualityChoiceButton').onclick();get('qualityChoice').onkeydown({key:'Escape',preventDefault(){}});assert.equal(get('qualityChoiceList').hidden,true);
 api.locale('fr');assert.match(get('tintChoiceButton').attributes['aria-label'],/Couleur du champ/);
 console.log('Verified',expected,'supplied states and',draws,'draw calls; actual in-page choices, timed guide, labels, region, locale, palette, direction and GPU buffer retirement.');
+
+assert.equal(api.status().energyBar,false);
+api.energyBarMode();tick(300);assert.equal(api.status().energyBar,true);assert.equal(api.status().field,'off');
+assert.equal(api.status().playing,false);
+for(const pose of ['seated','standing','supine']){
+  api.set({pose});for(const left of [false,true]){
+    get('ebLeft').checked=left;get('ebLeft').oninput();
+    assert.equal(api.status().hand,left?'left':'right');
+    for(const t of [0,4.75,10.5,13.75,17.2,24.35,26.8,29.5,31.8,34.5,36.8,39,41.8,44.7,46.8,49.5,60.3,66,71.6,79.9]){
+      const before=draws;assert(api.lessonPosition(t*1000));tick(300);
+      assert.equal(api.status().clock,t);assert(draws>before);
+    }
+  }
+}
+assert.equal(api.lessonPosition(-1),false);assert.equal(api.lessonPosition(80001),false);
+assert(api.lessonPosition(24350));tick(300);assert.equal(api.status().lessonStep,'orange');
+get('ebChapterChoiceButton').onclick();assert.equal(get('ebChapterChoiceList').hidden,false);
+assert.equal(get('ebChapterChoiceList').children.length,16);
+get('ebChapterChoiceList').children[7].onclick();tick(300);assert.equal(api.status().lessonStep,'yellow');
+assert.equal(get('ebChapterChoiceList').hidden,true);
+assert(api.lessonReducedMotion(true));assert.equal(api.status().reducedMotion,true);
+assert.equal(get('ebReduce').disabled,true);assert(api.lessonReducedMotion(false));
+for(const lang of ['es','pt','fr','en']){api.locale(lang);tick(300);assert(get('ebCaption').textContent.length>0);}
+const source=JSON.parse(fs.readFileSync(path.join(root,'docs/third-party/energy-bar/lesson.json'),'utf8'));
+const starts=source.cues.map(c=>2*c.start),resets=source.cues.filter(c=>c.color).map(c=>2*c.reset);
+assert(api.lessonTiming({duration:160,starts,resets}));assert(api.lessonPosition(120600));tick(300);
+assert.equal(api.status().lessonStep,'charge');assert.equal(api.lessonPosition(160001),false);
+assert.equal(api.lessonTiming({duration:160,starts,resets:[1,2,3,4,5]}),false);
+console.log('Energy Bar integrated runtime: 120 pose/hand/seek states, 16-step in-page chooser, captions, reduced motion, retiming, bounded data.');
+// High-glow seek/close-up resets use the bounded adapter envelope, not
+// instant repeated full-strength changes. Not photosensitivity certification.
+let now=300;
+const advance=(ms)=>{for(let t=0;t<ms;t+=50){now+=50;tick(now);}};
+api.lessonTiming({duration:80,starts:source.cues.map(c=>c.start),resets:source.cues.filter(c=>c.color).map(c=>c.reset)});
+api.lessonPosition(66200);advance(1600);
+assert.equal(api.status().lessonSettling,false);
+assert.equal(api.status().lessonBrightness,1);
+let powers=[];
+for(const t of [4.2,60,0,66,50,24,28,65,0,67,25,60]){
+  api.lessonPosition(t*1000);advance(100);
+  powers.push(api.status().lessonBrightness);
+}
+assert(powers.slice(-6).every(v=>v<=.2),'Repeated rapid seeks must not repeatedly restore high brightness');
+advance(1800);
+assert.equal(api.status().lessonBrightness,1);
+get('reset').onclick();advance(100);assert(api.status().lessonBrightness<1);
+advance(1600);assert.equal(api.status().lessonBrightness,1);
+api.lessonGuided(true);assert.equal(api.status().lessonGuided,true);
+assert.equal(get('play').hidden,true);
+assert(api.lessonPosition(26100));advance(1200);
+assert.equal(api.status().lessonStep,'orange');
+assert(api.lessonOptions({left:true,closeup:false,reduce:true,hidden:true}));
+advance(100);assert.equal(api.status().imageryHidden,true);
+assert(api.lessonOptions({left:false,closeup:true,reduce:false,hidden:false}));
+advance(1200);assert.equal(api.status().imageryHidden,false);
+assert.equal(api.status().clock,26.1);
+api.lessonGuided(false);assert.equal(get('play').hidden,false);
+console.log('Bounded high-glow seek/reset envelope and host-guided position/no-imagery controls verified.');

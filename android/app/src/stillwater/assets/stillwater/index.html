@@ -49,7 +49,7 @@ aside{padding:16px 18px 24px;border:0;border-top:1px solid var(--line)}.group{pa
 .choice-list{display:grid;grid-template-columns:1fr;gap:5px;margin-top:7px;padding:6px;border:1px solid var(--line);border-radius:9px}
 .choice-list button{min-height:44px;text-align:left;white-space:normal;overflow-wrap:anywhere}.choice-list button[aria-pressed=true]::before{content:'✓ ';font-weight:bold}
 #regionChoiceList{max-height:38dvh;overflow-y:auto;overscroll-behavior:contain;grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
-</style>
+#ebLesson{padding:12px 16px;background:#091c30}#ebCaption{min-height:3em;line-height:1.5}#ebProgress{width:100%;min-height:28px}.ebControls{display:flex;gap:8px;flex-wrap:wrap}.ebControls button{min-height:44px}#ebLesson label{margin:12px 0;min-height:38px}#ebChapter{display:none!important}#ebChapterChoiceList{max-height:38dvh;overflow-y:auto;overscroll-behavior:contain}#ebLesson h2{font-size:17px}</style>
 </head>
 <body>
 <header>
@@ -61,7 +61,17 @@ aside{padding:16px 18px 24px;border:0;border-top:1px solid var(--line)}.group{pa
 <section aria-label="Interactive model">
 <div id="stage"><canvas id="view" aria-label="Rotatable meditation figure"></canvas><div id="labels" aria-hidden="true"></div><div id="error" hidden></div></div>
 <div class="toolbar"><button id="play">Pause</button><button id="turn" aria-pressed="false">Orbit</button><label>Zoom <input type="range" id="zoom" min="0.6" max="2.7" step=".01" value="1"></label><button id="reset">Reset view</button></div>
-</section>
+<div id="ebLesson" hidden>
+<h2 id="ebTitle">Learn Energy Bar Tool · Focus 10</h2>
+<strong id="ebCue"></strong><p id="ebCaption"></p>
+<label for="ebProgress" id="ebPosition">Lesson position</label><input id="ebProgress" type="range" min="0" max="80" step=".1" value="0"><output id="ebTime">0:00 / 1:20</output>
+<div class="ebControls"><button id="ebPrior">Previous step</button><button id="ebNext">Next step</button><button id="ebReplay">Restart</button></div>
+<label for="ebChapter" id="ebStep">Lesson step</label><select id="ebChapter"></select><div id="ebChapterChoice" class="local-choice"><button type="button" id="ebChapterChoiceButton" class="choice-summary" aria-expanded="false" aria-controls="ebChapterChoiceList"></button><div id="ebChapterChoiceList" class="choice-list" hidden role="group"></div></div>
+<label class="row"><span id="ebHand">Left hand</span><input type="checkbox" id="ebLeft"></label>
+<label class="row"><span id="ebFollowLabel">Follow the bar (close-up)</span><input type="checkbox" id="ebFollow" checked></label>
+<label class="row"><span id="ebReduceLabel">Reduced motion</span><input type="checkbox" id="ebReduce"></label>
+<p id="ebNote" class="quiet">Symbolic visual practice. Audio and Focus-bed selection are independent.</p>
+</div></section>
 <aside>
 <div class="group"><h2 id="postureHeading">Posture</h2><div class="tabs" id="poses"><button data-p="seated">Seated</button><button data-p="standing">Standing</button><button data-p="supine">Lying down</button></div></div>
 <div class="group"><h2 id="fieldHeading">Energy field</h2><div class="tabs" id="fields"><button data-f="off">Off</button><button data-f="rebal">REBAL</button><button data-f="sphere">Energy Ball</button></div>
@@ -387,6 +397,249 @@ const norm=a=>a.map(x=>x/hypot(...a));
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 const gold=[1,.74,.41],cyan=[.26,.86,1],blue=[.17,.50,1],pearl=[.84,.95,1];
 const noise=n=>{const v=sin(n*735.81+2.1)*32653.46;return v-Math.floor(v)};
+/* ENERGY_BAR_KERNEL_BEGIN */
+/** An original Stillwater exercise. All times are local to the visual lesson. */
+function createEnergyBar(lesson){
+  const {sin,cos,max,min,PI,hypot,pow}=Math, tau=2*PI;
+  const limit=t=>max(0,min(1,t));
+  const fade=(a,b,t)=>{const x=limit((t-a)/(b-a));return x*x*(3-2*x);};
+  const add=(p,q,k=1)=>p.map((x,i)=>x+q[i]*k);
+  const mix=(p,q,x)=>p.map((a,i)=>a+(q[i]-a)*x);
+  const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+  const norm=p=>p.map(x=>x/hypot(...p));
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+  const white=[.80,.92,1];
+  const noise=i=>{const r=sin(47.57*i+2.8)*8354.22;return r-Math.floor(r);};
+  // The shape curves use a reference clock. A translated or longer narration
+  // can change the cue boundaries without re-authoring the animation.
+  const marks=[0,3,7,11,15,18,23,28,33,38,43,48,57,65,69,74,80];
+  const required=['arrive','point','line','form','hold','turn','orange','yellow',
+    'green','blue','red','switch','charge','steady','release','float'];
+  if(lesson.cues.length!==required.length||lesson.cues[0].start!==0||
+    !Number.isFinite(lesson.duration))throw Error('Invalid lesson duration or cue count');
+  const end=i=>i+1<lesson.cues.length?lesson.cues[i+1].start:lesson.duration;
+  lesson.cues.forEach((c,i)=>{
+    if(c.id!==required[i]||!Number.isFinite(c.start)||!(c.start<end(i)))throw Error('Invalid cue '+i);
+    if(i>=6&&i<=10&&(!/^#[A-Fa-f0-9]{6}$/.test(c.color)||
+       !(c.reset>c.start&&c.reset<end(i))))throw Error('Invalid color reset for '+c.id);
+  });
+  const cueIndex=t=>lesson.cues.reduce((k,c,i)=>t>=c.start?i:k,0);
+  function sample(time,points,frame,hand='right',still=false){
+    const elapsed=min(lesson.duration,max(0,time));
+    const index=cueIndex(elapsed),cue=lesson.cues[index];
+    const alpha=(elapsed-cue.start)/(end(index)-cue.start);
+    const t=marks[index]+(marks[index+1]-marks[index])*alpha;
+    const side=hand==='left'?1:-1;
+    const {leftBody:X,upBody:Y,frontBody:Z}=frame;
+    const local=(x,y,z)=>[0,1,2].map(i=>x*X[i]+y*Y[i]+z*Z[i]);
+    const seated=frame.pose==='seated';
+    const palm=points['body-'+hand+'-palm'].position;
+    const outward=seated?Y:Z;
+    const seed=add(add(palm,outward,.132),local(0,seated?0:.064,seated?.037:0));
+    const grip=add(palm,outward,seated?.034:.032);
+    const contact=fade(15,17.8,t),release=fade(69,73.6,t),free=fade(74,79,t);
+    const swing=still?0:sin(PI*limit((t-18)/5));
+    const settle=still?0:fade(22,25,t)*(1-release)*.003*sin(.57*t);
+    let center=mix(seed,grip,contact);
+    center=add(center,outward,.06*swing+settle);
+    const floatPoint=add(points['chakra-heart'].position,local(.255*side,.013,.326));
+    center=mix(center,floatPoint,release);
+    center=add(center,local(.185*side,.11,.031),free);
+    const angle=(seated?.105:.27)+(still?0:.033*sin(.57*t))+.41*release+.94*free;
+    const tilt=angle+.66*sin(PI*2*limit((t-18)/5))*swing;
+    const yaw=(seated?.31:.08)+swing*.71;
+    const axis=norm(local(cos(tilt)*cos(yaw),-side*sin(tilt),-side*cos(tilt)*sin(yaw)));
+    const up=norm(cross(Z,axis)),forward=norm(cross(axis,up));
+    const stretch=fade(7,10.5,t),form=fade(11,14.65,t);
+    const live=fade(2.45,3.85,t);
+    // Three slow fades. The faster phase changes the interior flow, never
+    // the entire display luminance. Reduced motion holds the white state.
+    const accel=fade(57,65,t);
+    const cycles=(t-48)/3;
+    const switchLevel=!still&&t>=48&&t<57?.5+.5*cos(cycles*tau):1;
+    const power=live*(.035+.965*switchLevel);
+    const radius=(.0065-.0050*stretch+.0128*form+.002*accel)*(.71+.29*switchLevel)*live;
+    const half=.147*stretch;
+    let color=white;
+    if(cue.color){
+      const rise=min(.73,.4*(cue.reset-cue.start)),fall=min(.7,.55*(end(index)-cue.reset));
+      const weight=fade(cue.start,cue.start+rise,elapsed)*(1-fade(cue.reset,cue.reset+fall,elapsed));
+      color=mix(white,rgb(cue.color),weight);
+    }
+    const z=max(0,min(8,t-57));
+    const stream=still?0:.22*t+.031*z*z+.496*max(0,t-65);
+    const cameraMix=still?0:fade(.4,5,t)*(1-fade(66.5,74,t));
+    return {t,index,cue,center,axis,up,forward,half,radius,color,power,live,accel,
+            form,stretch,release,stream,still,hand,side,cameraMix,
+            start:add(center,axis,-half),end:add(center,axis,half)};
+  }
+  // Local coordinates are axial distance and the two radial coordinates.
+  // These attributes let a single immutable capsule expand from a sphere.
+  function mesh(){
+    const pos=[],normals=[],faces=[],rings=[];
+    const sides=40;
+    for(let i=0;i<=10;i++)rings.push([-1,(i-10)*PI/20]);
+    rings.push([1,0]);
+    for(let i=1;i<=10;i++)rings.push([1,i*PI/20]);
+    for(let j=0;j<rings.length;j++){
+      const [sign,angle]=rings[j];
+      for(let i=0;i<sides;i++){
+        const phi=tau*i/sides;
+        pos.push(sign,0,0);
+        normals.push(sin(angle),cos(angle)*cos(phi),cos(angle)*sin(phi));
+        if(j){
+          const a=(j-1)*sides+i,b=(j-1)*sides+(i+1)%sides;
+          faces.push(a,b,a+sides,b,b+sides,a+sides);
+        }
+      }
+    }
+    return {pos:new Float32Array(pos),normal:new Float32Array(normals),faces:new Uint16Array(faces)};
+  }
+  const vs=`
+attribute vec3 pos,normal;
+uniform vec3 origin,axis,up,forward;
+uniform float radius,halfSpan;
+varying vec3 N;
+varying float axial;
+void main(){
+  vec3 n=axis*normal.x+up*normal.y+forward*normal.z;
+  N=camera*n;
+  axial=pos.x*halfSpan+normal.x*radius;
+  gl_Position=project(origin+axis*pos.x*halfSpan+n*radius);
+}`;
+  const fs=`precision highp float;
+varying vec3 N;
+varying float axial;
+uniform vec3 hue;
+uniform float intensity,flow,charge;
+void main(){
+  vec3 n=normalize(N);
+  float face=max(0.,n.z);
+  float edge=pow(1.-face,2.);
+  float specular=pow(max(dot(n,normalize(vec3(-.15,.52,.84))),0.),15.);
+  float ripple=.5+.5*sin(68.*axial-6.2831853*flow+n.y*2.);
+  float bands=pow(.5+.5*cos(97.*axial-6.2831853*flow+n.y*4.),4.);
+  vec3 base=hue*(.32+.44*face+.13*edge+.105*charge);
+  vec3 core=vec3(.36)*pow(face,9.)+.18*specular+vec3(.18*edge);
+  vec3 shade=base+core+hue*(.07*ripple+.16*bands)*(1.-.85*charge);
+  gl_FragColor=vec4(vec3(.009,.015,.026)+shade*intensity,1.);
+}`;
+  function filaments(s,line,glow){
+    if(s.live<=0)return;
+    const {center,axis,up,forward,half,radius,color,power,stream,accel,form,stretch,release}=s;
+    const local=(x,y,z)=>add(add(add(center,axis,x),up,y),forward,z);
+    const at=(fraction,r,angle)=>local((fraction*2-1)*half,r*cos(angle),r*sin(angle));
+    const along=(u)=>add(center,axis,(u*2-1)*half);
+    const hue=mix(color,[1,1,1],.42);
+    // A small corona remains around the source during the point and line steps.
+    glow(center,color,.112,power*(.95-.86*stretch));
+    glow(center,hue,.036,power*(1-stretch));
+    const count=53;
+    for(let i=0;i<count;i++){
+      const u=i/(count-1),p=along(u);
+      glow(p,color,.090+.084*form+.039*accel,power*stretch*.049);
+      glow(p,color,.041+.013*form,power*stretch*.049);
+    }
+    if(stretch>.04){
+      for(const p of [s.start,s.end]){
+        glow(p,color,.093,power*.43);
+        glow(p,hue,.027,power*.40);
+      }
+      // Alternating helical filaments braid tightly at full charge.
+      for(let j=0;j<10;j++){
+        let prev;
+        for(let i=0;i<=72;i++){
+          const u=i/72,angle=(u*(1.3+accel*.75)+j/10+stream*.24)*tau;
+          const r=radius*(1.07+.14*sin(u*8+j*2))+.0015;
+          const p=at(u,r,angle);
+          if(prev)line(prev,p,j%4===0?hue:color,power*(.095+.08*accel)*form);
+          prev=p;
+        }
+      }
+    }
+    // Light grains gather, travel down the tube, then blend into the steady core.
+    for(let i=0;i<138;i++){
+      const u=(noise(i)+stream*(.21+.48*noise(5*i+1)))%1;
+      const v=sin(PI*u),a=tau*(noise(i+227)+stream*.09);
+      const spread=.006+.019*(1-form)+.012*release;
+      const r=radius+spread*pow(noise(i+231),1.8);
+      const p=at(u,r,a);
+      const intensity=power*v*v*(.16+.4*noise(i+36))*(.25+.75*stretch);
+      glow(p,i%3?hue:color,.003+.007*noise(i+510),intensity);
+      if(s.t>=57&&s.t<69&&stretch>.95){
+        const length=.013+.035*accel;
+        line(p,add(p,axis,-min(u*2*half,length)),color,
+             intensity*.64*(1-accel)*fade(57,58,s.t));
+      }
+    }
+    // A continuous braid makes the rise in speed visible without strobing.
+    const field=fade(57,59.3,s.t)*(1-fade(64.5,67,s.t));
+    if(field>0){
+      const ice=[.32,.78,1],warm=[1,.78,.49];
+      for(let j=0;j<21;j++){
+        const angle=tau*j/21;
+        function arc(u){
+          const radial=radius+(.012+.019*noise(j*5))*sin(PI*u);
+          return at(u,radial,angle+tau*(u*1.44-stream*.34));
+        }
+        let q=arc(0);
+        for(let i=1;i<=80;i++){
+          const a=i/80,p=arc(a);
+          line(q,p,j%6===0?warm:ice,.22*field*pow(sin(PI*a),.5));
+          q=p;
+        }
+        for(let i=0;i<4;i++){
+          const a=(i*.25+noise(j*61)+stream*.58)%1;
+          glow(arc(a),j%3?ice:warm,.0105,.66*field*sin(PI*a));
+        }
+      }
+    }
+    if(release>0){
+      for(let j=0;j<7;j++){
+        const rate=(j/7+stream*.055)%1;
+        const radius=.025+rate*.16;
+        for(let i=0;i<68;i++){
+          const u=i/68;
+          const orbit=k=>local(half*1.1*cos(k*tau),radius*sin(k*tau),.5*radius*cos(k*tau));
+          line(orbit(u),orbit(u+1/68),color,.15*release*pow(sin(PI*rate),2));
+        }
+      }
+    }
+  }
+  return {sample,mesh,vs,fs,filaments,lesson,cueIndex};
+}
+/* ENERGY_BAR_KERNEL_END */
+const ebOriginal=/* ENERGY_BAR_LESSON_BEGIN */{
+  "id": "stillwater-energy-bar-learn",
+  "version": 1,
+  "locale": "en-US",
+  "duration": 80,
+  "units": "seconds",
+  "timebase": "Original OCF demonstration. No recorded audio timestamps.",
+  "entry": "Focus 10",
+  "cues": [
+    {"start":0, "id":"arrive", "title":"Settle", "text":"Begin in Focus 10. Bring your attention to one open hand."},
+    {"start":3, "id":"point", "title":"Find the point", "text":"Imagine a white point of light just above your palm."},
+    {"start":7, "id":"line", "title":"Draw a line", "text":"Let the light stretch gently in both directions."},
+    {"start":11, "id":"form", "title":"Give it depth", "text":"Round out the line until you sense a cylinder of light."},
+    {"start":15, "id":"hold", "title":"Hold the bar", "text":"Draw it closer. Sense its warmth, weight or vibration."},
+    {"start":18, "id":"turn", "title":"Explore the shape", "text":"Turn the bar slowly. Notice its round ends and its length."},
+    {"start":23, "id":"orange", "title":"Orange", "text":"Fill the bar with orange, then let it clear to white.", "color":"#ff7519", "reset":26.4},
+    {"start":28, "id":"yellow", "title":"Yellow", "text":"Bring in yellow. Notice its quality, then return to white.", "color":"#ffe32a", "reset":31.4},
+    {"start":33, "id":"green", "title":"Green", "text":"Let the bar glow green, then bring back the white light.", "color":"#2df99b", "reset":36.4},
+    {"start":38, "id":"blue", "title":"Blue", "text":"Choose a vivid blue. Let it settle back into white.", "color":"#208aff", "reset":41.4},
+    {"start":43, "id":"red", "title":"Red", "text":"Explore a clear red, then restore the white light.", "color":"#ff243c", "reset":46.4},
+    {"start":48, "id":"switch", "title":"Switch the light", "text":"Hold the bar steady. Dim it, then light it again at an easy pace."},
+    {"start":57, "id":"charge", "title":"Build the charge", "text":"Imagine the pulses speeding up. Let your breath keep its own pace."},
+    {"start":65, "id":"steady", "title":"Steady white", "text":"Feel one smooth current in a steady bar of white light."},
+    {"start":69, "id":"release", "title":"Release and observe", "text":"Let go. Draw back a little and notice the glow around the bar."},
+    {"start":74, "id":"float", "title":"Keep it available", "text":"Let it float free. Remember where to find it when you want it again."}
+  ]
+}
+/* ENERGY_BAR_LESSON_END */;
+const ebTranslations={"es":{"arrive":["Prepárate","Comienza en Focus 10. Lleva tu atención a una mano abierta."],"point":["Encuentra el punto","Imagina un punto blanco de luz justo encima de tu palma."],"line":["Traza una línea","Deja que la luz se extienda suavemente en ambas direcciones."],"form":["Dale profundidad","Redondea la línea hasta percibir un cilindro de luz."],"hold":["Sostén la barra","Acércala. Percibe su calor, su peso o su vibración."],"turn":["Explora la forma","Gira la barra lentamente. Nota sus extremos redondos y su longitud."],"orange":["Naranja","Llena la barra de naranja y deja que vuelva al blanco."],"yellow":["Amarillo","Introduce el amarillo. Nota su cualidad y vuelve al blanco."],"green":["Verde","Deja que la barra brille en verde y recupera la luz blanca."],"blue":["Azul","Elige un azul vivo. Deja que retorne al blanco."],"red":["Rojo","Explora un rojo claro y restaura la luz blanca."],"switch":["Alterna la luz","Mantén la barra estable. Atenúala e ilumínala nuevamente a un ritmo tranquilo."],"charge":["Aumenta la carga","Imagina que los pulsos se aceleran. Deja que tu respiración siga su propio ritmo."],"steady":["Blanco estable","Percibe una corriente suave en una barra de luz blanca estable."],"release":["Suelta y observa","Suéltala. Retrocede un poco y nota el resplandor alrededor de la barra."],"float":["Mantenla disponible","Deja que flote libremente. Recuerda dónde encontrarla cuando la quieras de nuevo."]},"pt":{"arrive":["Acomode-se","Comece em Focus 10. Leve sua atenção a uma mão aberta."],"point":["Encontre o ponto","Imagine um ponto branco de luz logo acima da palma da mão."],"line":["Trace uma linha","Deixe a luz se estender suavemente nas duas direções."],"form":["Dê profundidade","Arredonde a linha até perceber um cilindro de luz."],"hold":["Segure a barra","Aproxime-a. Perceba seu calor, peso ou vibração."],"turn":["Explore a forma","Gire a barra lentamente. Observe suas extremidades arredondadas e seu comprimento."],"orange":["Laranja","Preencha a barra com laranja e deixe-a voltar ao branco."],"yellow":["Amarelo","Introduza o amarelo. Perceba sua qualidade e volte ao branco."],"green":["Verde","Deixe a barra brilhar em verde e traga de volta a luz branca."],"blue":["Azul","Escolha um azul vivo. Deixe-o voltar ao branco."],"red":["Vermelho","Explore um vermelho nítido e restaure a luz branca."],"switch":["Alterne a luz","Mantenha a barra firme. Atenue-a e ilumine-a novamente em ritmo tranquilo."],"charge":["Aumente a carga","Imagine os pulsos acelerando. Deixe sua respiração seguir seu próprio ritmo."],"steady":["Branco constante","Sinta uma corrente suave em uma barra de luz branca constante."],"release":["Solte e observe","Solte-a. Afaste-se um pouco e observe o brilho ao redor da barra."],"float":["Mantenha-a disponível","Deixe-a flutuar livremente. Lembre-se de onde encontrá-la quando a quiser novamente."]},"fr":{"arrive":["Installez-vous","Commencez en Focus 10. Portez votre attention sur une main ouverte."],"point":["Trouvez le point","Imaginez un point de lumière blanche juste au-dessus de votre paume."],"line":["Tracez une ligne","Laissez la lumière s’étendre doucement dans les deux directions."],"form":["Donnez du volume","Arrondissez la ligne jusqu’à percevoir un cylindre de lumière."],"hold":["Tenez la barre","Rapprochez-la. Percevez sa chaleur, son poids ou sa vibration."],"turn":["Explorez la forme","Faites tourner la barre lentement. Remarquez ses extrémités arrondies et sa longueur."],"orange":["Orange","Remplissez la barre d’orange, puis laissez-la redevenir blanche."],"yellow":["Jaune","Introduisez le jaune. Percevez sa qualité, puis revenez au blanc."],"green":["Vert","Laissez la barre briller en vert, puis ramenez la lumière blanche."],"blue":["Bleu","Choisissez un bleu vif. Laissez-le revenir au blanc."],"red":["Rouge","Explorez un rouge net, puis rétablissez la lumière blanche."],"switch":["Alternez la lumière","Tenez la barre immobile. Atténuez sa lumière, puis rallumez-la à un rythme tranquille."],"charge":["Augmentez la charge","Imaginez les pulsations qui accélèrent. Laissez votre respiration suivre son propre rythme."],"steady":["Blanc constant","Percevez un courant doux dans une barre de lumière blanche constante."],"release":["Lâchez et observez","Lâchez-la. Reculez un peu et remarquez la lueur autour de la barre."],"float":["Gardez-la disponible","Laissez-la flotter librement. Souvenez-vous où la retrouver quand vous en aurez envie."]}};
+let ebLesson=createEnergyBar(ebOriginal),ebMode=false,bar=null,systemReduce=false,ebGuided=false;
+let ebVisual=null,ebRequested=null,ebGain=1,ebPhase="steady",ebQuiet=0,ebDt=0,ebReset=false;
 const state={pose:'seated',field:'rebal',focus:'all',yaw:0,pitch:.075,zoom:1,
   clock:0,run:false,turn:false,overlay:false,clockwise:false,speed:1,tint:'multi',quality:'auto',level:'full',slow:false,region:'all',locale:'en',guide:null};
 
@@ -397,15 +650,15 @@ const lex={
 };
 function t(s){return lex[state.locale]?.[s]||s;}
 function centerLabel(id){return t(bodyPoints[id].label);}
-const choiceIDs=['tint','system','region','quality'];
-const choiceNames={tint:'Field color',system:'Living Body Map',region:'Body region',quality:'Rendering quality'};
+const choiceIDs=['tint','system','region','quality','ebChapter'];
+const choiceNames={ebChapter:'Lesson step',tint:'Field color',system:'Living Body Map',region:'Body region',quality:'Rendering quality'};
 let openChoice=null;
 function syncChoices(){
   for(const id of choiceIDs){
     const source=$(id),wrap=$(id+'Choice'),summary=$(id+'ChoiceButton'),list=$(id+'ChoiceList');
-    wrap.hidden=source.hidden===true;
+    wrap.hidden=source.hidden===true||(id==='ebChapter'&&(!ebMode||ebGuided));
     if(wrap.hidden&&openChoice===id)openChoice=null;
-    const options=Array.from(source.options||source.children),name=t(choiceNames[id]);
+    const options=Array.from(source.options||source.children),name=id==='ebChapter'?$('ebStep').textContent:t(choiceNames[id]);
     const signature=JSON.stringify(options.map(o=>[o.value,o.textContent]));
     if(list.dataset.signature!==signature){
       list.replaceChildren();list.dataset.signature=signature;
@@ -488,13 +741,14 @@ vec4 project(vec3 pos){
 }`;
 const body=program(projection+`
 attribute vec3 pos,normal,col;
-varying vec3 N,C;
+varying vec3 N,C,P;
 void main(){
-  N=camera*normal;C=col;
+  N=camera*normal;C=col;P=pos;
   gl_Position=project(pos);
 }`,`precision highp float;
-varying vec3 N,C;
+varying vec3 N,C,P;
 uniform float dim,trim;
+uniform vec3 lightFrom,lightTo,lightColor;
 void main(){
   vec3 n=normalize(N);
   float d=max(0.,dot(n,normalize(vec3(-.65,.8,.61))));
@@ -507,8 +761,12 @@ void main(){
   color+=vec3(.08,.15,.28)*pow(max(0.,n.x),6.);
   color+=vec3(.15,.11,.11)*pow(max(0.,-n.x),7.);
   color+=sqrt(C)*trim*.36;
+  vec3 segment=lightTo-lightFrom;
+  float h=clamp(dot(P-lightFrom,segment)/max(1.e-7,dot(segment,segment)),0.,1.);
+  vec3 delta=P-lightFrom-segment*h;
+  color+=lightColor*(.31*exp(-17.*length(delta))+.13*exp(-7.*length(delta)));
   gl_FragColor=vec4(color*dim,1.);
-}`,['pos','normal','col'],['trim','dim']);
+}`,['pos','normal','col'],['trim','dim','lightFrom','lightTo','lightColor']);
 const light=program(projection+`
 attribute vec3 pos,col;
 attribute float diameter;
@@ -558,6 +816,26 @@ function loadPose(name){
   });
   return loaded[name]={meshes,points,frame:doc.nodes[0].extras};
 }
+const rod=program(projection+ebLesson.vs,ebLesson.fs,['pos','normal'],
+  ['origin','axis','up','forward','radius','halfSpan','hue','intensity','flow','charge']);
+const tube=ebLesson.mesh();
+const shape={pos:upload(tube.pos),normal:upload(tube.normal),indices:upload(tube.faces,true)};
+function renderRod(s){
+  if(s.live<=.001)return;
+  begin(rod);
+  gl.uniform3fv(rod.origin,s.center);gl.uniform3fv(rod.axis,s.axis);
+  gl.uniform3fv(rod.up,s.up);gl.uniform3fv(rod.forward,s.forward);
+  gl.uniform1f(rod.radius,s.radius);gl.uniform1f(rod.halfSpan,s.half);
+  gl.uniform3fv(rod.hue,s.color);gl.uniform1f(rod.intensity,s.power);
+  gl.uniform1f(rod.flow,s.stream);gl.uniform1f(rod.charge,s.accel);
+  gl.disableVertexAttribArray(2);
+  [shape.pos,shape.normal].forEach((b,i)=>{
+    gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i,3,gl.FLOAT,false,0,0);
+  });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,shape.indices);
+  gl.drawElements(gl.TRIANGLES,tube.faces.length,gl.UNSIGNED_SHORT,0);
+}
 function camera(){
   const w=canvas.clientWidth,h=canvas.clientHeight;
   const d=min(2,window.devicePixelRatio||1,Math.sqrt(2600000/(w*h)));
@@ -566,7 +844,12 @@ function camera(){
   }
   gl.viewport(0,0,canvas.width,canvas.height);
   const seated=state.pose==='seated',flat=state.pose==='supine';
-  const {yaw:a,pitch:b,zoom}=state;
+  let {yaw:a,pitch:b,zoom}=state;
+  const focus=bar&&$('ebFollow').checked&&!$('ebReduce').checked?bar.cameraMix:0;
+  if(focus){
+    a+=focus*(flat?-.55:bar.side*(.43+.18*sin(.17*bar.t)));
+    b=clamp(b+focus*(flat?.49:seated?.33:.14),-1.52,1.52);
+  }
   eye=[sin(a)*cos(b),sin(b),cos(a)*cos(b)];
   right=[cos(a),0,-sin(a)];above=cross(eye,right);
   center=bodyPoints['rebal-center'].position;
@@ -579,7 +862,14 @@ function camera(){
   }
   if(state.field==='sphere'){width=max(width,seated?1.49:2.24);height=max(height,seated?1.49:2.24);}
   if(flat)height=max(height,1.04+Math.abs(sin(a)*sin(b))*1.02);
+  if(bar&&state.field==='off'){width*=1.10;height*=1.10;if(flat)height=max(height,1.26);}
   scale=min(canvas.width/width,canvas.height/height)*zoom;
+  if(focus){
+    const pulse=sin(Math.PI*clamp((bar.t-55)/14,0,1));
+    const close=min(canvas.width/.497,canvas.height/.43)*zoom*(1+.16*pulse*pulse);
+    const mixScale=scale*(1-focus)+close*focus;
+    center=plus(center,sub(bar.center,center),focus*close/mixScale);scale=mixScale;
+  }
 }
 function begin(p){
   gl.useProgram(p.handle);
@@ -589,6 +879,10 @@ function begin(p){
 function renderBody(){
   begin(body);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const zero=[0,0,0];
+  gl.uniform3fv(body.lightFrom,bar?bar.start:zero);
+  gl.uniform3fv(body.lightTo,bar?bar.end:zero);
+  gl.uniform3fv(body.lightColor,bar?bar.color.map(c=>c*bar.power):zero);
   gl.uniform1f(body.dim,$('map').checked?.57:1);
   for(const m of figure.meshes){
     [m.pos,m.n,m.color].forEach((buffer,i)=>{
@@ -771,18 +1065,47 @@ function labelPositions(){
   });
 }
 function render(){
-  camera();renderBody();
+  if(ebMode&&$('stage').hidden){ebUpdate();return;}
+  if(ebMode){
+    const candidate=ebLesson.sample(state.clock,bodyPoints,frame,$('ebLeft').checked?'left':'right',$('ebReduce').checked);
+    const handOrPose=ebRequested&&(state.pose!==ebRequested.pose||candidate.hand!==ebRequested.hand);
+    const discontinuity=ebReset||handOrPose||(ebRequested&&Math.abs(state.clock-ebRequested.clock)>.30);
+    ebRequested={clock:state.clock,pose:state.pose,hand:candidate.hand};ebReset=false;
+    // Bounded brightness envelope for discontinuous seeks, repeated step
+    // selection and view resets. Preserve the original timing/energy kernel
+    // for normal contiguous playback. A burst of selections stays dim
+    // until the last one settles, rather than flashing the full-strength rod.
+    if(discontinuity&&ebVisual){
+      ebQuiet=.35;
+      if(handOrPose){ebGain=Math.min(ebGain,.12);ebPhase='hold';ebVisual=candidate;}
+      else if(ebPhase!=='out'&&ebPhase!=='hold'){ebPhase='out';}
+    }
+    if(ebPhase==='out'){
+      ebGain=Math.max(0,ebGain-ebDt/.40);
+      if(ebGain===0){ebPhase='hold';ebVisual=candidate;}
+    }else if(ebPhase==='hold'){
+      ebVisual=candidate;ebQuiet=Math.max(0,ebQuiet-ebDt);
+      if(ebQuiet===0)ebPhase='in';
+    }else if(ebPhase==='in'){
+      ebVisual=candidate;ebGain=Math.min(1,ebGain+ebDt/.65);
+      if(ebGain===1)ebPhase='steady';
+    }else {ebVisual=candidate;ebGain=1;}
+    bar={...ebVisual,power:ebVisual.power*ebGain};
+  }else bar=null;
+  camera();renderBody();if(bar)renderRod(bar);
   begin(light);gl.uniform1f(light.pixels,scale);
   gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  if(bar){ebLesson.filaments(bar,(p,q,c,a)=>line(p,q,c,a*ebGain),(p,c,d,a)=>glow(p,c,d,a*ebGain));flush();}
   if(state.field==='rebal'||state.overlay)rebal(state.clock);
   if(state.field==='sphere')energyBall(state.clock);
   gl.disable(gl.DEPTH_TEST);
   if($('map').checked)systemMap(state.clock);
   if($('chakra').checked)drawChakras(state.clock);
-  flush();labelPositions();
+  flush();labelPositions();if(ebMode)ebUpdate();
 }
 const toggle=(el,on)=>el.setAttribute('aria-pressed',String(!!on));
 function sync(){
+  if(ebMode)ebUpdate();
   for(const el of $('poses').children)toggle(el,state.pose===el.dataset.p);
   for(const el of $('fields').children)toggle(el,state.field===el.dataset.f);
   for(const el of $('centers').children)toggle(el,state.focus===el.dataset.c);
@@ -828,13 +1151,13 @@ function pose(name){
 }
 for(const el of $('poses').children)el.onclick=()=>pose(el.dataset.p);
 for(const el of $('fields').children)el.onclick=()=>{state.field=el.dataset.f;sync();};
-$('play').onclick=()=>{state.run=!state.run;sync();};
-$('turn').onclick=()=>{state.turn=!state.turn;if(state.turn)state.run=true;sync();};
+$('play').onclick=()=>{if(ebMode&&state.clock>=ebLesson.lesson.duration)state.clock=0;state.run=!state.run;sync();};
+$('turn').onclick=()=>{state.turn=!state.turn;if(state.turn&&!ebMode)state.run=true;if(ebMode&&$('ebReduce').checked)state.turn=false;sync();};
 $('zoom').oninput=()=>{state.zoom=Number($('zoom').value);renderNeeded=true;};
 $('stageSize').oninput=$('showLabels').oninput=$('chakra').oninput=sync;
 $('map').oninput=()=>{if($('map').checked)$('chakra').checked=false;sync();};
 $('system').onchange=()=>{art=null;sync();};
-$('reset').onclick=reset;
+$('reset').onclick=()=>{if(ebMode)ebReset=true;reset();};
 $('overlay').oninput=()=>{state.overlay=$('overlay').checked;sync();};
 $('direction').oninput=()=>{state.clockwise=!$('direction').checked;sync();};
 $('speed').oninput=()=>{state.speed=clamp(Number($('speed').value),.5,1.5);sync();};
@@ -867,7 +1190,61 @@ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();failur
 canvas.addEventListener('webglcontextrestored',()=>{state.run=false;state.slow=true;failure('Graphics interrupted. Reopen Stillwater or use the lightweight view.');});
 // Script hooks for offline guided sequences. Use seek() with paused playback
 // when a narration clock is driving the effects.
+const ebLabels={
+ es:['Aprende la barra de energía · Focus 10','Posición de la lección','Paso anterior','Paso siguiente','Reiniciar','Paso','Mano izquierda','Seguir la barra (primer plano)','Movimiento reducido','Práctica visual simbólica. El audio y Focus son independientes.'],
+ pt:['Aprenda a barra de energia · Focus 10','Posição da lição','Etapa anterior','Próxima etapa','Reiniciar','Etapa','Mão esquerda','Seguir a barra (close)','Movimento reduzido','Prática visual simbólica. O áudio e Focus são independentes.'],
+ fr:['Apprendre la barre d’énergie · Focus 10','Position de la leçon','Étape précédente','Étape suivante','Recommencer','Étape','Main gauche','Suivre la barre (gros plan)','Mouvement réduit','Pratique visuelle symbolique. Le son et Focus sont indépendants.']};
+const ebDefaultLabels=['Learn Energy Bar Tool · Focus 10','Lesson position','Previous step','Next step','Restart','Lesson step','Left hand','Follow the bar (close-up)','Reduced motion','Symbolic visual practice. Audio and Focus-bed selection are independent.'];
+function ebLocalize(){
+  ['ebTitle','ebPosition','ebPrior','ebNext','ebReplay','ebStep','ebHand','ebFollowLabel','ebReduceLabel','ebNote'].forEach((id,i)=>$(id).textContent=(ebLabels[state.locale]||ebDefaultLabels)[i]);
+  $('ebChapter').replaceChildren();
+  ebLesson.lesson.cues.forEach((c,i)=>{const el=document.createElement('option');el.value=String(i);el.textContent=(i+1)+' · '+(ebTranslations[state.locale]?.[c.id]?.[0]||c.title);$('ebChapter').append(el);});
+}
+function ebUpdate(){
+  const i=ebLesson.cueIndex(state.clock),c=ebLesson.lesson.cues[i],translated=ebTranslations[state.locale]?.[c.id];
+  if($('ebCue').textContent!==(translated?.[0]||c.title))$('ebCue').textContent=translated?.[0]||c.title;
+  if($('ebCaption').textContent!==(translated?.[1]||c.text))$('ebCaption').textContent=translated?.[1]||c.text;
+  $('ebChapter').value=String(i);$('ebProgress').value=String(state.clock);$('ebProgress').max=String(ebLesson.lesson.duration);
+  const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  $('ebTime').textContent=fmt(state.clock)+' / '+fmt(ebLesson.lesson.duration);
+  $('ebPrior').disabled=i===0;$('ebNext').disabled=i===ebLesson.lesson.cues.length-1;syncChoices();
+}
+function ebSeek(seconds){if(Number.isFinite(seconds)){state.clock=clamp(seconds,0,ebLesson.lesson.duration);state.run=false;sync();}}
+function ebJump(i){
+  const cues=ebLesson.lesson.cues;
+  i=clamp(i,0,cues.length-1);const c=cues[i],span=(cues[i+1]?.start||ebLesson.lesson.duration)-c.start;
+  ebSeek(c.start+span*(i===0?0:c.color?.34:c.id==='switch'?.16:.62));
+}
+$('ebPrior').onclick=()=>ebJump(ebLesson.cueIndex(state.clock)-1);
+$('ebNext').onclick=()=>ebJump(ebLesson.cueIndex(state.clock)+1);
+$('ebReplay').onclick=()=>ebSeek(0);
+$('ebProgress').oninput=()=>ebSeek(Number($('ebProgress').value));
+$('ebChapter').onchange=()=>ebJump(Number($('ebChapter').value));
+$('ebLeft').oninput=sync;$('ebFollow').oninput=()=>{ebReset=true;sync();};
+$('ebReduce').oninput=()=>{if($('ebReduce').checked)state.turn=false;sync();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ebMode){state.run=false;sync();}});
 window.OCF={
+  energyBarMode(){if(ebMode)return;ebMode=true;state.field='off';state.overlay=false;$('chakra').checked=false;$('map').checked=false;state.run=false;state.turn=false;state.clock=0;$('ebLesson').hidden=false;ebLocalize();sync();},
+  lessonGuided(value){if(!ebMode||typeof value!=='boolean')return false;
+    ebGuided=value;state.run=false;state.turn=false;
+    for(const id of ['play','turn','ebProgress','ebPrior','ebNext','ebReplay','ebChapterChoice'])$(id).hidden=value;
+    sync();return true;
+  },
+  lessonOptions(data){
+    if(!ebMode||!data||Object.keys(data).sort().join(',')!=='closeup,hidden,left,reduce'||Object.values(data).some(v=>typeof v!=='boolean'))return false;
+    $('ebLeft').checked=data.left;$('ebFollow').checked=data.closeup;$('ebReduce').checked=systemReduce||data.reduce;
+    $('stage').hidden=data.hidden;if(data.hidden){state.run=false;state.turn=false;}if($('ebReduce').checked)state.turn=false;sync();return true;
+  },
+  lessonPosition(ms){if(!ebMode||!Number.isFinite(ms)||ms<0||ms>ebLesson.lesson.duration*1000)return false;ebSeek(ms/1000);return true;},
+  lessonReducedMotion(value){if(!ebMode||typeof value!=='boolean')return false;systemReduce=value;$('ebReduce').disabled=value;if(value){$('ebReduce').checked=true;state.turn=false;}sync();return true;},
+  lessonTiming(data){
+    if(!ebMode||!data||Object.keys(data).sort().join(',')!=='duration,resets,starts'||!Number.isFinite(data.duration)||data.duration>3600||data.duration<16||!Array.isArray(data.starts)||data.starts.length!==16||!Array.isArray(data.resets)||data.resets.length!==5)return false;
+    const valid=(n)=>typeof n==='number'&&Number.isFinite(n);
+    if(data.starts[0]!==0||data.starts.some((v,i)=>!valid(v)||v<0||(data.starts[i+1]??data.duration)-v<(i===11?9:i===12?8:1))||data.resets.some((v,i)=>!valid(v)||v-data.starts[i+6]<.4||data.starts[i+7]-v<.4))return false;
+    const clone=JSON.parse(JSON.stringify(ebOriginal));clone.duration=data.duration;
+    clone.cues.forEach((c,i)=>{c.start=data.starts[i];if(c.color)c.reset=data.resets[i-6];});
+    try{ebLesson=createEnergyBar(clone);}catch(_){return false;}ebSeek(0);ebLocalize();sync();return true;
+  },
   set(opts={}){
     if(opts.pose&&Object.hasOwn(encoded,opts.pose)&&opts.pose!==state.pose)pose(opts.pose);
     if(['off','rebal','sphere'].includes(opts.field))state.field=opts.field;
@@ -894,7 +1271,7 @@ window.OCF={
     if(opts.region==='all'||(typeof opts.region==='string'&&opts.region.startsWith('body-')&&bodyPoints[opts.region]))state.region=opts.region;
     sync();
   },
-  seek(seconds){if(Number.isFinite(seconds)){state.clock=max(0,seconds);renderNeeded=true;}},
+  seek(seconds){if(Number.isFinite(seconds)){state.clock=ebMode?clamp(seconds,0,ebLesson.lesson.duration):max(0,seconds);renderNeeded=true;if(ebMode)ebUpdate();}},
   points(){return JSON.parse(JSON.stringify(bodyPoints));},
   snapshot(){return {pose:state.pose,field:state.field,expansion:Number($('stageSize').value)/100,
     chakra:$('chakra').checked?state.focus:'off',system:$('map').checked?$('system').value:'off',
@@ -903,8 +1280,8 @@ window.OCF={
   status(){return {ready:$('error').hidden,slow:state.slow,pose:state.pose,level:state.level,
     clock:state.clock,playing:state.run,selected:$('chakra').checked?state.focus:'off',
     system:$('map').checked?$('system').value:'off',field:state.field,expansion:Number($('stageSize').value)/100,
-    labelCount:$('labels').childElementCount};},
-  locale(lang){state.locale=['en','es','pt','fr'].includes(lang)?lang:'en';localize();pose(state.pose);},
+    labelCount:$('labels').childElementCount,energyBar:ebMode,lessonGuided:ebGuided,lessonStep:ebMode?ebLesson.lesson.cues[ebLesson.cueIndex(state.clock)].id:null,hand:$('ebLeft').checked?'left':'right',reducedMotion:$('ebReduce').checked,closeup:$('ebFollow').checked,imageryHidden:$('stage').hidden,lessonColor:bar?bar.color:null,lessonPower:bar?bar.power:null,lessonBrightness:ebGain,lessonSettling:ebPhase!=="steady"};},
+  locale(lang){state.locale=['en','es','pt','fr'].includes(lang)?lang:'en';localize();if(ebMode)ebLocalize();pose(state.pose);},
   manual(){state.guide=null;state.run=false;sync();},
   frame(opts){
     state.guide=Object.fromEntries(opts.centers.map(c=>[c.id,{strength:c.strength,color:c.color,elapsed_ms:c.elapsed_ms}]));
@@ -915,8 +1292,8 @@ window.OCF={
 };
 let previous=0,recent=[];
 function animate(now){
-  if(state.run||renderNeeded){
-    const dt=min(.1,max(0,(now-previous)*.001));
+  if(state.run||renderNeeded||(ebMode&&ebPhase!=="steady")){
+    const dt=min(.1,max(0,(now-previous)*.001));ebDt=dt;
     if(state.run&&previous>0&&state.quality==='auto'){
       recent.push(now-previous);if(recent.length>12)recent.shift();
       if(recent.length===12&&recent.filter(v=>v>40).length>=8){
@@ -924,7 +1301,9 @@ function animate(now){
         else {state.slow=true;state.run=false;sync();recent=[];}
       }
     }
-    if(state.run){state.clock+=dt*state.speed;if(state.turn)state.yaw+=dt*.22;}
+    if(state.run){state.clock+=dt*(ebMode?1:state.speed);
+      if(ebMode&&state.clock>=ebLesson.lesson.duration){state.clock=ebLesson.lesson.duration;state.run=false;sync();}
+      if(state.turn&&(!ebMode||!$('ebReduce').checked))state.yaw+=dt*.22;}
     render();renderNeeded=false;
   }
   previous=now;requestAnimationFrame(animate);
