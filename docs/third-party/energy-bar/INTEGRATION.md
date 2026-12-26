@@ -67,3 +67,12 @@ OCF_EBT_PACED_NULL=1 LD_LIBRARY_PATH=/path/to/paced-null/native flutter test tes
 Node 24 recommended. Packaging validates exact admission receipt and
 embedded bytes. Kit and CPU graphics-stub tests do not constitute actual
 WebGL raster, Android device or physical GPU verification.
+
+General Stillwater shares the same optional managed-audio picker and
+engine, but stores its own settings separately. This Labs base has
+English, Spanish, Brazilian Portuguese and French; no ordinary Chinese
+locale payload is included in this isolated Labs source. All new visible
+lesson/general audio labels are localized for the four admitted locales.
+Native and Dart Stillwater admission flags must agree, requiring the
+exact isolated public Labs package. The ordinary build marker remains
+off and ordinary package admission rejects Stillwater/Energy Bar assets.

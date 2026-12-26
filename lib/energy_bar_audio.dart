@@ -15,6 +15,8 @@ import 'portable_store_access.dart';
 import 'timeline.dart';
 import 'visual_practice_labs.dart';
 
+enum VisualAudioScene { energyBar, stillwater }
+
 /// Only managed content keys and bounded gains persist. No absolute paths,
 /// script, URL, recording contents or identity is written to this document.
 class EnergyBarAudioPreferences {
@@ -23,9 +25,11 @@ class EnergyBarAudioPreferences {
     this.narrationKey,
     this.bedGain = .65,
     this.narrationGain = 1,
+    this.durationSeconds = 300,
   });
   final String? bedKey, narrationKey;
   final double bedGain, narrationGain;
+  final int durationSeconds;
   bool get hasAudio => bedKey != null || narrationKey != null;
 
   Map<String, Object?> toJson() => {
@@ -34,6 +38,7 @@ class EnergyBarAudioPreferences {
     'narration': narrationKey,
     'bedGain': bedGain,
     'narrationGain': narrationGain,
+    'durationSeconds': durationSeconds,
   };
   static EnergyBarAudioPreferences decode(String raw) {
     if (raw.length > 1024)
@@ -46,8 +51,15 @@ class EnergyBarAudioPreferences {
           'narration',
           'bedGain',
           'narrationGain',
+          'durationSeconds',
         }).isNotEmpty ||
-        x.length != 5 ||
+        !x.keys.toSet().containsAll({
+          'schema',
+          'bed',
+          'narration',
+          'bedGain',
+          'narrationGain',
+        }) ||
         x['schema'] != 1)
       throw const FormatException('Audio preferences');
     String? key(String field) {
@@ -66,7 +78,11 @@ class EnergyBarAudioPreferences {
       return value.toDouble();
     }
 
+    final duration = x['durationSeconds'] ?? 300;
+    if (duration is! int || duration < 60 || duration > 3600)
+      throw const FormatException('Invalid visual audio duration');
     return EnergyBarAudioPreferences(
+      durationSeconds: duration,
       bedKey: key('bed'),
       narrationKey: key('narration'),
       bedGain: gain('bedGain'),
@@ -76,9 +92,12 @@ class EnergyBarAudioPreferences {
 }
 
 class EnergyBarAudioStore {
-  EnergyBarAudioStore(this.root);
+  EnergyBarAudioStore(this.root, {this.scene = VisualAudioScene.energyBar});
+  final VisualAudioScene scene;
   final Directory root;
-  File get _file => File('${root.path}/energy-bar-audio-v1.json');
+  File get _file => File(
+    '${root.path}/${scene == VisualAudioScene.energyBar ? 'energy-bar' : 'stillwater'}-audio-v1.json',
+  );
   Future<EnergyBarAudioPreferences> load() =>
       PortableStoreAccess.read(root, () async {
         if (await FileSystemEntity.type(_file.path, followLinks: false) !=
@@ -131,6 +150,7 @@ class EnergyBarAudioAccess {
   final Future<bool> Function(
     EnergyBarAudioPreferences selection,
     double duration,
+    VisualAudioScene scene,
   )
   start;
   final VoidCallback changed;
@@ -172,9 +192,10 @@ NativeTimelineBlock energyBarAudioBlock({
   required double duration,
   String? bedPath,
   String? narrationPath,
+  VisualAudioScene scene = VisualAudioScene.energyBar,
 }) {
   if (!duration.isFinite ||
-      duration < 80 ||
+      duration < (scene == VisualAudioScene.energyBar ? 80 : 26) ||
       duration > 3600 ||
       (settings.bedKey == null) != (bedPath == null) ||
       (settings.narrationKey == null) != (narrationPath == null))
@@ -199,7 +220,9 @@ class EnergyBarAudioSettings extends StatefulWidget {
     super.key,
     required this.access,
     required this.initial,
+    this.scene = VisualAudioScene.energyBar,
   });
+  final VisualAudioScene scene;
   final EnergyBarAudioAccess access;
   final EnergyBarAudioPreferences initial;
   @override
@@ -211,6 +234,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
   LocalAudio? _bed, _narration;
   late double _bedGain = widget.initial.bedGain,
       _narrationGain = widget.initial.narrationGain;
+  late int _duration = widget.initial.durationSeconds;
   bool _busy = true, _saving = false, _missing = false;
   @override
   void initState() {
@@ -273,9 +297,13 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
       narrationKey: _narration?.key,
       bedGain: _bedGain,
       narrationGain: _narrationGain,
+      durationSeconds: _duration,
     );
     try {
-      await EnergyBarAudioStore(widget.access.library.root).save(settings);
+      await EnergyBarAudioStore(
+        widget.access.library.root,
+        scene: widget.scene,
+      ).save(settings);
       if (mounted) Navigator.of(context).pop(settings);
     } catch (_) {
       if (mounted) setState(() => _missing = true);
@@ -294,10 +322,18 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
       appBar: AppBar(
         title: Text(
           t(
-            'Lesson audio settings',
-            'Audio de la lección',
-            'Áudio da lição',
-            'Son de la leçon',
+            widget.scene == VisualAudioScene.energyBar
+                ? 'Lesson audio settings'
+                : 'Visual practice audio settings',
+            widget.scene == VisualAudioScene.energyBar
+                ? 'Audio de la lección'
+                : 'Audio para la práctica visual',
+            widget.scene == VisualAudioScene.energyBar
+                ? 'Áudio da lição'
+                : 'Áudio para a prática visual',
+            widget.scene == VisualAudioScene.energyBar
+                ? 'Son de la leçon'
+                : 'Son de la pratique visuelle',
           ),
         ),
       ),
@@ -306,10 +342,10 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
         children: [
           Text(
             t(
-              'Both sound sources are optional. Choose your own audio; no recording is included with this lesson. The bed repeats for the full visual timeline. Narration plays once.',
-              'Las dos fuentes son opcionales. Elige tu propio audio; la lección no incluye grabaciones. La base se repite durante la lección y la narración suena una vez.',
-              'As duas fontes são opcionais. Escolha seu áudio; a lição não inclui gravações. A base se repete durante toda a lição e a narração toca uma vez.',
-              'Les deux sources sont facultatives. Choisissez vos fichiers ; aucun enregistrement n’est fourni. Le fond se répète pendant la leçon et la narration est jouée une fois.',
+              'Both sound sources are optional. Choose your own audio; no recording is included. The bed repeats for the full audio timeline. Narration plays once.',
+              'Las dos fuentes son opcionales. Elige tu propio audio; no se incluyen grabaciones. La base se repite durante todo el audio y la narración suena una vez.',
+              'As duas fontes são opcionais. Escolha seu áudio; não há gravações inclusas. A base se repete durante todo o áudio e a narração toca uma vez.',
+              'Les deux sources sont facultatives. Choisissez vos fichiers ; aucun enregistrement n’est fourni. Le fond se répète pendant tout le son et la narration est jouée une fois.',
             ),
           ),
           if (_busy) const LinearProgressIndicator(),
@@ -373,8 +409,38 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
               value: _narrationGain,
               onChanged: (v) => setState(() => _narrationGain = v),
             ),
+          if (widget.scene == VisualAudioScene.stillwater) ...[
+            Text(
+              t(
+                'Audio duration (minutes)',
+                'Duración del audio (minutos)',
+                'Duração do áudio (minutos)',
+                'Durée du son (minutes)',
+              ),
+            ),
+            Slider(
+              key: const Key('stillwater-audio-duration'),
+              value: _duration / 60,
+              min: 1,
+              max: 60,
+              divisions: 59,
+              label: '${(_duration / 60).round()} min',
+              onChanged: (value) =>
+                  setState(() => _duration = value.round() * 60),
+            ),
+            Text('${(_duration / 60).round()} min'),
+            if (_narration != null)
+              Text(
+                t(
+                  'Longer narration extends the selected duration.',
+                  'Una narración más larga amplía la duración seleccionada.',
+                  'Narração mais longa estende a duração selecionada.',
+                  'Une narration plus longue allonge la durée choisie.',
+                ),
+              ),
+          ],
           const SizedBox(height: 16),
-          if (_narration != null)
+          if (widget.scene == VisualAudioScene.energyBar && _narration != null)
             Text(
               t(
                 'Longer narration extends the lesson and scales visual cue timing proportionally; this is not automatic speech alignment.',
@@ -404,3 +470,9 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
 /// The authored 80 seconds stays the minimum even if narration ends early.
 double energyBarDuration(LocalAudio? narration) =>
     math.max(80.0, narration?.seconds ?? 0);
+
+/// An independent visual-practice session uses its chosen length or longer narration.
+double stillwaterAudioDuration(
+  EnergyBarAudioPreferences settings,
+  LocalAudio? narration,
+) => math.max(settings.durationSeconds.toDouble(), narration?.seconds ?? 0);

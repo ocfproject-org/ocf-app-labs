@@ -7,6 +7,7 @@ import 'package:ocf_preview/energy_bar_audio.dart';
 import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/timeline.dart';
+import 'package:ocf_preview/stillwater_labs.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/energy_bar_labs.dart';
@@ -136,6 +137,51 @@ void main() {
     lesson.retime(160);
     expect(lesson.cueIndex(52), 6);
     expect(lesson.color(53).toARGB32(), 0xffd0edff);
+  });
+
+  test('Stillwater general settings share role-aware plan and isolate preferences; guide never wraps', () async {
+    final root = await Directory.systemTemp.createTemp(
+      'stillwater-independent-audio-',
+    );
+    addTearDown(() => root.delete(recursive: true));
+    final appearance = LocalStillwaterAppearance(root);
+    const prior = StillwaterAppearance(
+      pose: 'standing',
+      field: 'sphere',
+      tint: 'gold',
+    );
+    await appearance.save(prior);
+    final lessonStore = EnergyBarAudioStore(root);
+    final generalStore = EnergyBarAudioStore(
+      root,
+      scene: VisualAudioScene.stillwater,
+    );
+    final general = EnergyBarAudioPreferences(
+      bedKey: bed.key,
+      narrationKey: narration.key,
+      bedGain: .4,
+      narrationGain: .72,
+      durationSeconds: 60,
+    );
+    await generalStore.save(general);
+    expect((await lessonStore.load()).hasAudio, false);
+    expect((await generalStore.load()).toJson(), general.toJson());
+    expect((await appearance.load()).toJson(), prior.toJson());
+    expect(stillwaterAudioDuration(general, narration), 60);
+    final plan = energyBarAudioBlock(
+      settings: general,
+      duration: 60,
+      bedPath: 'fixture-bed.wav',
+      narrationPath: 'fixture-voice.wav',
+      scene: VisualAudioScene.stillwater,
+    );
+    expect(plan.frames, 60 * timelineRate);
+    expect(plan.bedRepeat, true);
+    expect(plan.bedGain, .4);
+    expect(plan.voices.single.gain, .72);
+    expect(stillwaterGuidePosition(7.25, 26000), 7250);
+    expect(stillwaterGuidePosition(32.25, 26000), 26000);
+    expect(stillwaterGuidePosition(13, 26000), 13000);
   });
 
   test(

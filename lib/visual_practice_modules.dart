@@ -697,7 +697,12 @@ class VisualPracticeModulesHome extends StatelessWidget {
                           key: const Key('stillwater-entry'),
                           onPressed: () => open(
                             'play/visual-practice-labs/stillwater',
-                            StillwaterLabsPage(root: root),
+                            StillwaterLabsPage(
+                              root: root,
+                              audio: energyBarAudio,
+                              lightweightBuilder: (_) =>
+                                  LightweightVisualPracticeHome(root: root),
+                            ),
                           ),
                           icon: const Icon(Icons.auto_awesome),
                           label: const Text('Stillwater 3D'),
@@ -740,6 +745,80 @@ class VisualPracticeModulesHome extends StatelessWidget {
                     )
                   : const SizedBox.shrink(),
             ),
+          FilledButton(
+            onPressed: () => open(
+              'play/visual-practice-labs/energy-ball',
+              VisualPracticeLabsPage(
+                store: LocalVisualPracticePreferences(root),
+              ),
+            ),
+            child: Text(base.ball),
+          ),
+          OutlinedButton(
+            onPressed: () => open(
+              'play/visual-practice-labs/box',
+              VisualBoxPage(store: store),
+            ),
+            child: Text(c.box),
+          ),
+          OutlinedButton(
+            onPressed: () => open(
+              'play/visual-practice-labs/rebal',
+              VisualRebalPage(store: store),
+            ),
+            child: Text(c.rebal),
+          ),
+          OutlinedButton(
+            onPressed: () => open(
+              'play/visual-practice-labs/centers',
+              VisualCentersPage(store: LocalCenterPreferences(root)),
+            ),
+            child: Text(CenterCopy(base).title),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Original lightweight practice routes remain available even when the
+/// parent Stillwater scene's optional audio is playing.
+class LightweightVisualPracticeHome extends StatelessWidget {
+  const LightweightVisualPracticeHome({super.key, required this.root});
+  final Directory root;
+  @override
+  Widget build(BuildContext context) {
+    final base = VisualPracticeCopy.of(context), c = _ModuleCopy(base);
+    final store = LocalModulePreferences(root);
+    void open(String route, Widget page) => Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: RouteSettings(name: route),
+        builder: (_) => page,
+      ),
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          base.t(
+            'Lightweight views',
+            'Vistas sencillas',
+            'Vistas simples',
+            'Vues simples',
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(
+            base.t(
+              'Audio remains independent. Return to Stillwater to adjust its audio controls.',
+              'El audio es independiente. Vuelve a Stillwater para ajustarlo.',
+              'O áudio é independente. Volte ao Stillwater para ajustá-lo.',
+              'Le son reste indépendant. Revenez à Stillwater pour le régler.',
+            ),
+          ),
+          const SizedBox(height: 12),
           FilledButton(
             onPressed: () => open(
               'play/visual-practice-labs/energy-ball',

@@ -1831,6 +1831,7 @@ class _ListeningPageState extends State<ListeningPage>
   Future<bool> _startEnergyBarAudio(
     EnergyBarAudioPreferences settings,
     double duration,
+    VisualAudioScene scene,
   ) async {
     final library = _library;
     final engine = _engine;
@@ -1848,17 +1849,18 @@ class _ListeningPageState extends State<ListeningPage>
       final plan = energyBarAudioBlock(
         settings: settings,
         duration: duration,
+        scene: scene,
         bedPath: resolved.bed == null ? null : library.pathOf(resolved.bed!),
         narrationPath: resolved.narration == null
             ? null : library.pathOf(resolved.narration!),
       );
       if (!mounted || !await playbackEffects.allow(context) || !mounted ||
           _hasPlayback(engine.state)) return false;
-      final title = VisualPracticeCopy.of(context).t(
+      final title = scene==VisualAudioScene.stillwater?'Stillwater 3D':VisualPracticeCopy.of(context).t(
         'Learn Energy Bar Tool', 'Aprende la barra de energía',
         'Aprenda a barra de energia', 'Apprendre la barre d’énergie',
       );
-      await preparePlayback(title: title, subtitle: 'Focus 10 · Labs');
+      await preparePlayback(title: title, subtitle: scene==VisualAudioScene.stillwater?'Visual practice · Labs':'Focus 10 · Labs');
       if (!mounted || _hasPlayback(engine.state)) return false;
       _collectPractice(engine);
       _collectPersonalFunction(engine);
@@ -1868,7 +1870,7 @@ class _ListeningPageState extends State<ListeningPage>
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = title;
-      _playingMode = 'Focus 10 · Labs';
+      _playingMode = scene==VisualAudioScene.stillwater?'Visual practice · Labs':'Focus 10 · Labs';
       setState(() => _media = media);
       _read();
       return true;

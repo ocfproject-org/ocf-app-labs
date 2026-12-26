@@ -12,6 +12,8 @@ import 'package:material_ui/material_ui.dart';
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'visual_scene_cues.dart';
+import 'energy_bar_audio.dart';
+import 'engine.dart';
 
 const stillwaterLabsBuild = bool.fromEnvironment('OCF_STILLWATER_LABS');
 const _view = 'org.ocfproject.ocf.labs/stillwater';
@@ -185,6 +187,13 @@ Map<String, Object> stillwaterFrame(
   ],
 };
 
+/// An optional long audio bed must never cause the finite sample guide to
+/// wrap. The host uses absolute elapsed seconds and clamps at the final cue.
+int stillwaterGuidePosition(double absoluteSeconds, int guideDurationMs) {
+  if (!absoluteSeconds.isFinite || guideDurationMs <= 0) return 0;
+  return (absoluteSeconds * 1000).round().clamp(0, guideDurationMs).toInt();
+}
+
 /// Silent demonstration of every supplied effect layer, not an official
 /// session, recording or inference. Future playback transport supplies real
 /// section-position cues through the same frame adapter.
@@ -230,7 +239,14 @@ const stillwaterSampleCueScript = '''
 ]}''';
 
 class StillwaterLabsPage extends StatefulWidget {
-  const StillwaterLabsPage({super.key, required this.root});
+  const StillwaterLabsPage({
+    super.key,
+    required this.root,
+    this.audio,
+    this.lightweightBuilder,
+  });
+  final EnergyBarAudioAccess? audio;
+  final WidgetBuilder? lightweightBuilder;
   final Directory root;
   @override
   State<StillwaterLabsPage> createState() => _StillwaterLabsPageState();
@@ -256,11 +272,22 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   bool _saving = false, _saved = false, _saveFailed = false, _sending = false;
   Map<String, Object>? _pending;
   int _lastSent = -1000, _generation = 0;
+  EnergyBarAudioPreferences _audioSettings = const EnergyBarAudioPreferences();
+  Timer? _audioTimer;
+  bool _audioLoaded = false,
+      _audioStarting = false,
+      _audioActive = false,
+      _audioError = false,
+      _backgrounded = false;
+  bool _lightweightOpen = false;
+  double _audioPosition = 0, _audioDuration = 300;
+  PlaybackState _audioState = PlaybackState.stopped;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_loadAudio());
     _clock.addListener(_tick);
     _clock.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
@@ -290,12 +317,246 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _backgrounded = state != AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) {
-      _send('resume');
+      if (!_lightweightOpen) _send('resume');
+      if (_audioActive) _startAudioPoll();
       return;
     }
     if (_running) _pause();
+    if (_audioActive) {
+      final access = widget.audio;
+      try {
+        if (access?.engine.state == PlaybackState.playing) {
+          access!.engine.pause();
+          access.changed();
+        }
+        _audioTick();
+      } catch (_) {}
+      _audioTimer?.cancel();
+    }
     _send('suspend');
+  }
+
+  // Both visual routes share this same app-owned native engine, role-aware
+  // picker, manifest/store discipline, and absolute-timeline audio plan.
+  Future<void> _loadAudio() async {
+    final access = widget.audio;
+    if (access == null) return;
+    try {
+      final settings = await EnergyBarAudioStore(
+        access.library.root,
+        scene: VisualAudioScene.stillwater,
+      ).load();
+      if (mounted) setState(() => _audioSettings = settings);
+    } catch (_) {
+      if (mounted) setState(() => _audioError = true);
+    } finally {
+      if (mounted) setState(() => _audioLoaded = true);
+    }
+  }
+
+  Future<void> _editAudio() async {
+    final access = widget.audio;
+    if (access == null || _audioActive || _audioStarting) return;
+    if (_running) _pause();
+    await _send('pause');
+    if (!mounted) return;
+    final settings = await Navigator.of(context)
+        .push<EnergyBarAudioPreferences>(
+          MaterialPageRoute(
+            builder: (_) => EnergyBarAudioSettings(
+              access: access,
+              initial: _audioSettings,
+              scene: VisualAudioScene.stillwater,
+            ),
+          ),
+        );
+    if (settings != null && mounted)
+      setState(() {
+        _audioSettings = settings;
+        _audioError = false;
+      });
+  }
+
+  Future<void> _startAudio() async {
+    final access = widget.audio;
+    if (access == null ||
+        _audioActive ||
+        _audioStarting ||
+        !_audioSettings.hasAudio)
+      return;
+    setState(() {
+      _audioStarting = true;
+      _audioError = false;
+    });
+    try {
+      final resolved = resolveEnergyBarAudio(
+        _audioSettings,
+        await access.library.list(),
+        access.acceptedTakeKeys,
+      );
+      final duration = stillwaterAudioDuration(
+        _audioSettings,
+        resolved.narration,
+      );
+      if (!await access.start(
+        _audioSettings,
+        duration,
+        VisualAudioScene.stillwater,
+      ))
+        return;
+      if (!mounted) {
+        access.engine.stop();
+        access.changed();
+        return;
+      }
+      _audioActive = true;
+      _audioDuration = duration;
+      _audioPosition = 0;
+      if (_backgrounded && access.engine.state == PlaybackState.playing) {
+        access.engine.pause();
+        access.changed();
+      }
+      if (_guided) {
+        _clock.stop();
+        _running = false;
+        _clock.value = 0;
+      }
+      // Manual scene appearance, pose and its own animate/pause controls
+      // are independent. Do not replace them or start a visual action.
+      _startAudioPoll();
+    } catch (_) {
+      if (_audioActive) {
+        try {
+          access.engine.stop();
+          access.changed();
+        } catch (_) {}
+      }
+      _audioActive = false;
+      if (mounted) setState(() => _audioError = true);
+    } finally {
+      if (mounted) setState(() => _audioStarting = false);
+    }
+  }
+
+  void _startAudioPoll() {
+    _audioTimer?.cancel();
+    if (!_audioActive) return;
+    _audioTick();
+    if (_backgrounded ||
+        _audioState == PlaybackState.stopped ||
+        _audioState == PlaybackState.expired ||
+        _audioState == PlaybackState.failed)
+      return;
+    _audioTimer = Timer.periodic(
+      const Duration(milliseconds: 50),
+      (_) => _audioTick(),
+    );
+  }
+
+  void _audioTick() {
+    final access = widget.audio;
+    if (!mounted || !_audioActive || access == null) return;
+    try {
+      final state = access.engine.state;
+      _audioState = state;
+      final elapsed = access.engine.timelineElapsed;
+      if (elapsed.isFinite && elapsed >= 0)
+        _audioPosition = elapsed.clamp(0, _audioDuration).toDouble();
+      if (state == PlaybackState.expired) _audioPosition = _audioDuration;
+      if (_guided) {
+        final guideMs = stillwaterGuidePosition(
+          _audioPosition,
+          _playback.track.durationMs,
+        );
+        _clock.stop();
+        _running = false;
+        _clock.value = guideMs / _playback.track.durationMs;
+        _playback.transport(
+          positionMs: guideMs,
+          playing:
+              state == PlaybackState.playing &&
+              guideMs < _playback.track.durationMs,
+        );
+        _queue();
+      }
+      if (state == PlaybackState.failed) _audioError = true;
+      if (state == PlaybackState.stopped ||
+          state == PlaybackState.expired ||
+          state == PlaybackState.failed)
+        _audioTimer?.cancel();
+      setState(() {});
+    } catch (_) {
+      _audioTimer?.cancel();
+      setState(() => _audioError = true);
+    }
+  }
+
+  Future<void> _toggleAudio() async {
+    final access = widget.audio;
+    if (access == null || !_audioActive || _audioStarting) return;
+    try {
+      if (access.engine.state == PlaybackState.playing) {
+        access.engine.pause();
+        access.changed();
+        _audioTick();
+      } else if (access.engine.state == PlaybackState.paused) {
+        await access.resume();
+        _startAudioPoll();
+      } else {
+        await _stopAudio();
+        await _startAudio();
+      }
+    } catch (_) {
+      if (mounted) setState(() => _audioError = true);
+    }
+  }
+
+  Future<void> _stopAudio() async {
+    if (!_audioActive) return;
+    _audioTimer?.cancel();
+    _audioTimer = null;
+    try {
+      widget.audio?.engine.stop();
+      widget.audio?.changed();
+    } catch (_) {}
+    _audioActive = false;
+    if (mounted) setState(() {});
+  }
+
+  void _seekAudio(double value) {
+    if (!_audioActive) return;
+    try {
+      widget.audio?.engine.seekTo(value);
+      _startAudioPoll();
+    } catch (_) {
+      if (mounted) setState(() => _audioError = true);
+    }
+  }
+
+  Future<void> _openLightweight() async {
+    final builder = widget.lightweightBuilder;
+    if (builder == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    if (_running) _pause();
+    await _send('suspend');
+    if (!mounted) return;
+    _lightweightOpen = true;
+    // Audio remains owned by this still-mounted route while the original
+    // lightweight practices are used. Back returns to its audio controls.
+    try {
+      await Navigator.of(context)
+          .push<void>(MaterialPageRoute(builder: builder));
+    } finally {
+      _lightweightOpen = false;
+      if (mounted && !_backgrounded) {
+        await _send('resume');
+        if (_guided) _queue(force: true);
+      }
+    }
   }
 
   Future<void> _send(String method, [Object? value]) async {
@@ -325,6 +586,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
           if (applied != true) continue;
           if (mounted && generation == _generation)
             setState(() => _ready = true);
+          if (_guided) _queue(force: true);
           return;
         }
       } catch (_) {}
@@ -336,14 +598,16 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   void _tick() {
     _playback.transport(
       positionMs: (_clock.value * _playback.track.durationMs).round(),
-      playing: _running,
+      playing: _audioActive && _guided
+          ? _audioState == PlaybackState.playing
+          : _running,
     );
     if (_guided) _queue();
   }
 
   void _queue({bool force = false}) {
     final f = _playback.frame;
-    if (!_guided || !_ready || f == null) return;
+    if (!_guided || !_ready || _lightweightOpen || f == null) return;
     if (!force && (f.positionMs - _lastSent).abs() < 32) return;
     _lastSent = f.positionMs;
     _pending = stillwaterFrame(f, reducedMotion: _systemStill);
@@ -396,11 +660,16 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     _guided = true;
     _playback.reset();
     _clock.value = 0;
+    if (_audioActive) _audioTick();
     _queue(force: true);
     setState(() {});
   }
 
   void _play() {
+    if (_audioActive && _guided) {
+      unawaited(_toggleAudio());
+      return;
+    }
     if (_running) {
       _pause();
       return;
@@ -425,6 +694,10 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _reset() {
+    if (_audioActive && _guided) {
+      _seekAudio(0);
+      return;
+    }
     _clock.stop();
     _running = false;
     _playback.reset();
@@ -434,6 +707,10 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _seek(double seconds) {
+    if (_audioActive && _guided) {
+      _seekAudio(seconds);
+      return;
+    }
     final ms = (seconds * 1000).round();
     _playback.seek(ms);
     _clock.value = ms / _playback.track.durationMs;
@@ -466,6 +743,13 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     _generation++;
     WidgetsBinding.instance.removeObserver(this);
     _pending = null;
+    _audioTimer?.cancel();
+    if (_audioActive) {
+      try {
+        widget.audio?.engine.stop();
+        widget.audio?.changed();
+      } catch (_) {}
+    }
     _channel?.setMethodCallHandler(null);
     _clock.dispose();
     super.dispose();
@@ -504,7 +788,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
               'Vistas simples',
               'Vues simples',
             ),
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: _openLightweight,
             icon: const Icon(Icons.layers_outlined),
           ),
           IconButton(
@@ -522,6 +806,114 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
       body: SafeArea(
         child: Column(
           children: [
+            if (widget.audio != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Column(
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        OutlinedButton.icon(
+                          key: const Key('stillwater-audio-settings'),
+                          onPressed:
+                              _audioLoaded && !_audioActive && !_audioStarting
+                              ? _editAudio
+                              : null,
+                          icon: const Icon(Icons.tune),
+                          label: Text(
+                            t(
+                              'Audio settings',
+                              'Ajustes de audio',
+                              'Ajustes de áudio',
+                              'Réglages audio',
+                            ),
+                          ),
+                        ),
+                        if (!_audioActive)
+                          FilledButton(
+                            key: const Key('stillwater-play-audio'),
+                            onPressed:
+                                _audioLoaded &&
+                                    _audioSettings.hasAudio &&
+                                    !_audioStarting
+                                ? _startAudio
+                                : null,
+                            child: Text(
+                              t(
+                                'Play optional audio',
+                                'Reproducir audio opcional',
+                                'Tocar áudio opcional',
+                                'Lire le son facultatif',
+                              ),
+                            ),
+                          ),
+                        if (_audioActive) ...[
+                          FilledButton(
+                            key: const Key('stillwater-audio-pause-resume'),
+                            onPressed: _toggleAudio,
+                            child: Text(
+                              _audioState == PlaybackState.playing
+                                  ? t(
+                                      'Pause audio',
+                                      'Pausar audio',
+                                      'Pausar áudio',
+                                      'Mettre le son en pause',
+                                    )
+                                  : t(
+                                      'Resume audio',
+                                      'Reanudar audio',
+                                      'Retomar áudio',
+                                      'Reprendre le son',
+                                    ),
+                            ),
+                          ),
+                          OutlinedButton(
+                            key: const Key('stillwater-stop-audio'),
+                            onPressed: _stopAudio,
+                            child: Text(
+                              t(
+                                'Stop audio',
+                                'Detener audio',
+                                'Parar áudio',
+                                'Arrêter le son',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (_audioActive) ...[
+                      Slider(
+                        key: const Key('stillwater-audio-position'),
+                        value: _audioPosition
+                            .clamp(0, _audioDuration)
+                            .toDouble(),
+                        max: _audioDuration,
+                        onChanged: _seekAudio,
+                        label: '${_audioPosition.toStringAsFixed(1)} s',
+                      ),
+                      Text(
+                        '${_audioPosition.toStringAsFixed(1)} / ${_audioDuration.toStringAsFixed(0)} s',
+                      ),
+                    ],
+                    if (_audioStarting) const LinearProgressIndicator(),
+                    if (_audioError)
+                      Text(
+                        t(
+                          'Could not play the selected audio. Check your files and output.',
+                          'No se pudo reproducir el audio. Comprueba archivos y salida.',
+                          'Não foi possível tocar o áudio. Verifique os arquivos e a saída.',
+                          'Impossible de lire le son. Vérifiez les fichiers et la sortie.',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             if (_failed)
               Expanded(
                 child: Center(
@@ -540,7 +932,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                         ),
                         const SizedBox(height: 12),
                         FilledButton(
-                          onPressed: () => Navigator.of(context).pop(),
+                          onPressed: _openLightweight,
                           child: Text(
                             t(
                               'Lightweight views',
@@ -673,7 +1065,10 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                                   key: const Key('stillwater-guide-play'),
                                   onPressed: _hidden ? null : _play,
                                   child: Text(
-                                    _running
+                                    (_audioActive
+                                            ? _audioState ==
+                                                  PlaybackState.playing
+                                            : _running)
                                         ? t('Pause', 'Pausa', 'Pausa', 'Pause')
                                         : t(
                                             'Play',
@@ -698,10 +1093,18 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                             ),
                             Text(
                               t(
-                                'Silent cue demonstration. The session clock is independent of audio and Focus bed.',
-                                'Demostración silenciosa. El reloj es independiente del audio y Focus.',
-                                'Demonstração silenciosa. O relógio é independente do áudio e Focus.',
-                                'Exemple silencieux. La chronologie est indépendante du son et du niveau Focus.',
+                                _audioActive
+                                    ? 'Timed visual cues follow the absolute audio session position for the first 26 seconds; audio continues independently.'
+                                    : 'Silent cue demonstration. The session clock is independent of audio and Focus bed.',
+                                _audioActive
+                                    ? 'Las señales visuales siguen la posición total del audio durante 26 segundos; después el audio continúa.'
+                                    : 'Demostración silenciosa. El reloj es independiente del audio y Focus.',
+                                _audioActive
+                                    ? 'Os sinais visuais seguem a posição total do áudio por 26 segundos; depois o áudio continua.'
+                                    : 'Demonstração silenciosa. O relógio é independente do áudio e Focus.',
+                                _audioActive
+                                    ? 'Les repères visuels suivent la position absolue du son pendant 26 secondes ; le son continue ensuite.'
+                                    : 'Exemple silencieux. La chronologie est indépendante du son et du niveau Focus.',
                               ),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),

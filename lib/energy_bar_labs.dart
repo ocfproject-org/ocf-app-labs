@@ -188,7 +188,11 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
       );
       final duration = energyBarDuration(resolved.narration);
       lesson.retime(duration);
-      if (!await access.start(_audioSettings, duration)) {
+      if (!await access.start(
+        _audioSettings,
+        duration,
+        VisualAudioScene.energyBar,
+      )) {
         lesson.retime(80);
         return;
       }

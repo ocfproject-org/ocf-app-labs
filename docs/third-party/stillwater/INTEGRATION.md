@@ -81,8 +81,22 @@ and reduced motion retain viewer control. Added cue actions: `field`
 one of 51 known body IDs), `labels` (enabled boolean). Existing chakra
 select/activate/deactivate/animate/color/transition, pose and REBAL overlay
 commands remain. Unknown keys, script, URLs, media identifiers and out-of-
-range values fail closed. No soundtrack, Focus bed, playback stream, gain
-or audio sample is sourced or changed by the Stillwater view. Existing
+range values fail closed. No soundtrack, Focus bed, playback stream, gain or audio sample is
+sourced by the offline WebView. The optional **Audio settings** in the
+outer native Stillwater page explicitly select role-filtered managed
+Library, Focus-bed preset or local audio file choices, plus independent
+bed/narration gains. Settings persist separately from Energy Bar and
+appearance. Choose 1–60 minutes (extended if narration is longer);
+the bed repeats and optional narration plays once. **Play optional audio**
+uses the one existing OCF native timeline/audio-focus path, not a second
+engine; the manual visual state and its motion controls do not change.
+The finite 26-second cue sample clamps the absolute audio timeline
+elapsed position, never a wrapping individual track. Audio continues
+after the final cue and remains independent when imagery is hidden or
+the original lightweight visual practice routes are opened. Back returns
+to the owned audio controls; leaving the Stillwater route stops its audio.
+Backgrounding pauses the owned audio without resetting position and
+foreground requires explicit resume. No new recordings are bundled. Existing
 official sessions do not yet claim authored Stillwater cue tracks; the
 adapter makes explicit synchronized cue frames possible without inferring
 or executing narration. Full guided session composition and physical
