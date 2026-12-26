@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
+import 'visual_practice_help.dart';
 import 'stillwater_labs.dart';
 import 'energy_bar_labs.dart';
 import 'energy_bar_audio.dart';
@@ -732,6 +733,8 @@ class VisualPracticeModulesHome extends StatelessWidget {
                             ),
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        const VisualPracticeGuideButton(),
                         const SizedBox(height: 16),
                         Text(
                           base.t(

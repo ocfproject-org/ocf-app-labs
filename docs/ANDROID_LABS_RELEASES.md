@@ -7,9 +7,9 @@ use.** Back up your local data before updating. Labs and Preview can be
 installed side by side; do not uninstall another edition to install Labs.
 Never interpret the visual-practice illustrations as medical claims.
 
-## Proposed dedicated GitHub release channel
+## Dedicated public GitHub release channel
 
-Use the separate public source/release repository
+The current public channel uses the separate source/release repository
 `ocfproject-org/ocf-app-labs`. This is a separate edition, not the Google Play
 or F-Droid package. Its tags are `v0.1.0-labs.N`, with signed Android code
 `5000 + N`, package `org.ocfproject.ocf.labs` and label **OCF Labs**. Every
@@ -39,7 +39,23 @@ source/share audit, label .12 as legacy manual-only, omit the update receipt,
 and require a one-time manual in-place install of the first compatible
 public Labs build. Prefer the first verified self-updating build for new
 testers, since .12 was a private handoff with incomplete physical and
-large-text acceptance. No public release is claimed by this source.
+large-text acceptance. Public Labs began with .13; [Labs .15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) is now a verified signed ARM64 prerelease (5015). Earlier .12 remains legacy manual-only. No x64 APK or store edition has been released.
+
+## Current .15 release evidence
+
+The exact .15 source is `f80a875ffb7aa657bf0796f5d1313a739fafac79` and its
+published signed ARM64 APK SHA-256 is
+`cb61cdd7c23eff4c22f92316d7b98904abbac9f8a0ec47454ab66ea282532e79`.
+The previous .14 public APK updated through its real in-app release offer on
+an isolated API 36 guest: permission denial left .14 untouched; explicit
+permission grant, a fresh download tap, and Android installer confirmation
+installed exact .15 bytes with the same app identity and saved appearance.
+Afterward, both Stillwater and Energy Bar opened offline. This proves the
+**.14 updater → .15** path; a genuine later signed offer must exercise the
+new .15 permission CTA end to end. The .15 current manifest and focused
+widget checks passed. Physical Android testing, performance, and any future
+x64 package are separate. For current visual practice controls and captures,
+see the [Labs user guide](LABS_USER_GUIDE.md).
 
 ## In-app updates
 

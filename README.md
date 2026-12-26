@@ -1,8 +1,29 @@
-# OCF App
+# OCF App — Android Labs
 
-Open Consciousness Functions is a free, open-source app for guided audio, focus practice, and making sessions with your own recordings. Download recordings to listen offline, or build a session and keep it on your device. No account, ads, or telemetry.
+**Experimental Android-only edition.** OCF Labs is even more bleeding edge than ordinary OCF Preview. Features may be unstable or incomplete; use [regular OCF Preview](https://github.com/ocfproject-org/ocf-app/releases) for ordinary practice. Labs installs separately alongside Preview or Google Play and keeps its own local data. It is not a Play, F-Droid, iOS, macOS, Linux, or Windows distribution.
 
-[Install OCF on your device](https://ocfproject.org/native-apps/) · [GitHub releases](https://github.com/ocfproject-org/ocf-app/releases) · [Project website](https://ocfproject.org/) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/ocfproject-org/ocf-app/issues)
+[Download Labs releases](https://github.com/ocfproject-org/ocf-app-labs/releases) · [Current Labs .15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) · [Labs visual practice guide](docs/LABS_USER_GUIDE.md) · [Project website](https://ocfproject.org/) · [Report a Labs issue](https://github.com/ocfproject-org/ocf-app-labs/issues)
+
+The shared OCF app is free and open source, with local practice data, no account, ads or telemetry. Official recordings are downloaded separately; visual studies are symbolic, optional and silent by default.
+
+## Start with Labs .15
+
+1. Back up existing OCF data. Download the signed ARM64 Labs APK from the exact release page and check its published checksum. No x64 Labs APK is currently offered. Install with Android's own confirmation; never uninstall an existing copy just to update it.
+2. In **Play → Visual practice (Labs)**, choose **Stillwater 3D** or **Learn Energy Bar Tool · Focus 10**. The original Energy Ball, Energy Conversion Box, REBAL circulation and Seven chakra centers remain available as lightweight studies.
+3. Both 3D routes are bundled offline: drag to rotate, pinch to zoom, choose posture and visual controls, or hide imagery/use the lightweight view. Their independent **Audio settings** offer a Focus bed or optional narration from eligible Library or file sources. Audio is never required; it does not determine the visual color, body layer or pose.
+4. Check future signed Labs updates in **Settings → About OCF → App updates**; the updater only uses this dedicated repository. If Android has not allowed installation from OCF Labs, follow the explicit permission Settings action or use the verified Downloads fallback. [Update instructions and verification limits](docs/ANDROID_LABS_RELEASES.md).
+
+### Actual installed Labs .15 screenshots
+
+These are captures of the exact signed ARM64 Labs .15 (code 5015, source `f80a875ffb7aa657bf0796f5d1313a739fafac79`) on an isolated offline API 36 software-rendered Android guest with synthetic local data, not mockups or physical-phone performance proof. See [capture provenance and user guide](docs/LABS_USER_GUIDE.md#capture-provenance).
+
+<img src="docs/screenshots/labs15/visual-practice.png" alt="Installed Labs .15 visual practice selector showing Stillwater 3D, Energy Bar Tool and lightweight studies" width="260"> <img src="docs/screenshots/labs15/stillwater-body-map.png" alt="Stillwater 3D standing humanoid with white combined body-map paths, posture and field controls" width="260"> <img src="docs/screenshots/labs15/energy-bar-orange.png" alt="Energy Bar lesson at the Orange stage, with caption, transport and optional audio buttons" width="260">
+
+<img src="docs/screenshots/labs15/stillwater-guided-energy-ball.png" alt="Stillwater paused at 6.8 seconds with a seated figure, heart label and expanded Energy Ball" width="260"> <img src="docs/screenshots/labs15/stillwater-guided-rebal.png" alt="Stillwater paused after the sample cue at 39.1 seconds with supine Crown and REBAL overlay" width="260">
+
+## Shared app foundation (ordinary OCF reference)
+
+Labs .15 inherits an earlier ordinary OCF source baseline. The broad shared-feature overview, historical screenshots and platform build references below describe that common foundation at their labeled revisions, **not** the Labs distribution channels or extra visual studies. For current ordinary Android, desktop and Apple release status, use the [regular app repository](https://github.com/ocfproject-org/ocf-app). Do not use the below ordinary signing/build examples to produce or distribute Labs; see the separate [Labs release procedure](docs/ANDROID_LABS_RELEASES.md).
 
 ### Updates for Linux GitHub previews
 

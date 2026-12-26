@@ -119,6 +119,7 @@ void main() {
       ))!;
       addTearDown(() => root.delete(recursive: true));
       await _mount(tester, VisualPracticeModulesHome(root: root));
+      expect(find.byKey(const Key('visual-practice-guide')), findsNothing);
       await tester.tap(find.text('Energy Conversion Box'));
       await _loaded(tester, 'visual-box-canvas');
       expect(find.text('Your selected box is closed.'), findsOneWidget);
