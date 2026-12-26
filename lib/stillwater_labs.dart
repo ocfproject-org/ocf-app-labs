@@ -1,0 +1,719 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'portable_store_access.dart';
+import 'visual_practice_labs.dart';
+import 'visual_scene_cues.dart';
+
+const stillwaterLabsBuild = bool.fromEnvironment('OCF_STILLWATER_LABS');
+const _view = 'org.ocfproject.ocf.labs/stillwater';
+const _poses = {'seated', 'standing', 'supine'},
+    _fields = {'off', 'rebal', 'sphere'},
+    _systems = {
+      'off',
+      'nerves',
+      'circulation',
+      'muscles-bones',
+      'organs-glands',
+      'combined',
+    },
+    _tints = {'multi', 'white', 'lilac', 'gold', 'blue', 'green'},
+    _qualities = {'auto', 'full', 'balanced'};
+
+Future<bool> installedStillwaterLabs() async {
+  if (!stillwaterLabsBuild || !Platform.isAndroid) return false;
+  try {
+    return await const MethodChannel('org.ocfproject.ocf.preview/files')
+            .invokeMethod<bool>('stillwaterLabsAvailable') ==
+        true;
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
+}
+
+/// Local appearance only. No narration identity, position, arbitrary paths,
+/// code, URL, audio, body measurements or personal data are persisted.
+class StillwaterAppearance {
+  const StillwaterAppearance({
+    this.pose = 'seated',
+    this.field = 'rebal',
+    this.expansion = 1,
+    this.chakra = 'all',
+    this.system = 'off',
+    this.labels = true,
+    this.overlay = false,
+    this.clockwise = false,
+    this.speed = 1,
+    this.tint = 'multi',
+    this.quality = 'auto',
+    this.region = 'all',
+  });
+  final String pose, field, chakra, system, tint, quality, region;
+  final bool labels, overlay, clockwise;
+  final double expansion, speed;
+  Map<String, Object> toJson() => {
+    'pose': pose,
+    'field': field,
+    'expansion': expansion,
+    'chakra': chakra,
+    'system': system,
+    'labels': labels,
+    'overlay': overlay,
+    'clockwise': clockwise,
+    'speed': speed,
+    'tint': tint,
+    'quality': quality,
+    'region': region,
+  };
+  static StillwaterAppearance decode(String raw) {
+    if (raw.length > 4096)
+      throw const FormatException('Stillwater appearance bounds');
+    final x = jsonDecode(raw);
+    if (x is! Map<String, dynamic> || x.length != 12)
+      throw const FormatException('Stillwater appearance');
+    String choose(String k, Set<String> options) {
+      final v = x[k];
+      if (v is! String || !options.contains(v))
+        throw const FormatException('Stillwater option');
+      return v;
+    }
+
+    double number(String k, double lo, double hi) {
+      final v = x[k];
+      if (v is! num || !v.isFinite || v < lo || v > hi)
+        throw const FormatException('Stillwater scalar');
+      return v.toDouble();
+    }
+
+    return StillwaterAppearance(
+      pose: choose('pose', _poses),
+      field: choose('field', _fields),
+      expansion: number('expansion', 0, 1),
+      chakra: choose('chakra', {
+        'off',
+        'all',
+        ...CueCenter.values.map((c) => c.id),
+      }),
+      system: choose('system', _systems),
+      labels: x['labels'] as bool,
+      overlay: x['overlay'] as bool,
+      clockwise: x['clockwise'] as bool,
+      speed: number('speed', .5, 1.5),
+      tint: choose('tint', _tints),
+      quality: choose('quality', _qualities),
+      region: choose('region', {'all', ...cueBodyRegions}),
+    );
+  }
+}
+
+class LocalStillwaterAppearance {
+  const LocalStillwaterAppearance(this.root);
+  final Directory root;
+  File get _file => File('${root.path}/stillwater-appearance-v1.json');
+  Future<StillwaterAppearance> load() =>
+      PortableStoreAccess.read(root, () async {
+        if (await FileSystemEntity.type(_file.path, followLinks: false) !=
+                FileSystemEntityType.file ||
+            await _file.length() > 4096)
+          return const StillwaterAppearance();
+        try {
+          return StillwaterAppearance.decode(await _file.readAsString());
+        } catch (_) {
+          return const StillwaterAppearance();
+        }
+      });
+  Future<void> save(StillwaterAppearance value) => PortableStoreAccess.write(
+    root,
+    () async {
+      final type = await FileSystemEntity.type(_file.path, followLinks: false);
+      if (type != FileSystemEntityType.notFound &&
+          type != FileSystemEntityType.file) {
+        throw const FileSystemException(
+          'Stillwater appearance destination unavailable',
+        );
+      }
+      final temp = await root.createTemp('.stillwater-');
+      try {
+        final f = await File('${temp.path}/settings')
+            .writeAsString(jsonEncode(value.toJson()), flush: true);
+        await f.rename(_file.path);
+      } finally {
+        await temp.delete(recursive: true);
+      }
+    },
+  );
+}
+
+/// One complete symbolic scene sample derived solely from an explicit session
+/// position. The Android bridge validates the same closed set before invoking
+/// the local viewer. No audio file, volume or Focus selection is read.
+Map<String, Object> stillwaterFrame(
+  VisualCueFrame frame, {
+  bool reducedMotion = false,
+}) => {
+  'position_ms': frame.positionMs,
+  'pose': frame.pose.name,
+  'field': frame.field.name,
+  'expansion': reducedMotion
+      ? (frame.expansion >= .5 ? 1 : 0)
+      : frame.expansion,
+  'overlay': frame.overlay,
+  'selected': frame.selected.id,
+  'system': frame.bodyMap.wire,
+  'labels': frame.labels,
+  'region': frame.region,
+  'reducedMotion': reducedMotion,
+  'centers': [
+    for (final c in CueCenter.values)
+      {
+        'id': c.id,
+        'strength': frame.strengths[c]!,
+        'color':
+            '#${(cueColor(c, frame.colors[c]!).toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0')}',
+        'elapsed_ms': reducedMotion ? 0 : frame.motionElapsedMs[c]!,
+      },
+  ],
+};
+
+/// Silent demonstration of every supplied effect layer, not an official
+/// session, recording or inference. Future playback transport supplies real
+/// section-position cues through the same frame adapter.
+const stillwaterSampleCueScript = '''
+{"schema":1,"scene":"energy-practice-v1","duration_ms":26000,"cues":[
+{"at_ms":0,"action":"pose","pose":"seated"},
+{"at_ms":0,"action":"rebal","enabled":true},
+{"at_ms":0,"action":"select","center":"chakra-root"},
+{"at_ms":0,"action":"activate","center":"chakra-root"},
+{"at_ms":0,"action":"animate","center":"chakra-root","enabled":true},
+{"at_ms":2000,"action":"select","center":"chakra-heart"},
+{"at_ms":2000,"action":"activate","center":"chakra-heart"},
+{"at_ms":2000,"action":"animate","center":"chakra-heart","enabled":true},
+{"at_ms":4000,"action":"rebal","enabled":false},
+{"at_ms":4000,"action":"field","field":"sphere"},
+{"at_ms":4000,"action":"expansion","fraction":1,"duration_ms":3000},
+{"at_ms":7000,"action":"labels","enabled":false},
+{"at_ms":8000,"action":"expansion","fraction":0,"duration_ms":2000},
+{"at_ms":10000,"action":"field","field":"off"},
+{"at_ms":10000,"action":"pose","pose":"standing"},
+{"at_ms":10000,"action":"deactivate","center":"chakra-root"},
+{"at_ms":10000,"action":"deactivate","center":"chakra-sacral"},
+{"at_ms":10000,"action":"deactivate","center":"chakra-solar-plexus"},
+{"at_ms":10000,"action":"deactivate","center":"chakra-heart"},
+{"at_ms":10000,"action":"deactivate","center":"chakra-throat"},
+{"at_ms":10000,"action":"deactivate","center":"chakra-third-eye"},
+{"at_ms":10000,"action":"deactivate","center":"chakra-crown"},
+{"at_ms":10000,"action":"bodyMap","system":"nerves"},
+{"at_ms":12000,"action":"bodyMap","system":"circulation"},
+{"at_ms":14000,"action":"bodyMap","system":"muscles-bones"},
+{"at_ms":16000,"action":"bodyMap","system":"organs-glands"},
+{"at_ms":18000,"action":"bodyMap","system":"combined"},
+{"at_ms":20000,"action":"region","region":"body-heart"},
+{"at_ms":21000,"action":"bodyMap","system":"off"},
+{"at_ms":21000,"action":"region","region":"all"},
+{"at_ms":21000,"action":"pose","pose":"supine"},
+{"at_ms":21000,"action":"rebal","enabled":true},
+{"at_ms":22000,"action":"select","center":"chakra-crown"},
+{"at_ms":22000,"action":"activate","center":"chakra-crown"},
+{"at_ms":22000,"action":"animate","center":"chakra-crown","enabled":true},
+{"at_ms":22000,"action":"labels","enabled":true},
+{"at_ms":25000,"action":"animate","center":"chakra-crown","enabled":false}
+]}''';
+
+class StillwaterLabsPage extends StatefulWidget {
+  const StillwaterLabsPage({super.key, required this.root});
+  final Directory root;
+  @override
+  State<StillwaterLabsPage> createState() => _StillwaterLabsPageState();
+}
+
+class _StillwaterLabsPageState extends State<StillwaterLabsPage>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final _store = LocalStillwaterAppearance(widget.root);
+  late final _playback = VisualCuePlayback(
+    VisualCueTrack.decode(stillwaterSampleCueScript),
+  );
+  late final _clock = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: _playback.track.durationMs),
+  );
+  MethodChannel? _channel;
+  bool _ready = false,
+      _failed = false,
+      _guided = false,
+      _running = false,
+      _systemStill = false;
+  bool _hidden = false;
+  bool _saving = false, _saved = false, _saveFailed = false, _sending = false;
+  Map<String, Object>? _pending;
+  int _lastSent = -1000, _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _clock.addListener(_tick);
+    _clock.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        _running = false;
+        _playback.transport(
+          positionMs: _playback.track.durationMs,
+          playing: false,
+        );
+        _queue(force: true);
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.of(context).disableAnimations;
+    if (still != _systemStill) {
+      _systemStill = still;
+      _playback.reducedMotion = still;
+      if (still && _running) _pause();
+      if (still) _send('pause');
+      if (_guided) _queue(force: true);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _send('resume');
+      return;
+    }
+    if (_running) _pause();
+    _send('suspend');
+  }
+
+  Future<void> _send(String method, [Object? value]) async {
+    try {
+      await _channel?.invokeMethod<Object?>(method, value);
+    } catch (_) {}
+  }
+
+  Future<void> _created(int id) async {
+    final channel = MethodChannel('$_view/$id');
+    _channel = channel;
+    channel.setMethodCallHandler((call) async {
+      if (call.method == 'unavailable' && mounted)
+        setState(() => _failed = true);
+    });
+    final generation = ++_generation;
+    for (var i = 0; i < 70; i++) {
+      if (!mounted || generation != _generation) return;
+      try {
+        if (await channel.invokeMethod<bool>('ready') == true) {
+          final prefs = await _store.load();
+          if (!mounted || generation != _generation) return;
+          final applied = await channel.invokeMethod<bool>(
+            'appearance',
+            jsonEncode(prefs.toJson()),
+          );
+          if (applied != true) continue;
+          if (mounted && generation == _generation)
+            setState(() => _ready = true);
+          return;
+        }
+      } catch (_) {}
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
+    if (mounted && generation == _generation) setState(() => _failed = true);
+  }
+
+  void _tick() {
+    _playback.transport(
+      positionMs: (_clock.value * _playback.track.durationMs).round(),
+      playing: _running,
+    );
+    if (_guided) _queue();
+  }
+
+  void _queue({bool force = false}) {
+    final f = _playback.frame;
+    if (!_guided || !_ready || f == null) return;
+    if (!force && (f.positionMs - _lastSent).abs() < 32) return;
+    _lastSent = f.positionMs;
+    _pending = stillwaterFrame(f, reducedMotion: _systemStill);
+    if (!_sending) unawaited(_drain());
+  }
+
+  Future<void> _drain() async {
+    _sending = true;
+    final generation = _generation;
+    try {
+      while (mounted &&
+          generation == _generation &&
+          _guided &&
+          _pending != null) {
+        final frame = _pending!;
+        _pending = null;
+        final applied = await _channel?.invokeMethod<bool>(
+          'frame',
+          jsonEncode(frame),
+        );
+        if (applied != true)
+          throw const FormatException('Viewer did not accept the guided state');
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      _sending = false;
+    }
+  }
+
+  void _toggleImage() {
+    if (!_ready) return;
+    if (!_hidden && _running) _pause();
+    setState(() => _hidden = !_hidden);
+    _playback.noImage = _hidden;
+    _send('hide', _hidden);
+    if (!_hidden && _guided) _queue(force: true);
+  }
+
+  void _toggleGuide() {
+    if (!_ready || _hidden) return;
+    if (_guided) {
+      _pause();
+      _pending = null;
+      _guided = false;
+      _send('manual');
+      setState(() {});
+      return;
+    }
+    _guided = true;
+    _playback.reset();
+    _clock.value = 0;
+    _queue(force: true);
+    setState(() {});
+  }
+
+  void _play() {
+    if (_running) {
+      _pause();
+      return;
+    }
+    if (_clock.isCompleted) {
+      _reset();
+    }
+    _running = true;
+    _clock.forward();
+    setState(() {});
+  }
+
+  void _pause() {
+    _clock.stop();
+    _playback.transport(
+      positionMs: (_clock.value * _playback.track.durationMs).round(),
+      playing: false,
+    );
+    _running = false;
+    _queue(force: true);
+    if (mounted) setState(() {});
+  }
+
+  void _reset() {
+    _clock.stop();
+    _running = false;
+    _playback.reset();
+    _clock.value = 0;
+    _queue(force: true);
+    setState(() {});
+  }
+
+  void _seek(double seconds) {
+    final ms = (seconds * 1000).round();
+    _playback.seek(ms);
+    _clock.value = ms / _playback.track.durationMs;
+    if (_running && !_clock.isCompleted) _clock.forward();
+    _queue(force: true);
+    setState(() {});
+  }
+
+  Future<void> _save() async {
+    if (_guided || !_ready) return;
+    setState(() {
+      _saving = true;
+      _saved = false;
+      _saveFailed = false;
+    });
+    try {
+      final snapshot = await _channel?.invokeMethod<String>('snapshot');
+      if (snapshot == null) throw const FormatException('Missing viewer state');
+      await _store.save(StillwaterAppearance.decode(snapshot));
+      if (mounted) setState(() => _saved = true);
+    } catch (_) {
+      if (mounted) setState(() => _saveFailed = true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _generation++;
+    WidgetsBinding.instance.removeObserver(this);
+    _pending = null;
+    _channel?.setMethodCallHandler(null);
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = VisualPracticeCopy.of(context);
+    String t(String en, String es, String pt, String fr) =>
+        base.t(en, es, pt, fr);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Stillwater 3D'),
+        actions: [
+          IconButton(
+            tooltip: _hidden
+                ? t(
+                    'Show imagery',
+                    'Mostrar imágenes',
+                    'Mostrar imagens',
+                    'Afficher les images',
+                  )
+                : t(
+                    'Hide imagery',
+                    'Ocultar imágenes',
+                    'Ocultar imagens',
+                    'Masquer les images',
+                  ),
+            onPressed: _ready ? _toggleImage : null,
+            icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+          ),
+          IconButton(
+            tooltip: t(
+              'Lightweight views',
+              'Vistas sencillas',
+              'Vistas simples',
+              'Vues simples',
+            ),
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(Icons.layers_outlined),
+          ),
+          IconButton(
+            tooltip: t(
+              'Save appearance',
+              'Guardar apariencia',
+              'Salvar aparência',
+              'Enregistrer l’apparence',
+            ),
+            onPressed: !_ready || _saving || _guided ? null : _save,
+            icon: const Icon(Icons.save_outlined),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (_failed)
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          t(
+                            '3D unavailable on this device. The lightweight visual practice remains available.',
+                            '3D no disponible. La práctica visual sencilla sigue disponible.',
+                            '3D indisponível. A prática visual simples continua disponível.',
+                            '3D indisponible. La pratique visuelle simple reste disponible.',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text(
+                            t(
+                              'Lightweight views',
+                              'Vistas sencillas',
+                              'Vistas simples',
+                              'Vues simples',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else
+              Expanded(
+                child: Stack(
+                  children: [
+                    PlatformViewLink(
+                      viewType: _view,
+                      surfaceFactory: (context, controller) =>
+                          AndroidViewSurface(
+                            controller: controller as AndroidViewController,
+                            gestureRecognizers: {
+                              Factory<OneSequenceGestureRecognizer>(
+                                () => EagerGestureRecognizer(),
+                              ),
+                            },
+                            hitTestBehavior: PlatformViewHitTestBehavior.opaque,
+                          ),
+                      onCreatePlatformView: (params) {
+                        return PlatformViewsService.initSurfaceAndroidView(
+                            id: params.id,
+                            viewType: _view,
+                            layoutDirection: TextDirection.ltr,
+                            creationParams: {'locale': base.language},
+                            creationParamsCodec: const StandardMessageCodec(),
+                          )
+                          ..addOnPlatformViewCreatedListener(
+                            params.onPlatformViewCreated,
+                          )
+                          ..addOnPlatformViewCreatedListener(_created)
+                          ..create();
+                      },
+                    ),
+                    if (_hidden)
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Text(
+                            t(
+                              'Imagery is hidden. Audio and practice choices remain independent.',
+                              'Imágenes ocultas. El audio y las opciones de práctica son independientes.',
+                              'Imagens ocultas. O áudio e as escolhas da prática são independentes.',
+                              'Images masquées. Le son et les choix de pratique restent indépendants.',
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (!_ready)
+                      const IgnorePointer(
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                  ],
+                ),
+              ),
+            if (!_failed)
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_saved)
+                      Text(
+                        t(
+                          'Appearance saved',
+                          'Apariencia guardada',
+                          'Aparência salva',
+                          'Apparence enregistrée',
+                        ),
+                      ),
+                    if (_saveFailed)
+                      Text(
+                        t(
+                          'Appearance was not saved',
+                          'No se guardó la apariencia',
+                          'A aparência não foi salva',
+                          'Apparence non enregistrée',
+                        ),
+                      ),
+                    OutlinedButton.icon(
+                      key: const Key('stillwater-guide-toggle'),
+                      onPressed: _ready && !_hidden ? _toggleGuide : null,
+                      icon: const Icon(Icons.timeline),
+                      label: Text(
+                        _guided
+                            ? t(
+                                'Return to manual viewer',
+                                'Volver al visor manual',
+                                'Voltar à visualização manual',
+                                'Revenir à la vue manuelle',
+                              )
+                            : t(
+                                'Try timed visual cues',
+                                'Probar señales visuales temporizadas',
+                                'Experimentar sinais visuais temporizados',
+                                'Essayer les repères visuels minutés',
+                              ),
+                      ),
+                    ),
+                    if (_guided)
+                      AnimatedBuilder(
+                        animation: _clock,
+                        builder: (context, _) => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Slider(
+                              key: const Key('stillwater-guide-position'),
+                              min: 0,
+                              max: _playback.track.durationMs / 1000,
+                              value: _playback.positionMs / 1000,
+                              onChanged: _seek,
+                              label:
+                                  '${(_playback.positionMs / 1000).toStringAsFixed(1)} s',
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                FilledButton(
+                                  key: const Key('stillwater-guide-play'),
+                                  onPressed: _hidden ? null : _play,
+                                  child: Text(
+                                    _running
+                                        ? t('Pause', 'Pausa', 'Pausa', 'Pause')
+                                        : t(
+                                            'Play',
+                                            'Iniciar',
+                                            'Iniciar',
+                                            'Démarrer',
+                                          ),
+                                  ),
+                                ),
+                                OutlinedButton(
+                                  onPressed: _reset,
+                                  child: Text(
+                                    t(
+                                      'Reset',
+                                      'Restablecer',
+                                      'Redefinir',
+                                      'Réinitialiser',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              t(
+                                'Silent cue demonstration. The session clock is independent of audio and Focus bed.',
+                                'Demostración silenciosa. El reloj es independiente del audio y Focus.',
+                                'Demonstração silenciosa. O relógio é independente do áudio e Focus.',
+                                'Exemple silencieux. La chronologie est indépendante du son et du niveau Focus.',
+                              ),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

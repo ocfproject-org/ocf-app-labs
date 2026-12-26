@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
+import 'stillwater_labs.dart';
 import 'visual_energy_scene.dart';
 import 'visual_energy_scene_settings.dart';
 import 'visual_practice_centers.dart';
@@ -678,6 +679,43 @@ class VisualPracticeModulesHome extends StatelessWidget {
         children: [
           Text(c.choose),
           const SizedBox(height: 16),
+          if (stillwaterLabsBuild)
+            FutureBuilder<bool>(
+              future: installedStillwaterLabs(),
+              builder: (context, snapshot) => snapshot.data == true
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FilledButton.icon(
+                          key: const Key('stillwater-entry'),
+                          onPressed: () => open(
+                            'play/visual-practice-labs/stillwater',
+                            StillwaterLabsPage(root: root),
+                          ),
+                          icon: const Icon(Icons.auto_awesome),
+                          label: const Text('Stillwater 3D'),
+                        ),
+                        Text(
+                          base.t(
+                            'REBAL, Energy Ball, seven chakras and Living Body Map. Offline, separate from audio.',
+                            'REBAL, esfera de energía, siete chakras y mapa del cuerpo vivo. Sin conexión, independiente del audio.',
+                            'REBAL, esfera de energia, sete chakras e mapa do corpo vivo. Offline, independente do áudio.',
+                            'REBAL, boule d’énergie, sept chakras et carte du corps vivant. Hors ligne, indépendant du son.',
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          base.t(
+                            'Lightweight and other visual practices',
+                            'Prácticas visuales sencillas y otras',
+                            'Práticas visuais simples e outras',
+                            'Pratiques visuelles simples et autres',
+                          ),
+                        ),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
           FilledButton(
             onPressed: () => open(
               'play/visual-practice-labs/energy-ball',

@@ -505,3 +505,20 @@ upstream source and asset receipt. No soundtrack, medical/physiological
 claim or automatic inference from user script text is involved. The
 synthetic timed cue still does not claim existing authored audio has
 embedded video tracks or that any new physical-device build is admitted.
+
+## Stillwater 3D (next isolated Labs source)
+
+The owner-provided, explicitly redistribution-authorized [Stillwater model
+kit](third-party/stillwater/INTEGRATION.md) is the new detailed primary Labs
+visual viewer. It uses actual three supplied posed GLBs, vertex colors,
+trim, exact anchors and supplied WebGL effect geometry for REBAL,
+Energy Ball, seven labeled chakra vortices and all five Living Body Map
+systems. The prior full model/MPFB and simple visual practice components
+remain separate lightweight options. Offline assets are confined to a
+deliberately marked isolated Labs native source set, not ordinary apps.
+A fixed local-origin Android view, bounded scene-frame bridge, explicit
+silent timed cue example, local appearance save and visible lightweight/
+no-image/reduced-motion controls preserve independent sound and Focus
+selection. Source, package gates and installed-device validation are
+separate; this entry does not claim any new signed/public APK until
+release evidence exists.

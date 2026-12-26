@@ -113,6 +113,8 @@ def verify_candidate(args, signed: Path, unsigned: Path, version: str, code: int
             with z.open(f"lib/{abi}/libocf_engine.so") as src, engine.open("xb") as dest:
                 shutil.copyfileobj(src, dest)
             verify_engine(engine, args.build_tools.parent.parent)
+    if code >= 5014 and (ROOT.parent / "android/app/src/stillwater/assets/stillwater/index.html").is_file():
+        run(sys.executable, ROOT / "check-stillwater-assets.py", ROOT.parent, signed, "--expect-present")
     return {"file": signed.name, "package": PACKAGE, "abi": abi,
             "build": code, "minimumSdk": int(minimum[1]), "signerSha256": CERT_SHA,
             "bytes": size, "sha256": sha(signed)}

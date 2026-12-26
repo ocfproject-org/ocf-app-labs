@@ -49,6 +49,16 @@ check(!githubLabsInstaller || (labsUnsigned && privateLabs && visualPracticeLabs
     "The GitHub Labs installer requires explicit isolated Visual Labs output."
 }
 val githubDirectInstaller = githubPreviewInstaller || githubLabsInstaller
+val stillwaterLabs = providers.gradleProperty("ocf-stillwater-labs").orNull == "true"
+val stillwaterDart = providers.gradleProperty("dart-defines").orNull.orEmpty().split(',').filter{it.isNotEmpty()}.map{
+    String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+}.any{it == "OCF_STILLWATER_LABS=true"}
+check(stillwaterLabs == stillwaterDart) { "Stillwater native and Dart admission must agree." }
+check(!stillwaterLabs || (githubLabsInstaller && privateLabs && labsUnsigned && visualPracticeLabs &&
+    !githubPreviewInstaller && !previewUnsigned && !storeUnsigned)) {
+    "Stillwater assets are restricted to exact isolated public Labs builds."
+}
+
 // Ordinary locale builds must be explicitly staged. Empty properties keep
 // the current English distribution unchanged. A partial marker is invalid.
 val regularLocaleChannel = providers.gradleProperty("ocf-regular-locale-channel").orNull.orEmpty()
@@ -82,6 +92,12 @@ android {
         getByName("main").java.srcDir(
             if (githubDirectInstaller) "src/githubPreview/kotlin" else "src/noPreviewInstaller/kotlin"
         )
+        getByName("main").java.srcDir(if (stillwaterLabs) "src/stillwater/kotlin" else "src/noStillwater/kotlin")
+        if(stillwaterLabs) {
+            val assets = file("src/stillwater/assets")
+            check(assets.resolve("stillwater/index.html").isFile) {"Verified offline Stillwater viewer is missing"}
+            getByName("main").assets.srcDir(assets)
+        }
         if (regularLocaleChannel.isNotEmpty()) {
             val staged = file("src/regularLocaleNotifications/res")
             check(staged.isDirectory) { "Missing native notification locale stage." }
@@ -113,6 +129,7 @@ android {
         manifestPlaceholders["ocfAppLabel"] =
             if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
+        buildConfigField("boolean", "OCF_STILLWATER_LABS", stillwaterLabs.toString())
         buildConfigField("boolean", "OCF_DIRECT_GITHUB_PREVIEW", githubPreviewInstaller.toString())
         buildConfigField("boolean", "OCF_DIRECT_GITHUB_LABS", githubLabsInstaller.toString())
         buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())

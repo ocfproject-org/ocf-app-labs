@@ -48,9 +48,15 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
 encode() { printf '%s' "$1" | base64 -w0; }
 defines="$(encode OCF_PRIVATE_LABS=true),$(encode OCF_LABS_ORIGINAL_MOTION=true),$(encode OCF_LABS_MEASURED_ANALYSIS=true),$(encode OCF_EXPERIMENTAL_VISUAL_SOURCES=true),$(encode OCF_VISUAL_PRACTICE_LABS=true)"
 if [[ -n $locale_payload ]]; then defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"; fi
+stillwater_args=()
+if [[ -f "$root/android/app/src/stillwater/assets/stillwater/index.html" ]]; then
+  defines+=",$(encode OCF_STILLWATER_LABS=true)"
+  stillwater_args=(-Pocf-stillwater-labs=true)
+fi
+
 (cd android && "$GRADLE_BIN" --offline --no-daemon --no-build-cache --max-workers=2 \
   -Pocf-labs-unsigned=true -Pocf-github-labs-installer=true -Pdisable-abi-filtering=true "-Ptarget-platform=$platform" \
-  "-Pdart-defines=$defines" "${locale_args[@]}" :app:assembleRelease)
+  "-Pdart-defines=$defines" "${locale_args[@]}" "${stillwater_args[@]}" :app:assembleRelease)
 apk="$root/build/app/outputs/flutter-apk/app-release.apk"
 tools="$ANDROID_HOME/build-tools/36.0.0"
 analyzer=${APKANALYZER:-"$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"}
@@ -91,6 +97,11 @@ PY
 for abi in "${abis[@]}"; do
   python3 "$root/packaging/check_android_visual_labs_engine.py" "$verify/$abi/libocf_engine.so"
 done
+if [[ ${#stillwater_args[@]} != 0 ]]; then
+  python3 "$root/packaging/check-stillwater-assets.py" "$root" "$apk" --expect-present
+else
+  python3 "$root/packaging/check-stillwater-assets.py" "$root" "$apk"
+fi
 sha256sum "$apk"
 if [[ -n $locale_payload ]]; then
   bash "$root/packaging/check-regular-android-package.sh" "$root" "$apk" apk private-labs "$revision" "$version" "$build" "$digest"

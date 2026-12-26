@@ -175,6 +175,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        registerStillwaterView(flutterEngine)
         if (BuildConfig.OCF_ANDROID_PROJECTM) {
             val messenger = flutterEngine.dartExecutor.binaryMessenger
             labsSystemBars?.close()
@@ -366,6 +367,10 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "appData" -> result.success(filesDir.absolutePath)
+                    "stillwaterLabsAvailable" -> result.success(
+                        BuildConfig.OCF_STILLWATER_LABS && BuildConfig.OCF_PRIVATE_LABS &&
+                            packageName == "org.ocfproject.ocf.labs",
+                    )
                     "visualPracticeLabsAvailable" -> result.success(
                         BuildConfig.OCF_PRIVATE_LABS && packageName == "org.ocfproject.ocf.labs",
                     )

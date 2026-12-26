@@ -49,7 +49,82 @@ enum VisualCueAction {
   transition,
   pose,
   rebal,
+  field,
+  expansion,
+  bodyMap,
+  region,
+  labels,
 }
+
+/// Explicit Stillwater visual commands remain data only. No audio identity,
+/// arbitrary code, path or URL is accepted.
+enum CueField { off, rebal, sphere }
+
+enum CueBodyMap {
+  off('off'),
+  nerves('nerves'),
+  circulation('circulation'),
+  musclesBones('muscles-bones'),
+  organsGlands('organs-glands'),
+  combined('combined');
+
+  const CueBodyMap(this.wire);
+  final String wire;
+}
+
+const cueBodyRegions = <String>{
+  'body-left-hip',
+  'body-left-knee',
+  'body-left-ankle',
+  'body-left-foot',
+  'body-left-thigh',
+  'body-left-calf',
+  'body-left-shoulder',
+  'body-left-elbow',
+  'body-left-wrist',
+  'body-left-palm',
+  'body-left-upper-arm',
+  'body-left-forearm',
+  'body-right-hip',
+  'body-right-knee',
+  'body-right-ankle',
+  'body-right-foot',
+  'body-right-thigh',
+  'body-right-calf',
+  'body-right-shoulder',
+  'body-right-elbow',
+  'body-right-wrist',
+  'body-right-palm',
+  'body-right-upper-arm',
+  'body-right-forearm',
+  'body-brain',
+  'body-brow',
+  'body-jaw',
+  'body-neck',
+  'body-thyroid',
+  'body-sternum',
+  'body-heart',
+  'body-upper-spine',
+  'body-mid-spine',
+  'body-lower-spine',
+  'body-navel',
+  'body-pelvis',
+  'body-abdomen',
+  'body-liver',
+  'body-stomach',
+  'body-intestines',
+  'body-pituitary',
+  'body-left-lung',
+  'body-left-kidney',
+  'body-left-adrenal',
+  'body-left-temple',
+  'body-left-ear',
+  'body-right-lung',
+  'body-right-kidney',
+  'body-right-adrenal',
+  'body-right-temple',
+  'body-right-ear',
+};
 
 class VisualCue {
   const VisualCue._(
@@ -61,6 +136,9 @@ class VisualCue {
     this.pose,
     this.targetStrength,
     this.transitionMs,
+    this.field,
+    this.bodyMap,
+    this.region,
   });
   final int atMs;
   final VisualCueAction action;
@@ -70,6 +148,9 @@ class VisualCue {
   final HumanoidPose? pose;
   final double? targetStrength;
   final int? transitionMs;
+  final CueField? field;
+  final CueBodyMap? bodyMap;
+  final String? region;
 
   static VisualCue parse(Map<String, dynamic> row, int duration) {
     final stamp = row['at_ms'];
@@ -84,6 +165,9 @@ class VisualCue {
     HumanoidPose? pose;
     double? strength;
     int? transition;
+    CueField? field;
+    CueBodyMap? bodyMap;
+    String? region;
     switch (action) {
       case VisualCueAction.select:
       case VisualCueAction.activate:
@@ -122,8 +206,35 @@ class VisualCue {
         pose = HumanoidPose.values.byName(row['pose'] as String);
         break;
       case VisualCueAction.rebal:
+      case VisualCueAction.labels:
         keys.add('enabled');
         flag = row['enabled'] as bool;
+        break;
+      case VisualCueAction.field:
+        keys.add('field');
+        field = CueField.values.byName(row['field'] as String);
+        break;
+      case VisualCueAction.expansion:
+        keys.addAll(['fraction', 'duration_ms']);
+        strength = (row['fraction'] as num).toDouble();
+        transition = row['duration_ms'] as int;
+        if (!strength.isFinite ||
+            strength < 0 ||
+            strength > 1 ||
+            transition < 0 ||
+            transition > 60000 ||
+            stamp + transition > duration)
+          throw const FormatException('Invalid sphere expansion');
+        break;
+      case VisualCueAction.bodyMap:
+        keys.add('system');
+        bodyMap = CueBodyMap.values.singleWhere((m) => m.wire == row['system']);
+        break;
+      case VisualCueAction.region:
+        keys.add('region');
+        region = row['region'] as String;
+        if (region != 'all' && !cueBodyRegions.contains(region))
+          throw const FormatException('Invalid body region');
         break;
     }
     if (row.length != keys.length || !row.keys.every(keys.contains))
@@ -137,6 +248,9 @@ class VisualCue {
       pose: pose,
       targetStrength: strength,
       transitionMs: transition,
+      field: field,
+      bodyMap: bodyMap,
+      region: region,
     );
   }
 
@@ -147,8 +261,13 @@ class VisualCue {
     if (flag != null) 'enabled': flag,
     if (color != null) 'color': color!.name,
     if (pose != null) 'pose': pose!.name,
-    if (targetStrength != null) 'strength': targetStrength,
+    if (targetStrength != null)
+      (action == VisualCueAction.expansion ? 'fraction' : 'strength'):
+          targetStrength,
     if (transitionMs != null) 'duration_ms': transitionMs,
+    if (field != null) 'field': field!.name,
+    if (bodyMap != null) 'system': bodyMap!.wire,
+    if (region != null) 'region': region,
   };
 }
 
@@ -181,6 +300,11 @@ class VisualCueFrame {
     required Map<CueCenter, double> strengths,
     required Map<CueCenter, CueColor> colors,
     required Map<CueCenter, int> elapsed,
+    this.field = CueField.off,
+    this.expansion = 0,
+    this.bodyMap = CueBodyMap.off,
+    this.region = 'all',
+    this.labels = true,
   }) : strengths = Map.unmodifiable(strengths),
        colors = Map.unmodifiable(colors),
        motionElapsedMs = Map.unmodifiable(elapsed);
@@ -191,6 +315,11 @@ class VisualCueFrame {
   final Map<CueCenter, double> strengths;
   final Map<CueCenter, CueColor> colors;
   final Map<CueCenter, int> motionElapsedMs;
+  final CueField field;
+  final double expansion;
+  final CueBodyMap bodyMap;
+  final String region;
+  final bool labels;
 
   EnergySceneSettings settings(EnergySceneSettings preferences) =>
       preferences.copyWith(pose: pose, overlay: overlay);
@@ -261,6 +390,9 @@ class VisualCueTrack {
     var pose = HumanoidPose.seated;
     var overlay = false;
     var selected = CueCenter.root;
+    var field = CueField.off, bodyMap = CueBodyMap.off;
+    var expansion = const _Strength(0, 0, 0, 0);
+    var region = 'all', labels = true;
     final strengths = {
       for (final c in CueCenter.values) c: const _Strength(0, 0, .35, .35),
     };
@@ -304,6 +436,26 @@ class VisualCueTrack {
         case VisualCueAction.rebal:
           overlay = cue.flag!;
           break;
+        case VisualCueAction.field:
+          field = cue.field!;
+          break;
+        case VisualCueAction.expansion:
+          expansion = _Strength(
+            cue.atMs,
+            cue.atMs + cue.transitionMs!,
+            expansion.at(cue.atMs),
+            cue.targetStrength!,
+          );
+          break;
+        case VisualCueAction.bodyMap:
+          bodyMap = cue.bodyMap!;
+          break;
+        case VisualCueAction.region:
+          region = cue.region!;
+          break;
+        case VisualCueAction.labels:
+          labels = cue.flag!;
+          break;
       }
     }
     return VisualCueFrame(
@@ -311,6 +463,11 @@ class VisualCueTrack {
       pose: pose,
       overlay: overlay,
       selected: selected,
+      field: field,
+      expansion: expansion.at(time),
+      bodyMap: bodyMap,
+      region: region,
+      labels: labels,
       strengths: {for (final c in CueCenter.values) c: strengths[c]!.at(time)},
       colors: colors,
       elapsed: {
