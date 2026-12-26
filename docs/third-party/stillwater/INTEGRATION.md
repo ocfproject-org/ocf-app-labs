@@ -51,7 +51,11 @@ Additional local color/flow direction/speed/detail controls are optional
 and independent of sound. Auto starts detailed and observes sustained slow
 frames before selecting balanced rendering; explicit Detailed/Balanced
 choices and the existing lightweight views remain selectable. There is
-no claimed physical-device performance or battery guarantee.
+no claimed physical-device performance or battery guarantee. All color, body
+map layer, body region and detail choices use an accessible in-page disclosure
+and explicit selected option buttons. This avoids the Android hybrid WebView
+platform select-popup focus failure observed during signed API 36 rehearsal;
+the original bounded values remain internal, not editable script.
 
 A separate native appearance action saves only bounded pose/effect/
 palette/region/quality choices in a v1 app-private local JSON file.

@@ -41,7 +41,7 @@ const names=Object.keys(index.bodyMap);
 const elements={};
 const element=()=>({clientWidth:910,clientHeight:820,children:[],dataset:{},style:{setProperty(){}},
   remove(){},replaceChildren(...a){this.children=a;},append(...a){this.children.push(...a);},
-  addEventListener(){},setAttribute(){},getContext:()=>gl,get childElementCount(){return this.children.length;}});
+  addEventListener(){},attributes:{},setAttribute(k,v){this.attributes[k]=v;},focus(){},getContext:()=>gl,get childElementCount(){return this.children.length;}});
 const get=id=>elements[id]??=element();
 get('assets').textContent=assets;get('chakra').checked=true;get('stageSize').value=100;
 get('error').hidden=true;get('showLabels').checked=true;
@@ -107,4 +107,20 @@ api.set({pose:'standing',field:'rebal',chakra:'all',labels:true,speed:.75,qualit
   clockwise:true,overlay:false,region:'all',system:'off',play:false});
 tick(300);assert.equal(api.snapshot().quality,'balanced');assert.equal(api.snapshot().clockwise,true);
 for(const lang of ['es','pt','fr','en']){api.locale(lang);tick(300);assert.equal(context.document.documentElement.lang,lang);}
-console.log('Verified',expected,'supplied states and',draws,'draw calls; adapted timed guide, labels, region, locale, palette, direction and GPU buffer retirement.');
+// Exercise real in-page choice click handlers, not merely the native bridge.
+// Platform select popups have no role in Android hybrid WebView controls.
+function choose(id,value){
+ const summary=get(id+'ChoiceButton'),list=get(id+'ChoiceList');
+ summary.onclick();assert.equal(summary.attributes['aria-expanded'],'true');assert.equal(list.hidden,false);
+ const option=list.children.find(b=>b.dataset.value===value);assert(option,`${id} option ${value}`);
+ option.onclick();assert.equal(summary.attributes['aria-expanded'],'false');assert.equal(list.hidden,true);
+ assert.equal(option.attributes['aria-pressed'],'true');
+}
+api.set({system:'nerves',chakra:'off',play:false});
+for(const name of names){choose('system',name);assert.equal(api.snapshot().system,name);tick(300);}
+choose('region','body-heart');assert.equal(api.snapshot().region,'body-heart');
+choose('tint','gold');assert.equal(api.snapshot().tint,'gold');
+choose('quality','full');assert.equal(api.snapshot().quality,'full');
+get('qualityChoiceButton').onclick();get('qualityChoice').onkeydown({key:'Escape',preventDefault(){}});assert.equal(get('qualityChoiceList').hidden,true);
+api.locale('fr');assert.match(get('tintChoiceButton').attributes['aria-label'],/Couleur du champ/);
+console.log('Verified',expected,'supplied states and',draws,'draw calls; actual in-page choices, timed guide, labels, region, locale, palette, direction and GPU buffer retirement.');

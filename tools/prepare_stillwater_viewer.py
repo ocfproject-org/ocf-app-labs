@@ -10,6 +10,7 @@ import argparse
 import base64
 import hashlib
 import json
+import re
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -59,9 +60,27 @@ def prepare(kit:Path,out:Path,receipt:Path):
 <div class="group"><h2 id="qualityHeading">Rendering quality</h2><select id="quality" aria-label="Rendering quality"><option value="auto">Auto</option><option value="full">Detailed 3D</option><option value="balanced">Balanced</option></select><p class="quiet" id="qualityStatus"></p></div>
 <div class="group"><p class="quiet" id="notes"></p><p class="quiet" id="credit">Stillwater original OCF model kit · symbolic visualization · no sound</p></div>''')
     html=replace(html,'<input id="showLabels" type="checkbox">','<input id="showLabels" type="checkbox" checked>')
+    # Flutter hybrid-composition WebView can swallow the platform select popup
+    # (observed on API 36). Preserve the original closed values/handlers as
+    # hidden data-only selects; normal DOM buttons own the visible accessible
+    # disclosure and option list. No Android popup window is required.
+    for ident in ('tint','system','region','quality'):
+        pattern=rf'(<select id="{ident}"[^>]*>.*?</select>)'
+        def wrap(m):
+            return m.group(1)+f'<div id="{ident}Choice" class="local-choice"><button type="button" id="{ident}ChoiceButton" class="choice-summary" aria-expanded="false" aria-controls="{ident}ChoiceList"></button><div id="{ident}ChoiceList" class="choice-list" hidden role="group"></div></div>'
+        html,n=re.subn(pattern,wrap,html,count=1,flags=re.S)
+        if n!=1:raise ValueError('Missing exact choice field '+ident)
+
     # CSS in an Android WebView: let the entire viewer scroll natively while
     # reserving touch-action:none only to the actual orbit canvas.
-    html=replace(html,'</style>', '#stage{touch-action:none}#error{pointer-events:none}html,body{overscroll-behavior:contain}\n</style>')
+    html=replace(html,'</style>', '''#stage{touch-action:none}#error{pointer-events:none}html,body{overscroll-behavior:contain}
+#tint,#system,#region,#quality{display:none!important}
+.local-choice{margin-top:11px}.choice-summary{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;text-align:left;font-size:14px;gap:8px}
+.choice-summary::after{content:'▾';flex:none}.choice-summary[aria-expanded=true]::after{content:'▴'}
+.choice-list{display:grid;grid-template-columns:1fr;gap:5px;margin-top:7px;padding:6px;border:1px solid var(--line);border-radius:9px}
+.choice-list button{min-height:44px;text-align:left;white-space:normal;overflow-wrap:anywhere}.choice-list button[aria-pressed=true]::before{content:'✓ ';font-weight:bold}
+#regionChoiceList{max-height:38dvh;overflow-y:auto;overscroll-behavior:contain;grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
+</style>''')
     js=replace(js,"clock:0,run:!matchMedia('(prefers-reduced-motion: reduce)').matches,turn:false};",
                "clock:0,run:false,turn:false,overlay:false,clockwise:false,speed:1,tint:'multi',quality:'auto',level:'full',slow:false,region:'all',locale:'en',guide:null};")
     # Keep only the active posed model's GPU buffers. Embedded GLBs remain exact.
@@ -126,6 +145,7 @@ def prepare(kit:Path,out:Path,receipt:Path):
   $('speed').value=state.speed;$('tint').value=state.tint;
   $('quality').value=state.quality;$('region').value=state.region;
   $('qualityStatus').textContent=state.slow?t('Graphics slow. Use the lightweight view if needed.'):state.quality==='auto'?t(state.level==='balanced'?'Auto: balanced':'Auto: detailed'):'';
+  syncChoices();
   $('notes').textContent=''')
     js=replace(js,"'The colored paths are symbolic illustrations for guided visualization.':","t('The colored paths are symbolic illustrations for guided visualization.'):")
     js=replace(js,"'Follow the current from the crown, around the body and back up through its center.':","t('Follow the current from the crown, around the body and back up through its center.'):")
@@ -188,12 +208,41 @@ $('region').onchange=()=>{state.region=$('region').value;sync();};""")
     # any UI event or WebGL render occurs. No user-supplied HTML/code input.
     helpers=r"""
 const lex={
- es:{'Pause':'Pausa','Play':'Iniciar','Orbit':'Órbita','Reset view':'Restablecer vista','Posture':'Postura','Seated':'Sentado','Standing':'De pie','Lying down':'Acostado','Energy field':'Campo de energía','Off':'Ninguno','Energy Ball':'Esfera de energía','REBAL overlay':'Campo REBAL','Right to left':'De derecha a izquierda','Flow speed':'Velocidad del flujo','Original palette':'Paleta original','White':'Blanco','Lilac':'Lila','Gold':'Dorado','Blue':'Azul','Green':'Verde','Chakras':'Chakras','Show labels':'Mostrar nombres','Living Body Map':'Mapa del cuerpo vivo','All regions':'Todas las regiones','Rendering quality':'Calidad de imagen','Auto':'Auto','Detailed 3D':'3D detallado','Balanced':'Equilibrado','All centers':'Todos los centros','Root':'Raíz','Sacral':'Sacro','Solar plexus':'Plexo solar','Heart':'Corazón','Throat':'Garganta','Third eye':'Tercer ojo','Crown':'Corona','Nerves · Blue':'Nervios · Azul','Circulation · Red':'Circulación · Rojo','Muscles & bones · Orange':'Músculos y huesos · Naranja','Organs & glands · Yellow':'Órganos y glándulas · amarillo','Combined · White':'Combinado · Blanco','Expansion':'Expansión','Zoom':'Zoom'},
- pt:{'Pause':'Pausa','Play':'Iniciar','Orbit':'Órbita','Reset view':'Redefinir vista','Posture':'Postura','Seated':'Sentado','Standing':'Em pé','Lying down':'Deitado','Energy field':'Campo de energia','Off':'Nenhum','Energy Ball':'Esfera de energia','REBAL overlay':'Campo REBAL','Right to left':'Da direita para a esquerda','Flow speed':'Velocidade do fluxo','Original palette':'Paleta original','White':'Branco','Lilac':'Lilás','Gold':'Dourado','Blue':'Azul','Green':'Verde','Chakras':'Chakras','Show labels':'Mostrar nomes','Living Body Map':'Mapa do corpo vivo','All regions':'Todas as regiões','Rendering quality':'Qualidade da imagem','Auto':'Auto','Detailed 3D':'3D detalhado','Balanced':'Equilibrado','All centers':'Todos os centros','Root':'Raiz','Sacral':'Sacral','Solar plexus':'Plexo solar','Heart':'Coração','Throat':'Garganta','Third eye':'Terceiro olho','Crown':'Coroa','Nerves · Blue':'Nervos · Azul','Circulation · Red':'Circulação · Vermelho','Muscles & bones · Orange':'Músculos e ossos · Laranja','Organs & glands · Yellow':'Órgãos e glândulas · Amarelo','Combined · White':'Combinado · Branco','Expansion':'Expansão','Zoom':'Zoom'},
- fr:{'Pause':'Pause','Play':'Démarrer','Orbit':'Orbite','Reset view':'Réinitialiser la vue','Posture':'Posture','Seated':'Assis','Standing':'Debout','Lying down':'Allongé','Energy field':'Champ énergétique','Off':'Aucun','Energy Ball':'Boule d’énergie','REBAL overlay':'Champ REBAL','Right to left':'De droite à gauche','Flow speed':'Vitesse du flux','Original palette':'Palette originale','White':'Blanc','Lilac':'Lilas','Gold':'Doré','Blue':'Bleu','Green':'Vert','Chakras':'Chakras','Show labels':'Afficher les noms','Living Body Map':'Carte du corps vivant','All regions':'Toutes les régions','Rendering quality':'Qualité de rendu','Auto':'Auto','Detailed 3D':'3D détaillée','Balanced':'Équilibrée','All centers':'Tous les centres','Root':'Racine','Sacral':'Sacré','Solar plexus':'Plexus solaire','Heart':'Cœur','Throat':'Gorge','Third eye':'Troisième œil','Crown':'Couronne','Nerves · Blue':'Nerfs · Bleu','Circulation · Red':'Circulation · Rouge','Muscles & bones · Orange':'Muscles et os · Orange','Organs & glands · Yellow':'Organes et glandes · Jaune','Combined · White':'Combiné · Blanc','Expansion':'Expansion','Zoom':'Zoom'}
+ es:{'Field color':'Color del campo','Body region':'Región del cuerpo','Pause':'Pausa','Play':'Iniciar','Orbit':'Órbita','Reset view':'Restablecer vista','Posture':'Postura','Seated':'Sentado','Standing':'De pie','Lying down':'Acostado','Energy field':'Campo de energía','Off':'Ninguno','Energy Ball':'Esfera de energía','REBAL overlay':'Campo REBAL','Right to left':'De derecha a izquierda','Flow speed':'Velocidad del flujo','Original palette':'Paleta original','White':'Blanco','Lilac':'Lila','Gold':'Dorado','Blue':'Azul','Green':'Verde','Chakras':'Chakras','Show labels':'Mostrar nombres','Living Body Map':'Mapa del cuerpo vivo','All regions':'Todas las regiones','Rendering quality':'Calidad de imagen','Auto':'Auto','Detailed 3D':'3D detallado','Balanced':'Equilibrado','All centers':'Todos los centros','Root':'Raíz','Sacral':'Sacro','Solar plexus':'Plexo solar','Heart':'Corazón','Throat':'Garganta','Third eye':'Tercer ojo','Crown':'Corona','Nerves · Blue':'Nervios · Azul','Circulation · Red':'Circulación · Rojo','Muscles & bones · Orange':'Músculos y huesos · Naranja','Organs & glands · Yellow':'Órganos y glándulas · amarillo','Combined · White':'Combinado · Blanco','Expansion':'Expansión','Zoom':'Zoom'},
+ pt:{'Field color':'Cor do campo','Body region':'Região do corpo','Pause':'Pausa','Play':'Iniciar','Orbit':'Órbita','Reset view':'Redefinir vista','Posture':'Postura','Seated':'Sentado','Standing':'Em pé','Lying down':'Deitado','Energy field':'Campo de energia','Off':'Nenhum','Energy Ball':'Esfera de energia','REBAL overlay':'Campo REBAL','Right to left':'Da direita para a esquerda','Flow speed':'Velocidade do fluxo','Original palette':'Paleta original','White':'Branco','Lilac':'Lilás','Gold':'Dourado','Blue':'Azul','Green':'Verde','Chakras':'Chakras','Show labels':'Mostrar nomes','Living Body Map':'Mapa do corpo vivo','All regions':'Todas as regiões','Rendering quality':'Qualidade da imagem','Auto':'Auto','Detailed 3D':'3D detalhado','Balanced':'Equilibrado','All centers':'Todos os centros','Root':'Raiz','Sacral':'Sacral','Solar plexus':'Plexo solar','Heart':'Coração','Throat':'Garganta','Third eye':'Terceiro olho','Crown':'Coroa','Nerves · Blue':'Nervos · Azul','Circulation · Red':'Circulação · Vermelho','Muscles & bones · Orange':'Músculos e ossos · Laranja','Organs & glands · Yellow':'Órgãos e glândulas · Amarelo','Combined · White':'Combinado · Branco','Expansion':'Expansão','Zoom':'Zoom'},
+ fr:{'Field color':'Couleur du champ','Body region':'Région du corps','Pause':'Pause','Play':'Démarrer','Orbit':'Orbite','Reset view':'Réinitialiser la vue','Posture':'Posture','Seated':'Assis','Standing':'Debout','Lying down':'Allongé','Energy field':'Champ énergétique','Off':'Aucun','Energy Ball':'Boule d’énergie','REBAL overlay':'Champ REBAL','Right to left':'De droite à gauche','Flow speed':'Vitesse du flux','Original palette':'Palette originale','White':'Blanc','Lilac':'Lilas','Gold':'Doré','Blue':'Bleu','Green':'Vert','Chakras':'Chakras','Show labels':'Afficher les noms','Living Body Map':'Carte du corps vivant','All regions':'Toutes les régions','Rendering quality':'Qualité de rendu','Auto':'Auto','Detailed 3D':'3D détaillée','Balanced':'Équilibrée','All centers':'Tous les centres','Root':'Racine','Sacral':'Sacré','Solar plexus':'Plexus solaire','Heart':'Cœur','Throat':'Gorge','Third eye':'Troisième œil','Crown':'Couronne','Nerves · Blue':'Nerfs · Bleu','Circulation · Red':'Circulation · Rouge','Muscles & bones · Orange':'Muscles et os · Orange','Organs & glands · Yellow':'Organes et glandes · Jaune','Combined · White':'Combiné · Blanc','Expansion':'Expansion','Zoom':'Zoom'}
 };
 function t(s){return lex[state.locale]?.[s]||s;}
 function centerLabel(id){return t(bodyPoints[id].label);}
+const choiceIDs=['tint','system','region','quality'];
+const choiceNames={tint:'Field color',system:'Living Body Map',region:'Body region',quality:'Rendering quality'};
+let openChoice=null;
+function syncChoices(){
+  for(const id of choiceIDs){
+    const source=$(id),wrap=$(id+'Choice'),summary=$(id+'ChoiceButton'),list=$(id+'ChoiceList');
+    wrap.hidden=source.hidden===true;
+    if(wrap.hidden&&openChoice===id)openChoice=null;
+    const options=Array.from(source.options||source.children),name=t(choiceNames[id]);
+    const signature=JSON.stringify(options.map(o=>[o.value,o.textContent]));
+    if(list.dataset.signature!==signature){
+      list.replaceChildren();list.dataset.signature=signature;
+      for(const option of options){
+        const button=document.createElement('button');button.type='button';button.dataset.value=option.value;button.textContent=option.textContent;
+        button.onclick=()=>{source.value=option.value;openChoice=null;source.onchange();summary.focus?.();};
+        list.append(button);
+      }
+    }
+    const selected=options.find(o=>o.value===source.value)||options[0];
+    summary.textContent=selected?.textContent||name;
+    summary.setAttribute('aria-label',name+': '+summary.textContent);
+    summary.setAttribute('aria-expanded',String(openChoice===id));
+    list.setAttribute('aria-label',name);list.hidden=openChoice!==id;
+    summary.onclick=()=>{openChoice=openChoice===id?null:id;syncChoices();};
+    wrap.onkeydown=e=>{if(e.key==='Escape'&&openChoice===id){openChoice=null;syncChoices();summary.focus?.();e.preventDefault();}};
+    for(const button of list.children)button.setAttribute('aria-pressed',String(button.dataset.value===source.value));
+  }
+}
+
 function tintColor(fallback){
   const c={white:'#f4f3ff',lilac:'#c997ff',gold:'#ffbf62',blue:'#63baff',green:'#70ecbf'}[state.tint];
   return c?rgb(c):fallback;
