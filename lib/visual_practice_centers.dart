@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
+import 'visual_energy_scene.dart';
+import 'visual_energy_scene_settings.dart';
+import 'visual_scene_cues.dart';
 
 /// Conceptual anchors from Visual Engine f8338c2; not anatomical locations.
 enum SymbolicCenter {
@@ -32,7 +35,8 @@ enum CenterColor {
   blue(Color(0xff92c8f2)),
   indigo(Color(0xffaca5f6)),
   violet(Color(0xffd4a8e9)),
-  white(Color(0xfff3f1ff));
+  white(Color(0xfff3f1ff)),
+  traditional(null);
 
   const CenterColor(this.color);
   final Color? color;
@@ -62,7 +66,7 @@ enum CenterSequenceMode { individual, progressive }
 
 class CenterAppearance {
   const CenterAppearance({
-    this.color = CenterColor.neutral,
+    this.color = CenterColor.traditional,
     this.material = CenterMaterial.neutral,
     this.texture = CenterTexture.smooth,
   });
@@ -90,14 +94,22 @@ class CenterAppearance {
       'style': 'abstract-field',
       'material': material.wire,
       'texture': texture.wire,
-      'color_rgb': color.color == null
+      'color_rgb': color == CenterColor.neutral
           ? null
-          : [color.color!.r, color.color!.g, color.color!.b],
+          : [
+              visualColor(center).r,
+              visualColor(center).g,
+              visualColor(center).b,
+            ],
       'opacity': 1.0,
       'roughness': .5,
       'texture_strength': texture == CenterTexture.smooth ? 0.0 : .5,
     },
   };
+
+  Color visualColor(SymbolicCenter center) => color == CenterColor.traditional
+      ? chakraSpectrum[center.index]
+      : color.color ?? const Color(0xffbbcee3);
 
   Map<String, Object?> toJson(SymbolicCenter center) => {
     'color': color.name,
@@ -113,6 +125,7 @@ class CenterPreferences {
     this.individual = SymbolicCenter.root,
     this.representation = CenterRepresentation.illustrated,
     this.motion = false,
+    this.scene = const EnergySceneSettings(),
     Map<SymbolicCenter, CenterAppearance> appearances = const {},
   }) : appearances = Map.unmodifiable({
          for (final c in SymbolicCenter.values)
@@ -123,6 +136,7 @@ class CenterPreferences {
   final SymbolicCenter individual;
   final CenterRepresentation representation;
   final bool motion;
+  final EnergySceneSettings scene;
   final Map<SymbolicCenter, CenterAppearance> appearances;
 
   List<SymbolicCenter> get sequence => mode == CenterSequenceMode.individual
@@ -134,6 +148,7 @@ class CenterPreferences {
     SymbolicCenter? individual,
     CenterRepresentation? representation,
     bool? motion,
+    EnergySceneSettings? scene,
     SymbolicCenter? center,
     CenterAppearance? appearance,
   }) {
@@ -143,6 +158,7 @@ class CenterPreferences {
       individual: individual ?? this.individual,
       representation: representation ?? this.representation,
       motion: motion ?? this.motion,
+      scene: scene ?? this.scene,
       appearances: {
         ...appearances,
         if (center != null && appearance != null) center: appearance,
@@ -150,12 +166,25 @@ class CenterPreferences {
     );
   }
 
+  CenterPreferences traditionalPalette() => CenterPreferences(
+    mode: mode,
+    individual: individual,
+    representation: representation,
+    motion: motion,
+    scene: scene,
+    appearances: {
+      for (final c in SymbolicCenter.values)
+        c: appearances[c]!.copyWith(color: CenterColor.traditional),
+    },
+  );
+
   Map<String, Object?> toJson() => {
-    'schema': 1,
+    'schema': 2,
     'mode': mode.name,
     'individual': individual.id,
     'representation': representation.name,
     'motion': motion,
+    'scene': scene.toJson(),
     'centers': {
       for (final c in SymbolicCenter.values) c.id: appearances[c]!.toJson(c),
     },
@@ -164,6 +193,8 @@ class CenterPreferences {
   static CenterPreferences decode(String text) {
     try {
       final data = jsonDecode(text) as Map<String, dynamic>;
+      final legacy = data['schema'] == 1;
+      if (!legacy && data['schema'] != 2) return CenterPreferences();
       final rows = data['centers'] as Map<String, dynamic>;
       final candidate = CenterPreferences(
         mode: CenterSequenceMode.values.byName(data['mode'] as String),
@@ -174,6 +205,9 @@ class CenterPreferences {
           data['representation'] as String,
         ),
         motion: data['motion'] as bool,
+        scene: legacy
+            ? const EnergySceneSettings()
+            : EnergySceneSettings.decode(data['scene']),
         appearances: {
           for (final c in SymbolicCenter.values)
             c: CenterAppearance(
@@ -189,7 +223,17 @@ class CenterPreferences {
       );
       // The bounded local format is not a general importer. Unknown IDs,
       // arbitrary fields, altered anchors or mismatched selection all fail.
-      return jsonEncode(data) == jsonEncode(candidate.toJson())
+      final canonical = candidate.toJson();
+      if (legacy &&
+          candidate.appearances.values.any(
+            (v) => v.color == CenterColor.traditional,
+          ))
+        return CenterPreferences();
+      if (legacy) {
+        canonical['schema'] = 1;
+        canonical.remove('scene');
+      }
+      return jsonEncode(data) == jsonEncode(canonical)
           ? candidate
           : CenterPreferences();
     } catch (_) {
@@ -203,15 +247,18 @@ class CenterPreferences {
 class LocalCenterPreferences {
   const LocalCenterPreferences(this.root);
   final Directory root;
-  File get _file => File('${root.path}/visual-centers-labs-v1.json');
+  File get _file => File('${root.path}/visual-centers-labs-v2.json');
+  File get _legacy => File('${root.path}/visual-centers-labs-v1.json');
 
   Future<CenterPreferences> load() => PortableStoreAccess.read(root, () async {
-    if (await FileSystemEntity.type(_file.path, followLinks: false) !=
+    final type = await FileSystemEntity.type(_file.path, followLinks: false);
+    final selected = type == FileSystemEntityType.notFound ? _legacy : _file;
+    if (await FileSystemEntity.type(selected.path, followLinks: false) !=
             FileSystemEntityType.file ||
-        await _file.length() > 8192) {
+        await selected.length() > 8192) {
       return CenterPreferences();
     }
-    return CenterPreferences.decode(await _file.readAsString());
+    return CenterPreferences.decode(await selected.readAsString());
   });
 
   Future<void> save(CenterPreferences value) => PortableStoreAccess.write(
@@ -390,6 +437,12 @@ class CenterCopy {
   };
   String colorName(CenterColor c) => switch (c) {
     CenterColor.neutral => t('Neutral', 'Neutro', 'Neutra', 'Neutre'),
+    CenterColor.traditional => t(
+      'Traditional center color',
+      'Color tradicional del centro',
+      'Cor tradicional do centro',
+      'Couleur traditionnelle du centre',
+    ),
     CenterColor.red => t('Red', 'Rojo', 'Vermelha', 'Rouge'),
     CenterColor.orange => t('Orange', 'Naranja', 'Laranja', 'Orange'),
     CenterColor.yellow => t('Yellow', 'Amarillo', 'Amarela', 'Jaune'),
@@ -460,6 +513,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
     duration: const Duration(seconds: 12),
   );
   CenterPreferences _prefs = CenterPreferences();
+  final _renderer = EnergySceneRenderer();
   int _index = 0;
   bool _loading = true, _saving = false, _saved = false, _error = false;
   bool _started = false,
@@ -499,7 +553,10 @@ class _VisualCentersPageState extends State<VisualCentersPage>
 
   void _syncClock() {
     if (_running && _canAnimate) {
-      if (!_clock.isAnimating) _clock.repeat();
+      if (!_clock.isAnimating)
+        _clock.repeat(
+          period: Duration(milliseconds: (12000 / _prefs.scene.speed).round()),
+        );
     } else {
       _clock.stop();
     }
@@ -554,6 +611,8 @@ class _VisualCentersPageState extends State<VisualCentersPage>
   }
 
   void _select(CenterPreferences p, {bool reset = false}) {
+    if (p.scene.speed != _prefs.scene.speed && _clock.isAnimating)
+      _clock.stop();
     setState(() {
       _prefs = p;
       _saved = false;
@@ -589,6 +648,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _clock.dispose();
+    _renderer.dispose();
     super.dispose();
   }
 
@@ -692,22 +752,96 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                       Semantics(
                         image: true,
                         label: '$name — ${c.centerReference(_center)}',
-                        child: SizedBox(
-                          height: (constraints.maxHeight * .42).clamp(
-                            100.0,
-                            260.0,
-                          ),
-                          child: RepaintBoundary(
-                            key: const Key('center-render-boundary'),
-                            child: CustomPaint(
-                              key: const Key('center-canvas'),
-                              painter: CenterPainter(
-                                center: _center,
-                                appearance: appearance,
-                                representation: _prefs.representation,
-                                clock: _clock,
+                        child: AdaptiveEnergyView(
+                          quality: _prefs.scene.quality,
+                          running: _running && _canAnimate,
+                          t: base.t,
+                          builder: (advanced, failed) => SizedBox(
+                            height: (constraints.maxHeight * .56).clamp(
+                              100.0,
+                              420.0,
+                            ),
+                            child: RepaintBoundary(
+                              key: const Key('center-render-boundary'),
+                              child: CustomPaint(
+                                key: const Key('center-canvas'),
+                                painter: CenterPainter(
+                                  center: _center,
+                                  appearance: appearance,
+                                  representation: _prefs.representation,
+                                  clock: _clock,
+                                  renderer: _renderer,
+                                  scene: _prefs.scene,
+                                  advanced: advanced,
+                                  onFailure: failed,
+                                  vortices: [
+                                    for (final id in SymbolicCenter.values)
+                                      EnergyVortex(
+                                        index: id.index,
+                                        color: _prefs.appearances[id]!
+                                            .visualColor(id),
+                                        label: c.centerName(id),
+                                        active: id == _center,
+                                        softness:
+                                            _prefs
+                                                .appearances[id]!
+                                                .material
+                                                .index /
+                                            2,
+                                        twist:
+                                            1 +
+                                            _prefs
+                                                    .appearances[id]!
+                                                    .texture
+                                                    .index *
+                                                .35,
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
+                          ),
+                        ),
+                      ),
+                    if (_prefs.representation != CenterRepresentation.none)
+                      Wrap(
+                        key: const Key('center-legend'),
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final id in SymbolicCenter.values)
+                            Chip(
+                              avatar: CircleAvatar(
+                                backgroundColor: _prefs.appearances[id]!
+                                    .visualColor(id),
+                                radius: 7,
+                              ),
+                              label: RichText(
+                                text: TextSpan(
+                                  text: c.centerName(id),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                              side: BorderSide(
+                                color: id == _center
+                                    ? _prefs.appearances[id]!.visualColor(id)
+                                    : Colors.transparent,
+                              ),
+                            ),
+                        ],
+                      ),
+                    if (_prefs.representation != CenterRepresentation.none)
+                      TextButton(
+                        key: const Key('center-traditional-palette'),
+                        onPressed: _saving
+                            ? null
+                            : () => _select(_prefs.traditionalPalette()),
+                        child: Text(
+                          base.t(
+                            'Use traditional colors for all seven',
+                            'Usar los colores tradicionales en los siete',
+                            'Usar cores tradicionais nos sete',
+                            'Utiliser les couleurs traditionnelles pour les sept',
                           ),
                         ),
                       ),
@@ -717,6 +851,31 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                     ),
                     const SizedBox(height: 8),
                     Text(c.stepHelp),
+                    OutlinedButton.icon(
+                      key: const Key('open-guided-visual-example'),
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: Text(
+                        base.t(
+                          'Try timed visual cues',
+                          'Probar señales visuales temporizadas',
+                          'Experimentar sinais visuais temporizados',
+                          'Essayer les repères visuels minutés',
+                        ),
+                      ),
+                      onPressed: () {
+                        if (_running) {
+                          setState(() => _running = false);
+                          _syncClock();
+                        }
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => VisualGuidedCueExample(
+                              preferences: _prefs.scene,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                     ExpansionTile(
                       title: Text(base.about),
                       children: [
@@ -806,6 +965,16 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                           ? null
                           : (v) => _select(_prefs.copyWith(representation: v)),
                     ),
+                    if (_prefs.representation ==
+                        CenterRepresentation.illustrated)
+                      EnergySceneControls(
+                        settings: _prefs.scene,
+                        t: base.t,
+                        chakra: true,
+                        onChange: _saving
+                            ? null
+                            : (v) => _select(_prefs.copyWith(scene: v)),
+                      ),
                     SwitchListTile(
                       title: Text(c.motion),
                       value: _prefs.motion,
@@ -835,6 +1004,357 @@ class _VisualCentersPageState extends State<VisualCentersPage>
             ),
     );
   }
+}
+
+/// A real silent preview of the same data-only scene track consumed by the
+/// offline frame test. It does not start a guided recording or audio service.
+class VisualGuidedCueExample extends StatefulWidget {
+  const VisualGuidedCueExample({super.key, required this.preferences});
+  final EnergySceneSettings preferences;
+  @override
+  State<VisualGuidedCueExample> createState() => _VisualGuidedCueExampleState();
+}
+
+class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final _playback = VisualCuePlayback(
+    VisualCueTrack.decode(sampleVisualCueScript),
+  );
+  late final _clock = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: _playback.track.durationMs),
+  );
+  final _renderer = EnergySceneRenderer();
+  bool _running = false, _systemStill = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _clock.addListener(_tick);
+    _clock.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        setState(() => _running = false);
+        _playback.transport(
+          positionMs: _playback.track.durationMs,
+          playing: false,
+        );
+      }
+    });
+  }
+
+  void _tick() => _playback.transport(
+    positionMs: (_clock.value * _playback.track.durationMs).round(),
+    playing: _running,
+  );
+  void _pause() {
+    _clock.stop();
+    _playback.transport(
+      positionMs: (_clock.value * _playback.track.durationMs).round(),
+      playing: false,
+    );
+    if (mounted) setState(() => _running = false);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.of(context).disableAnimations;
+    if (still != _systemStill) {
+      _systemStill = still;
+      _playback.reducedMotion = still;
+      if (_running) _pause();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _running) _pause();
+  }
+
+  void _toggle() {
+    if (_running) {
+      _pause();
+      return;
+    }
+    if (_clock.isCompleted) {
+      _playback.reset();
+      _clock.value = 0;
+    }
+    setState(() => _running = true);
+    _clock.forward();
+  }
+
+  void _seek(double seconds) {
+    final ms = (seconds * 1000).round();
+    _playback.seek(ms);
+    _clock.value = ms / _playback.track.durationMs;
+    if (_running && !_clock.isCompleted) _clock.forward();
+    setState(() {});
+  }
+
+  void _reset() {
+    _clock.stop();
+    _running = false;
+    _playback.reset();
+    _clock.value = 0;
+    setState(() {});
+  }
+
+  void _manual(CueCenter center) {
+    final prior =
+        _playback.frame ?? _playback.track.frameAt(_playback.positionMs);
+    _playback.manual(
+      VisualCueFrame(
+        positionMs: prior.positionMs,
+        pose: prior.pose,
+        overlay: prior.overlay,
+        selected: center,
+        strengths: {...prior.strengths, center: 1},
+        colors: prior.colors,
+        elapsed: {for (final c in CueCenter.values) c: 0},
+      ),
+    );
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _clock.dispose();
+    _renderer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = VisualPracticeCopy.of(context), c = CenterCopy(base);
+    String label(CueCenter center) =>
+        c.centerName(SymbolicCenter.values[center.index]);
+    final intro = base.t(
+      'Silent example of explicit script cues. Play or seek the timeline. Cue positions are independent of the selected sound bed.',
+      'Ejemplo silencioso de señales explícitas de guion. Reproduce o desplaza la línea de tiempo. Las posiciones no dependen del sonido de fondo.',
+      'Exemplo silencioso de sinais explícitos de roteiro. Reproduza ou avance a linha do tempo. As posições não dependem do som de fundo.',
+      'Exemple silencieux de repères explicites de scénario. Lancez ou parcourez la chronologie. Les positions sont indépendantes du fond sonore.',
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          base.t(
+            'Timed visual cues',
+            'Señales visuales temporizadas',
+            'Sinais visuais temporizados',
+            'Repères visuels minutés',
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(intro),
+              const SizedBox(height: 8),
+              AnimatedBuilder(
+                animation: _clock,
+                builder: (context, _) {
+                  final frame = _playback.frame;
+                  if (frame == null)
+                    return Text(c.noImage, key: const Key('guided-no-image'));
+                  final scene = frame.settings(widget.preferences);
+                  return Column(
+                    children: [
+                      Semantics(
+                        image: true,
+                        label: label(frame.selected),
+                        child: AdaptiveEnergyView(
+                          quality: scene.quality,
+                          running: _running && !_systemStill,
+                          t: base.t,
+                          builder: (advanced, failed) => SizedBox(
+                            height: (constraints.maxHeight * .52).clamp(
+                              120.0,
+                              390.0,
+                            ),
+                            width: double.infinity,
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                key: const Key('guided-energy-scene'),
+                                painter: _GuidedFramePainter(
+                                  _renderer,
+                                  scene,
+                                  frame.vortices(
+                                    label,
+                                    reducedMotion: _systemStill,
+                                  ),
+                                  _playback.fieldPhase,
+                                  advanced,
+                                  failed,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        label(frame.selected),
+                        key: const Key('guided-active-label'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ],
+                  );
+                },
+              ),
+              AnimatedBuilder(
+                animation: _clock,
+                builder: (context, _) => Column(
+                  children: [
+                    Slider(
+                      key: const Key('guided-position'),
+                      min: 0,
+                      max: _playback.track.durationMs / 1000,
+                      value: _playback.positionMs / 1000,
+                      label:
+                          '${(_playback.positionMs / 1000).toStringAsFixed(1)} s',
+                      onChanged: _seek,
+                    ),
+                    Text(
+                      '${(_playback.positionMs / 1000).toStringAsFixed(1)} / ${_playback.track.durationMs / 1000} s',
+                    ),
+                  ],
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  FilledButton(
+                    key: const Key('guided-play-pause'),
+                    onPressed: _toggle,
+                    child: Text(
+                      _running
+                          ? base.t('Pause', 'Pausa', 'Pausa', 'Pause')
+                          : c.start,
+                    ),
+                  ),
+                  OutlinedButton(
+                    key: const Key('guided-reset'),
+                    onPressed: _reset,
+                    child: Text(
+                      base.t(
+                        'Reset',
+                        'Restablecer',
+                        'Redefinir',
+                        'Réinitialiser',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SwitchListTile(
+                key: const Key('guided-follow'),
+                title: Text(
+                  base.t(
+                    'Follow script cues',
+                    'Seguir señales del guion',
+                    'Seguir sinais do roteiro',
+                    'Suivre les repères du scénario',
+                  ),
+                ),
+                value: _playback.follow,
+                onChanged: (v) {
+                  if (v) {
+                    setState(() => _playback.follow = true);
+                  } else {
+                    _manual(
+                      (_playback.frame ??
+                              _playback.track.frameAt(_playback.positionMs))
+                          .selected,
+                    );
+                  }
+                },
+              ),
+              if (!_playback.follow)
+                _centerChoices<CueCenter>(
+                  c.chooseCenter,
+                  CueCenter.values,
+                  (_playback.frame ??
+                          _playback.track.frameAt(_playback.positionMs))
+                      .selected,
+                  label,
+                  _manual,
+                ),
+              SwitchListTile(
+                key: const Key('guided-hide'),
+                title: Text(
+                  base.t(
+                    'Hide imagery',
+                    'Ocultar imágenes',
+                    'Ocultar imagens',
+                    'Masquer les images',
+                  ),
+                ),
+                value: _playback.noImage,
+                onChanged: (v) => setState(() => _playback.noImage = v),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GuidedFramePainter extends CustomPainter {
+  const _GuidedFramePainter(
+    this.renderer,
+    this.settings,
+    this.vortices,
+    this.phase,
+    this.advanced,
+    this.failed,
+  );
+  final EnergySceneRenderer renderer;
+  final EnergySceneSettings settings;
+  final List<EnergyVortex> vortices;
+  final double phase;
+  final bool advanced;
+  final VoidCallback failed;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (advanced) {
+      try {
+        renderer.paint(
+          canvas,
+          size,
+          settings: settings,
+          phase: phase,
+          field: settings.overlay,
+          fieldColor: settings.fieldColor,
+          clockwise: settings.clockwise,
+          extent: settings.extent,
+          vortices: vortices,
+        );
+        return;
+      } catch (_) {
+        failed();
+      }
+    }
+    renderer.paintSimple(
+      canvas,
+      size,
+      settings: settings,
+      phase: phase,
+      field: settings.overlay,
+      fieldColor: settings.fieldColor,
+      clockwise: settings.clockwise,
+      extent: settings.extent,
+      vortices: vortices,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GuidedFramePainter old) => true;
 }
 
 Widget _centerChoices<T>(
@@ -870,15 +1390,58 @@ class CenterPainter extends CustomPainter {
     required this.appearance,
     required this.representation,
     required this.clock,
+    this.renderer,
+    this.scene = const EnergySceneSettings(),
+    this.advanced = false,
+    this.vortices = const [],
+    this.onFailure,
   }) : super(repaint: clock);
   final SymbolicCenter center;
   final CenterAppearance appearance;
   final CenterRepresentation representation;
   final Animation<double> clock;
+  final EnergySceneRenderer? renderer;
+  final EnergySceneSettings scene;
+  final bool advanced;
+  final List<EnergyVortex> vortices;
+  final VoidCallback? onFailure;
   double get scale => 1 + .03 * math.sin(clock.value * math.pi * 2);
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (renderer != null &&
+        representation == CenterRepresentation.illustrated) {
+      if (advanced) {
+        try {
+          renderer!.paint(
+            canvas,
+            size,
+            settings: scene,
+            phase: clock.value,
+            field: scene.overlay,
+            fieldColor: scene.fieldColor,
+            clockwise: scene.clockwise,
+            extent: scene.extent,
+            vortices: vortices,
+          );
+          return;
+        } catch (_) {
+          onFailure?.call();
+        }
+      }
+      renderer!.paintSimple(
+        canvas,
+        size,
+        settings: scene,
+        phase: clock.value,
+        field: scene.overlay,
+        fieldColor: scene.fieldColor,
+        clockwise: scene.clockwise,
+        extent: scene.extent,
+        vortices: vortices,
+      );
+      return;
+    }
     canvas.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
       Paint()..color = const Color(0xff131e30),
@@ -944,7 +1507,7 @@ class CenterPainter extends CustomPainter {
         unit *
         (representation == CenterRepresentation.abstract ? .21 : .049) *
         scale;
-    final color = appearance.color.color ?? const Color(0xffbbcee3);
+    final color = appearance.visualColor(center);
     final halo = switch (appearance.material) {
       CenterMaterial.neutral => 1.6,
       CenterMaterial.translucent => 1.9,
@@ -967,6 +1530,22 @@ class CenterPainter extends CustomPainter {
           colors: [color.withValues(alpha: .96), color.withValues(alpha: .50)],
         ).createShader(Rect.fromCircle(center: pos, radius: r)),
     );
+    if (scene.overlay && representation == CenterRepresentation.illustrated) {
+      final field = Paint()
+        ..color = scene.fieldColor.withValues(alpha: .36)
+        ..strokeWidth = 1.1
+        ..style = PaintingStyle.stroke;
+      for (var j = 0; j < 5; j++) {
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(x, top + span / 2),
+            width: span * (.55 + j * .035),
+            height: span * 1.16,
+          ),
+          field,
+        );
+      }
+    }
     final line = Paint()
       ..color = color.withValues(alpha: .38)
       ..style = PaintingStyle.stroke
@@ -992,5 +1571,8 @@ class CenterPainter extends CustomPainter {
       old.center != center ||
       old.appearance != appearance ||
       old.representation != representation ||
-      old.clock != clock;
+      old.clock != clock ||
+      old.advanced != advanced ||
+      old.scene != scene ||
+      old.vortices != vortices;
 }

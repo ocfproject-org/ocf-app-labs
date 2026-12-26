@@ -75,7 +75,7 @@ void main() {
       CenterPreferences.decode('invalid')
           .appearances[SymbolicCenter.root]!
           .color,
-      CenterColor.neutral,
+      CenterColor.traditional,
     );
   });
 
@@ -92,7 +92,7 @@ void main() {
     await store.save(p);
     expect((await store.load()).toJson(), p.toJson());
     expect((await separate.loadBox()).material, BoxMaterial.stone);
-    final file = File('${root.path}/visual-centers-labs-v1.json');
+    final file = File('${root.path}/visual-centers-labs-v2.json');
     await file.writeAsString('x' * 8193);
     expect((await store.load()).motion, isFalse);
     await file.delete();
@@ -179,7 +179,7 @@ void main() {
       await _loaded(t);
       expect(_painter(t).center, SymbolicCenter.root);
       expect(_painter(t).clock.value, 0);
-      expect(_painter(t).appearance.color, CenterColor.neutral);
+      expect(_painter(t).appearance.color, CenterColor.traditional);
       await _choice(t, 'All seven (manual steps)');
       await _choice(t, 'Red');
       await _choice(t, 'Translucent');
@@ -197,7 +197,7 @@ void main() {
         for (
           var i = 0;
           i < 50 &&
-              !await File('${root.path}/visual-centers-labs-v1.json').exists();
+              !await File('${root.path}/visual-centers-labs-v2.json').exists();
           i++
         ) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -533,7 +533,22 @@ Future<void> _choice(WidgetTester t, String label) async {
 }
 
 Future<void> _top(WidgetTester t) async {
-  await t.drag(find.byType(ListView).first, const Offset(0, 3000));
+  // Advanced controls add real scroll extent. Return to the first visible
+  // canvas/placeholder rather than assuming one fixed scroll distance.
+  final scroll = find.byType(Scrollable).first;
+  final first = find.byKey(const Key('center-canvas'));
+  final none = find.byKey(const Key('center-no-image'));
+  for (
+    var i = 0;
+    i < 8 && first.evaluate().isEmpty && none.evaluate().isEmpty;
+    i++
+  ) {
+    await t.drag(find.byType(ListView).first, const Offset(0, 900));
+    await t.pumpAndSettle();
+  }
+  final target = first.evaluate().isNotEmpty ? first : none;
+  await t.scrollUntilVisible(target, -240, scrollable: scroll);
+  await t.ensureVisible(target);
   await t.pumpAndSettle();
 }
 

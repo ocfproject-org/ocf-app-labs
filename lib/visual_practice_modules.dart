@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
+import 'visual_energy_scene.dart';
+import 'visual_energy_scene_settings.dart';
 import 'visual_practice_centers.dart';
 
 // A bounded Dart adapter for Visual Engine #7, fe7bc644. This is a manually
@@ -198,6 +200,7 @@ class RebalChoices {
     this.size = RebalSize.close,
     this.representation = Representation.illustrated,
     this.motion = true,
+    this.scene = const EnergySceneSettings(),
   });
   final RebalPurpose purpose;
   final RebalDirection direction;
@@ -205,6 +208,7 @@ class RebalChoices {
   final RebalSize size;
   final Representation representation;
   final bool motion;
+  final EnergySceneSettings scene;
   RebalChoices copyWith({
     RebalPurpose? purpose,
     RebalDirection? direction,
@@ -212,6 +216,7 @@ class RebalChoices {
     RebalSize? size,
     Representation? representation,
     bool? motion,
+    EnergySceneSettings? scene,
   }) => RebalChoices(
     purpose: purpose ?? this.purpose,
     direction: direction ?? this.direction,
@@ -219,6 +224,7 @@ class RebalChoices {
     size: size ?? this.size,
     representation: representation ?? this.representation,
     motion: motion ?? this.motion,
+    scene: scene ?? this.scene,
   );
   Color get visualColor =>
       color.color ??
@@ -244,18 +250,21 @@ class RebalChoices {
     textureStrength: 0,
   );
   Map<String, Object?> toJson() => {
-    'schema': 1,
+    'schema': 2,
     'purpose': purpose.name,
     'direction': direction.wire,
     'color': color.name,
     'size': size.name,
     'representation': representation.name,
     'motion': motion,
+    'scene': scene.toJson(),
     'selection': selection,
   };
   static RebalChoices decode(String text) {
     try {
       final v = jsonDecode(text) as Map<String, dynamic>;
+      final legacy = v['schema'] == 1;
+      if (!legacy && v['schema'] != 2) return const RebalChoices();
       final candidate = RebalChoices(
         purpose: RebalPurpose.values.byName(v['purpose'] as String),
         direction: RebalDirection.values.singleWhere(
@@ -267,8 +276,16 @@ class RebalChoices {
           v['representation'] as String,
         ),
         motion: v['motion'] as bool,
+        scene: legacy
+            ? const EnergySceneSettings()
+            : EnergySceneSettings.decode(v['scene']),
       );
-      return jsonEncode(v) == jsonEncode(candidate.toJson())
+      final canonical = candidate.toJson();
+      if (legacy) {
+        canonical['schema'] = 1;
+        canonical.remove('scene');
+      }
+      return jsonEncode(v) == jsonEncode(canonical)
           ? candidate
           : const RebalChoices();
     } catch (_) {
@@ -331,10 +348,15 @@ class LocalModulePreferences {
   const LocalModulePreferences(this.root);
   final Directory root;
   File _file(bool box) => File(
-    '${root.path}/${box ? 'visual-box-labs-v1.json' : 'visual-rebal-labs-v1.json'}',
+    '${root.path}/${box ? 'visual-box-labs-v1.json' : 'visual-rebal-labs-v2.json'}',
   );
   Future<String> _read(bool box) => PortableStoreAccess.read(root, () async {
-    final f = _file(box);
+    var f = _file(box);
+    if (!box &&
+        await FileSystemEntity.type(f.path, followLinks: false) ==
+            FileSystemEntityType.notFound) {
+      f = File('${root.path}/visual-rebal-labs-v1.json');
+    }
     if (await FileSystemEntity.type(f.path, followLinks: false) !=
             FileSystemEntityType.file ||
         await f.length() > 4096)
@@ -1022,6 +1044,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
     duration: const Duration(seconds: 12),
   );
   RebalChoices _prefs = const RebalChoices();
+  final _renderer = EnergySceneRenderer();
   bool _loading = true,
       _saving = false,
       _saved = false,
@@ -1079,6 +1102,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
   }
 
   void _select(RebalChoices p) {
+    final speedChanged = p.scene.speed != _prefs.scene.speed;
     if (!p.motion || p.representation == Representation.none) {
       _flow.stop();
       _flow.value = 0;
@@ -1089,6 +1113,11 @@ class _VisualRebalPageState extends State<VisualRebalPage>
       _saved = false;
       _error = false;
     });
+    if (speedChanged && _running && _canRun) {
+      _flow.repeat(
+        period: Duration(milliseconds: (12000 / _prefs.scene.speed).round()),
+      );
+    }
   }
 
   void _toggle() {
@@ -1096,7 +1125,9 @@ class _VisualRebalPageState extends State<VisualRebalPage>
       _flow.stop();
       setState(() => _running = false);
     } else if (_canRun) {
-      _flow.repeat();
+      _flow.repeat(
+        period: Duration(milliseconds: (12000 / _prefs.scene.speed).round()),
+      );
       setState(() => _running = true);
     }
   }
@@ -1121,6 +1152,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _flow.dispose();
+    _renderer.dispose();
     super.dispose();
   }
 
@@ -1191,14 +1223,27 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                     Semantics(
                       label: status,
                       image: true,
-                      child: SizedBox(
-                        height: (constraints.maxHeight * .35)
-                            .clamp(100.0, 220.0)
-                            .toDouble(),
-                        child: RepaintBoundary(
-                          child: CustomPaint(
-                            key: const Key('visual-rebal-canvas'),
-                            painter: _RebalPainter(_prefs, _flow, _running),
+                      child: AdaptiveEnergyView(
+                        quality: _prefs.scene.quality,
+                        running: _running,
+                        t: base.t,
+                        builder: (advanced, failed) => SizedBox(
+                          height: (constraints.maxHeight * .56).clamp(
+                            100.0,
+                            420.0,
+                          ),
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              key: const Key('visual-rebal-canvas'),
+                              painter: _RebalPainter(
+                                _prefs,
+                                _flow,
+                                _running,
+                                renderer: _renderer,
+                                advanced: advanced,
+                                onFailure: failed,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1258,6 +1303,14 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                           ? null
                           : (v) => _select(_prefs.copyWith(representation: v)),
                     ),
+                    if (_prefs.representation == Representation.illustrated)
+                      EnergySceneControls(
+                        settings: _prefs.scene,
+                        t: base.t,
+                        onChange: _saving
+                            ? null
+                            : (v) => _select(_prefs.copyWith(scene: v)),
+                      ),
                     SwitchListTile(
                       title: Text(c.motion),
                       value: _prefs.motion,
@@ -1516,12 +1569,55 @@ class _BoxPainter extends CustomPainter {
 }
 
 class _RebalPainter extends CustomPainter {
-  _RebalPainter(this.prefs, this.flow, this.running) : super(repaint: flow);
+  _RebalPainter(
+    this.prefs,
+    this.flow,
+    this.running, {
+    this.renderer,
+    this.advanced = false,
+    this.onFailure,
+  }) : super(repaint: flow);
   final RebalChoices prefs;
   final Animation<double> flow;
   final bool running;
+  final EnergySceneRenderer? renderer;
+  final bool advanced;
+  final VoidCallback? onFailure;
   @override
   void paint(Canvas canvas, Size size) {
+    if (renderer != null &&
+        prefs.representation == Representation.illustrated) {
+      if (advanced) {
+        try {
+          renderer!.paint(
+            canvas,
+            size,
+            settings: prefs.scene,
+            phase: flow.value,
+            field: true,
+            fieldColor: prefs.visualColor,
+            clockwise: prefs.direction == RebalDirection.leftToRight,
+            extent: prefs.size.extent,
+            vortices: const [],
+          );
+          return;
+        } catch (_) {
+          onFailure?.call();
+        }
+      }
+      renderer!.paintSimple(
+        canvas,
+        size,
+        settings: prefs.scene,
+        phase: flow.value,
+        field: true,
+        fieldColor: prefs.visualColor,
+        clockwise: prefs.direction == RebalDirection.leftToRight,
+        extent: prefs.size.extent,
+        vortices: const [],
+      );
+      return;
+    }
     _backdrop(canvas, size);
     if (prefs.representation == Representation.none) return;
     final unit = math.min(size.width, size.height),
@@ -1605,5 +1701,5 @@ class _RebalPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RebalPainter old) =>
-      old.prefs != prefs || old.running != running;
+      old.prefs != prefs || old.running != running || old.advanced != advanced;
 }

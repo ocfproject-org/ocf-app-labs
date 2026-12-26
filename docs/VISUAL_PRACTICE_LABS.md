@@ -336,3 +336,152 @@ continued ordinary Preview recommendation, and independent release gates.
 The historical private rehearsal recipes and their evidence above remain
 unchanged. Public availability requires an actual verified release, not
 merely the presence of this documentation.
+
+## Detailed 3D humanoid, chakra vortices and explicit visual cues (source draft)
+
+The independent Labs route now supports a reusable, original, non-portrait
+humanoid surface, shaded from true 3D vertex positions and normals, with
+seated (crossed legs, hands resting near knees), standing, and lying/supine
+postures. This is **not** a still, GIF or a native 3D engine integration:
+the Dart renderer performs perspective projection, culls/depth-sorts visible
+triangles, then Flutter Canvas submits shaded vertices to its platform
+compositor. The two bounded, prebuilt meshes are embedded in source (ordinary
+build entry remains gated); supine rotates the standing model, field and
+all anchors together. Source generator:
+`tools/generate_visual_humanoids.py`. It uses NumPy only for offline
+generation. No third-party model, texture, network, executable script, GPU
+vendor-specific feature, medical/physiological claim or audio is required.
+
+- **REBAL:** a closed crown-out, exterior-down, feet-return, inner-return
+  circulation geometry. Depth-separated strands, soft layered colors and
+  continuously travelling particles are based on the same 3D field. The
+  chosen left/right winding does not reverse vertical circulation. Select
+  posture, purpose/color, extent, ribbon/strand style, speed and motion.
+  This remains distinct from the heart-centered Energy Ball.
+- **Seven chakra centers:** stable IDs root/sacral/solar plexus/heart/throat/
+  third eye/crown; default artistic palette red/orange/yellow/green/blue/
+  indigo/violet. Each center has its own named color, material/glow and
+  texture, a conical outward vortex and its own animation phase. Crown and
+  root open axially; other vortices open forward. The active label and
+  seven localized color-keyed names are visible. Choose individual/manual
+  progression, optionally show surrounding REBAL (color/direction/extent),
+  or set all seven to the traditional palette in a single appearance edit.
+  All colors are optional symbolic visual choices.
+- **Auto / Detailed 3D / Simple:** the Auto view records only recent local
+  frame-duration timings while actively animating; 8 of the latest 12
+  frames over 33 ms triggers a stable simple pose-aware stick display for
+  the rest of the route, rather than oscillating or dropping the practice.
+  A manual Detailed 3D override is available; an actual rendering failure
+  still falls back. Simple needs no mesh decode or shaded triangles. Manual
+  reduced motion/static/no-image remain available, and backgrounding stops
+  motion. This is an observed frame-budget heuristic, not GPU hardware
+  capability identification or a guaranteed performance claim. Actual
+  physical Android performance and Apple/Desktop Labs admission remain
+  separate gates.
+
+Existing `visual-centers-labs-v1.json` and `visual-rebal-labs-v1.json`
+are read when their independent v2 files do not exist. The v2 files add
+a bounded scene preferences map; v1 files are never overwritten by these
+saves. A prior explicit neutral chakra color stays neutral until the viewer
+chooses the traditional palette. Box and Energy Ball v1/saved settings
+remain unchanged. No playback phase, cue progress, media, device identifiers,
+paths or personalized data are stored in the appearance files.
+
+### Reusable scene and model contract
+
+`EnergyHumanoidModel` owns a versioned bundled model ID, standing/seated
+geometry and per-pose conceptual anchors and feet/bounds. The app and renderer
+can replace the current original mesh without replacing the cue IDs, transport,
+or flow/vortex logic. Original geometry is Apache-2.0 code-generated. A
+potential higher-fidelity mesh option is the official MakeHuman/MPFB core
+assets under CC0; review the exact asset path/version/license and attribution
+before admission ([MakeHuman license](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md)).
+The current source imports no external model. Do not import program code,
+third-party community assets, images found for design inspiration, or assets
+whose specific provenance and license are not verified.
+
+Compact format: zlib-compressed, base64-encoded binary, two uint32 counts
+(vertex/triangle), XYZ positions signed int16 / 16000, smooth normals int8 /
+127, outward-wound triangles uint16. Coordinates are body-local x right,
+y front, z headward; a supine rigid transform maps y to +world z and local z
+to −world y. Up to 20,000 vertices and 50,000 triangles per model. No arbitrary
+path/URL accepted. The original meshes are fully procedural and reproducible,
+with no runtime Python dependency. The Flutter native renderer is shared
+source across supported platforms; Android Labs feature and package gates
+remain unchanged.
+
+### Explicit timecoded visual cues (not narration inference)
+
+The chakra panel includes **Try timed visual cues**, a silent synthetic
+demonstration using `sampleVisualCueScript` in `lib/visual_scene_cues.dart`.
+Play, pause, seek, reset, manually override the selected center, return to
+script cues, or hide all imagery. The session clock is separate from the
+selected Focus/audio bed. Cue commands are a versioned closed JSON format:
+`schema:1`, `scene:"energy-practice-v1"`, a positive bounded
+`duration_ms`, and at most 512 ordered explicit cues. Maximum 24 hours,
+65,536 characters; transitions limited to 60 seconds and the session end.
+Each cue has `at_ms` and exactly its permitted action fields:
+
+| Action | Fields |
+|---|---|
+| select, activate, deactivate | center (stable `chakra-*` ID) |
+| animate | center, enabled (boolean) |
+| color | center, color (traditional/white/red/orange/yellow/green/blue/indigo/violet) |
+| transition | center, strength (0–1), duration_ms |
+| pose | pose (seated/standing/supine) |
+| rebal | enabled (boolean) |
+
+Unknown action/field/center, paths/URLs/code, unordered/out-of-range times,
+overflow and malformed values are rejected. `VisualCueTrack.frameAt()`
+deterministically reconstructs state at a session/narration playback position.
+`VisualCuePlayback.transport()` binds the caller's actual position, not wall
+clock, selected bed ID, volume, device signal, measured binaural beat or
+audio metadata. Pause retains the position, seeking directly resamples
+instead of replaying effects, manual override freezes its scene until
+following resumes, and no-image/reduced-motion are viewer policy. Cue authors
+must supply explicit trusted timing and IDs; never infer cues from text or
+execute content. The example does not claim that existing official recordings
+or user scripts already carry cue tracks. Integrating cue tracks into those
+actual audio session formats and adding native cross-platform playback-position
+admission is a separate next gate.
+
+### Silent offline rendering from exactly the same cue frames
+
+With a cached configured Flutter SDK and FFmpeg, run:
+
+```sh
+FLUTTER_BIN=/path/to/flutter bash tools/render_visual_cue_example.sh NEW_EMPTY_PATH
+```
+
+The script uses the real shared renderer and same synthetic cue track,
+captures exactly 288 frames at 720×720/24 fps for 12 seconds, and encodes
+one H.264 video stream with **no audio**. It refuses an existing output
+directory, writes probe/checksum evidence, and leaves reproducible frames for
+verification. The default app experience renders these scenes locally; the
+optional silent file can be reused with authorized narration and **different**
+Focus/background beds without regenerating imagery. In any future batch
+render, key assets by model/version, cue track digest, appearance, language,
+frame size/FPS and exact section range—not bed identity or gain. Partition
+long sessions into bounded resumable segments, verify duration/frame count
+and decode before concatenation; synchronize from the common narration/session
+timeline and preserve pause/seek/return semantics. A 12-second 720px proof
+used approximately 116 MiB PNG scratch and 0.52 MiB encoded video; longer
+sessions should stream or batch encode rather than retain thousands of
+intermediate PNGs. Batch scheduling, official narration admission, real
+runtime playback/composition, and physical-device verification are separate.
+
+Verification commands (isolated source, no signing or installation):
+
+```sh
+flutter test --no-pub --concurrency=1 test/visual_practice_labs_test.dart \
+  test/visual_practice_modules_test.dart test/visual_practice_centers_test.dart \
+  test/visual_scene_cues_test.dart test/visual_energy_scene_render_test.dart \
+  test/visual_scene_export_test.dart
+```
+
+Actual headless Flutter screenshots and synthetic cue video exercise true
+geometry/motion and the same frame-at-time interface. Widget tests exercise
+the real Labs routes, migration, four-language 320px/200% text controls,
+manual/cue override, pause, seek, reset and no-image. Headless raster and
+synthetic timing tests are not physical phone performance or installed
+package proof. No new release or signature is authorized by this draft.
