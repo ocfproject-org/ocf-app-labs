@@ -316,6 +316,12 @@ class _TimelinePageState extends State<TimelinePage> {
         if (open != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
+              // Labs inherits the same action snackbar behavior as Preview.
+              // Do not let a persistent save message obscure player controls.
+              persist: false,
+              duration: Duration(
+                seconds: MediaQuery.accessibleNavigationOf(context) ? 12 : 6,
+              ),
               content: Text(l10n.savedSessionsConfirmation),
               action: SnackBarAction(
                 label: l10n.savedSessionsTitle,
