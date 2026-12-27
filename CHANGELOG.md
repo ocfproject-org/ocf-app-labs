@@ -6,9 +6,22 @@ Phone-specific verification is called out when it is still pending.
 
 ## Unreleased
 
-- Labs update offers now show substantive published release notes since your installed version, including long-form visual practice changes from skipped builds. Maintenance and repeated entries remain accessible; incomplete history is labelled rather than presented as no changes.
-
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
+
+## 0.1.0-labs.23 — public experimental prerelease
+Experimental Labs. Use regular OCF Preview for normal use.
+
+Fixes
+
+- Labs update offers show substantive published release notes since your installed version, including long-form visual practice changes from skipped builds. Maintenance and repeated entries remain accessible separately.
+
+- Supports the actual published Labs .20, .21 and .22 release-note formats. Already-installed builds, later releases and ordinary Alpha notes are excluded; incomplete history is identified rather than presented as no changes.
+
+- The update dialog retains the exact Labs GitHub release and history links, verified download controls and explicit installer permission. The in-app changelog highlights recent substantive changes.
+
+Verification
+
+- Published release-body and update receipt regressions, localized Settings update dialogs and bundled-note checks passed. Native .23 acceptance remains pending.
 
 ## 0.1.0-labs.22 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
