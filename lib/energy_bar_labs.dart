@@ -774,24 +774,18 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                   children: [
                     if (!_hidden)
                       SizedBox(
-                        height: 140,
-                        child: Center(
-                          child: Container(
-                            width: _position / lesson.duration * 80 < 3
-                                ? 0
-                                : _position / lesson.duration * 80 < 7
-                                ? 12
-                                : _position / lesson.duration * 80 < 11
-                                ? 120
-                                : 180,
-                            height: _position / lesson.duration * 80 < 11 ? 10 : 20,
-                            decoration: BoxDecoration(
-                              color: lesson.color(_position),
-                              borderRadius: BorderRadius.circular(20),
+                        height: _full ? 252 : 168,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            key: const Key('energy-bar-lightweight-art'),
+                            painter: LightweightBarPainter(
+                              lesson: lesson,
+                              seconds: _position,
                             ),
                           ),
                         ),
                       ),
+                    if (!_hidden) const SizedBox(height: 12),
                     Text(
                       lesson.caption(
                         lesson.cueIndex(_position),
@@ -932,4 +926,216 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
       ),
     );
   }
+}
+
+/// A still illustration for each teaching cue. Color transitions and white
+/// resets share the lesson's retimed clock. There is no flashing charge cycle,
+/// independent animation, asset decoding or WebView on this path.
+class LightweightBarPainter extends CustomPainter {
+  LightweightBarPainter({
+    required EnergyBarLesson lesson,
+    required double seconds,
+  }) : cue = lesson.cues[lesson.cueIndex(seconds)]['id'] as String,
+       color = lesson.color(seconds);
+
+  final String cue;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final u = math.min(size.width / 2.1, size.height);
+    final center = size.center(Offset.zero);
+    final tint = Color.lerp(color, Colors.white, .57)!;
+    final paint = Paint();
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(rect, const Radius.circular(18)));
+    canvas.drawRect(
+      rect,
+      paint
+        ..shader = RadialGradient(
+          colors: [
+            Color.lerp(const Color(0xff192947), color, .12)!,
+            const Color(0xff10203c),
+            const Color(0xff070d1c),
+          ],
+          stops: const [0, .43, 1],
+        ).createShader(Rect.fromCircle(center: center, radius: u)),
+    );
+    paint.shader = null;
+    for (var i = 0; i < 42; i++) {
+      canvas.drawCircle(
+        Offset(
+          size.width * ((i * .75487766 + .45) % 1),
+          size.height * ((i * .56984029 + .11) % 1),
+        ),
+        i % 6 == 0 ? 1.03 : .55,
+        paint..color = tint.withValues(alpha: .18 + .094 * (i % 5)),
+      );
+    }
+
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(u);
+    // The reflection stays anchored when the tool rises off the still plane.
+    final reflection = Rect.fromCenter(
+      center: const Offset(0, .294),
+      width: cue == 'arrive' || cue == 'point' ? .55 : 1.27,
+      height: .101,
+    );
+    final silk = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .005
+      ..color = tint.withValues(alpha: .23);
+    canvas.drawOval(reflection, silk);
+    canvas.drawOval(
+      reflection.inflate(.023),
+      silk..color = tint.withValues(alpha: .10),
+    );
+    canvas.save();
+    canvas.translate(0, .294);
+    canvas.scale(1, .077);
+    _light(canvas, reflection.width * .54, color, .41);
+    canvas.restore();
+
+    if (cue == 'arrive') {
+      // Settle before a point of white light is introduced.
+      canvas.restore();
+      return;
+    }
+    if (cue == 'point') {
+      _light(canvas, .22, color, .92);
+      _light(canvas, .09, Colors.white, .92);
+      canvas.drawCircle(Offset.zero, .028, Paint()..color = Colors.white);
+      canvas.restore();
+      return;
+    }
+
+    final line = cue == 'line';
+    final charge = cue == 'charge';
+    final floating = cue == 'float' || cue == 'release';
+    final dim = cue == 'switch';
+    final halfLength = switch (cue) {
+      'line' => .54,
+      'form' => .62,
+      'turn' => .58,
+      'release' => .57,
+      'float' => .48,
+      _ => .71,
+    };
+    final radius = switch (cue) {
+      'line' => .009,
+      'form' => .07,
+      'release' || 'float' => .075,
+      _ => .101,
+    };
+    final brightness = dim ? .37 : 1.0;
+    canvas.translate(0, floating ? -.121 : -.052);
+    canvas.rotate(switch (cue) {
+      'turn' => -.38,
+      'hold' => -.115,
+      'float' => .14,
+      _ => 0.0,
+    });
+    canvas.save();
+    canvas.scale(
+      1,
+      line
+          ? .12
+          : floating
+          ? .54
+          : .42,
+    );
+    _light(canvas, halfLength * 1.6, color, brightness * (charge ? .84 : .54));
+    canvas.restore();
+
+    final body = Rect.fromLTRB(-halfLength, -radius, halfLength, radius);
+    final shape = RRect.fromRectAndRadius(body, Radius.circular(radius));
+    final glass = Color.lerp(const Color(0xff12234b), color, brightness)!;
+    final core = Color.lerp(glass, Colors.white, brightness * .84)!;
+    final shadow = Color.lerp(glass, const Color(0xff182d60), .57)!;
+    final highlight = Color.lerp(glass, Colors.white, brightness * .50)!;
+    canvas.drawRRect(
+      shape,
+      paint
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [highlight, glass, core, glass, shadow, highlight],
+          stops: const [0, .16, .40, .61, .87, 1],
+        ).createShader(body),
+    );
+    canvas.drawRRect(
+      shape,
+      silk
+        ..strokeWidth = .006
+        ..color = core.withValues(alpha: .88),
+    );
+    if (!line) {
+      // A narrow, elliptical bevel on each end gives the cylinder depth.
+      for (final side in [-1.0, 1.0]) {
+        final end = Offset(side * (halfLength - radius), 0);
+        final cap = Rect.fromCenter(
+          center: end,
+          width: radius * (cue == 'turn' ? 1.62 : .89),
+          height: radius * 1.94,
+        );
+        canvas.drawOval(
+          cap,
+          paint
+            ..shader = RadialGradient(
+              center: const Alignment(-.26, -.39),
+              radius: .99,
+              colors: [core, glass, shadow],
+            ).createShader(cap),
+        );
+        canvas.drawOval(cap, silk);
+        canvas.drawOval(
+          cap.deflate(.011),
+          silk..color = core.withValues(alpha: .46),
+        );
+        silk.color = core.withValues(alpha: .88);
+      }
+      canvas.drawLine(
+        Offset(-halfLength + radius * 1.8, -radius * .62),
+        Offset(halfLength - radius * 1.8, -radius * .62),
+        silk..strokeWidth = .009,
+      );
+      if (charge || floating || cue == 'steady') {
+        final count = charge ? 7 : (floating ? 3 : 1);
+        for (var i = 0; i < count; i++) {
+          final x = (i - (count - 1) * .5) * (charge ? .164 : .248);
+          final h = radius * (floating ? 4.55 : 3.08);
+          canvas.drawOval(
+            Rect.fromCenter(center: Offset(x, 0), width: h * .36, height: h),
+            silk
+              ..strokeWidth = .006
+              ..color = tint.withValues(alpha: charge ? .63 : .36),
+          );
+        }
+      }
+    }
+    canvas.restore();
+  }
+
+  void _light(Canvas canvas, double radius, Color color, double opacity) {
+    final circle = Rect.fromCircle(center: Offset.zero, radius: radius);
+    canvas.drawCircle(
+      Offset.zero,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            color.withValues(alpha: opacity),
+            color.withValues(alpha: opacity * .34),
+            color.withValues(alpha: 0),
+          ],
+          stops: const [0, .43, 1],
+        ).createShader(circle),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant LightweightBarPainter old) =>
+      old.cue != cue || old.color != color;
 }

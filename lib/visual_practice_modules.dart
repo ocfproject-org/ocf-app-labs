@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'lightweight_art.dart';
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
@@ -20,8 +21,8 @@ import 'visual_energy_scene.dart';
 import 'visual_energy_scene_settings.dart';
 import 'visual_practice_centers.dart';
 
-// A bounded Dart adapter for Visual Engine #7, fe7bc644. This is a manually
-// operated schematic canvas renderer, not an admitted guided/audio renderer.
+// Local illustration preferences. Self-paced and guided surfaces share
+// the box, pose and field painters without opening another audio source.
 enum BoxStyle {
   classicChest,
   simpleBox,
@@ -651,10 +652,10 @@ class _ModuleCopy {
     'Le mouvement de circulation est désactivé. Le repère fixe reste disponible ; activez le mouvement pour démarrer.',
   );
   String get staticFlow => t(
-    'Static map: crown → outside → feet → inner return',
-    'Mapa estático: coronilla → exterior → pies → retorno interior',
-    'Mapa estático: coroa → exterior → pés → retorno interior',
-    'Carte fixe : sommet → extérieur → pieds → retour intérieur',
+    'From the crown, down around the body and back up through the feet.',
+    'De la coronilla, baja alrededor del cuerpo y vuelve a subir por los pies.',
+    'Do topo da cabeça, desça ao redor do corpo e volte a subir pelos pés.',
+    'Du sommet de la tête, descendez autour du corps et remontez par les pieds.',
   );
   String get flowing => t(
     'Illustrative circulation running',
@@ -825,7 +826,7 @@ class VisualPracticeModulesHome extends StatelessWidget {
   }
 }
 
-/// Original lightweight practice routes remain available even when the
+/// Lightweight practice routes remain available even when the
 /// parent Stillwater scene's optional audio is playing.
 class LightweightVisualPracticeHome extends StatelessWidget {
   const LightweightVisualPracticeHome({super.key, required this.root});
@@ -1028,7 +1029,7 @@ class _VisualBoxPageState extends State<VisualBoxPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _systemStill = MediaQuery.of(context).disableAnimations;
+    _systemStill = MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context);
     if (_systemStill) {
       _action.stop();
       if (!_guided) _action.value = 1;
@@ -1204,7 +1205,10 @@ class _VisualBoxPageState extends State<VisualBoxPage>
                           duration: _pacing.seconds.toDouble(), loop: _pacing.loop, manualMotion: !_guided,
                           builder: (transparent) => RepaintBoundary(
                             child: CustomPaint(key: const Key('visual-box-canvas'),
-                              painter: _BoxPainter(_prefs,_stage,_action,transparentBackground:transparent)),
+                              painter: LightweightBoxPainter(
+                                _prefs, _stage, _action,
+                                transparentBackground: transparent,
+                              )),
                           ),
                         ),
                       ),
@@ -1314,9 +1318,12 @@ class _VisualRebalPageState extends State<VisualRebalPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _flow = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 12),
+    duration: Duration(seconds: _pacing.seconds),
   );
   RebalChoices _prefs = const RebalChoices();
+  // Keep the current arc position through speed changes and timed loops.
+  double _phaseOffset = 0;
+  double _cyclesFor(int seconds) => seconds * _prefs.scene.speed / 12;
   GuidedPracticePacing _pacing = const GuidedPracticePacing();
   late final _pacingStore = GuidedPracticePacingStore(widget.store.root, GuidedPracticeScene.rebal);
   bool _pacingLoaded = false, _full = false;
@@ -1341,8 +1348,14 @@ class _VisualRebalPageState extends State<VisualRebalPage>
     _loadPacing();
     _flow.addStatusListener((status) {
       if (status != AnimationStatus.completed || !_running || !mounted) return;
-      if (_pacing.loop && _canRun) _flow.forward(from: 0);
-      else setState(() => _running = false);
+      if (_pacing.loop && _canRun) {
+        setState(() {
+          _phaseOffset = (_phaseOffset + _cyclesFor(_pacing.seconds)) % 1;
+        });
+        _flow.forward(from: 0);
+      } else {
+        setState(() => _running = false);
+      }
     });
   }
 
@@ -1383,6 +1396,9 @@ class _VisualRebalPageState extends State<VisualRebalPage>
       await _pacingStore.save(p);
       if (!mounted) return;
       setState(() {
+        _phaseOffset = (_phaseOffset +
+                _flow.value * _cyclesFor(_pacing.seconds - p.seconds)) %
+            1;
         _pacing = p;
         _flow.duration = Duration(seconds: p.seconds);
       });
@@ -1394,10 +1410,11 @@ class _VisualRebalPageState extends State<VisualRebalPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _systemStill = MediaQuery.of(context).disableAnimations;
+    _systemStill = MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context);
     if (_systemStill) {
       _flow.stop();
       _flow.value = 0;
+      _phaseOffset = 0;
       _running = false;
     }
   }
@@ -1412,9 +1429,12 @@ class _VisualRebalPageState extends State<VisualRebalPage>
   }
 
   void _select(RebalChoices p) {
+    _phaseOffset = (_phaseOffset +
+        _flow.value * _pacing.seconds * (_prefs.scene.speed - p.scene.speed) / 12) % 1;
     if (!p.motion || p.representation == Representation.none) {
       _flow.stop();
       _flow.value = 0;
+      _phaseOffset = 0;
       _running = false;
     }
     setState(() {
@@ -1430,6 +1450,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
       setState(() => _running = false);
     } else if (_canRun) {
       setState(() => _running = true);
+      if (_flow.isCompleted) _phaseOffset = 0;
       _flow.forward(from: _flow.isCompleted ? 0 : _flow.value);
     }
   }
@@ -1513,7 +1534,16 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                       onPressed: _canRun && _pacingLoaded ? _toggle : null,
                       child: Text(_running ? base.pause : c.start),
                     ),
-                    IconButton(tooltip: base.reset, icon: const Icon(Icons.restart_alt), onPressed: () { _flow.stop(); _flow.value = 0; setState(() => _running = false); }),
+                    IconButton(
+                      tooltip: base.reset,
+                      icon: const Icon(Icons.restart_alt),
+                      onPressed: () {
+                        _flow.stop();
+                        _flow.value = 0;
+                        _phaseOffset = 0;
+                        setState(() => _running = false);
+                      },
+                    ),
                     ]),
                   ],
                 ),
@@ -1546,8 +1576,16 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                             duration: _pacing.seconds.toDouble(), loop: _pacing.loop,
                             builder: (transparent) => RepaintBoundary(
                               child: CustomPaint(key: const Key('visual-rebal-canvas'),
-                                painter: _RebalPainter(_prefs,_flow,_running,renderer:_renderer,
-                                  advanced:advanced,onFailure:failed,transparentBackground:transparent)),
+                                painter: _RebalPainter(
+                                  _prefs, _flow, _running,
+                                  renderer: _renderer,
+                                  sessionSeconds: _pacing.seconds.toDouble(),
+                                  phaseOffset: _phaseOffset,
+                                  advanced: advanced,
+                                  onFailure: failed,
+                                  transparentBackground: transparent,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -1611,7 +1649,6 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                     ),
                     if (_prefs.representation == Representation.illustrated)
                       EnergySceneControls(
-                        showSpeed: false,
                         settings: _prefs.scene,
                         t: base.t,
                         onChange: _saving
@@ -1636,13 +1673,6 @@ class _VisualRebalPageState extends State<VisualRebalPage>
             ),
     );
   }
-}
-
-void _backdrop(Canvas canvas, Size size) {
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
-    Paint()..color = const Color(0xff121d2e),
-  );
 }
 
 Path _polygon(List<Offset> points) {
@@ -1671,7 +1701,7 @@ class GuidedBlockBox extends StatelessWidget {
   final bool transparentBackground;
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _BoxPainter(
+    painter: LightweightBoxPainter(
       preferences,
       stage,
       AlwaysStoppedAnimation(progress),
@@ -1681,226 +1711,379 @@ class GuidedBlockBox extends StatelessWidget {
   );
 }
 
-class _BoxPainter extends CustomPainter {
-  _BoxPainter(this.prefs, this.stage, this.action,{this.transparentBackground=false}) : super(repaint: action);
+class LightweightBoxPainter extends CustomPainter {
+  LightweightBoxPainter(
+    this.prefs,
+    this.stage,
+    this.action, {
+    this.transparentBackground = false,
+  }) : super(repaint: action);
+
   final BoxChoices prefs;
   final BoxStage stage;
   final Animation<double> action;
   final bool transparentBackground;
+
+  // Orthographic basis for a three-quarter view. All faces share the same
+  // corners and hinge. Use one scale for the entire sequence, including open.
+  static const _across = Offset(.94, .115);
+  static const _back = Offset(.34, -.355);
+  static const _up = Offset(0, -.93);
+  static const _night = Color(0xff0b1832);
+  static const _ivory = Color(0xffffe7b5);
+  static const _lining = Color(0xff103952);
+  static const _trim = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xffa67136),
+      Color(0xffffedbd),
+      Color(0xffcf9650),
+      Color(0xffffdf95),
+      Color(0xff986230),
+    ],
+    stops: [0, .23, .51, .76, 1],
+  );
+
+  bool get _abstract => prefs.representation == Representation.abstract;
+  bool get _classic => prefs.style == BoxStyle.classicChest;
+  bool get _stone => prefs.style == BoxStyle.stoneCoffer;
+
   @override
   void paint(Canvas canvas, Size size) {
-    if (!transparentBackground) _backdrop(canvas, size);
-    if (prefs.representation == Representation.none) return;
-    final u = math.min(size.width, size.height),
-        p = Curves.easeInOut.transform(action.value),
-        center = size.center(Offset.zero);
-    final lid = switch (stage) {
-      BoxStage.ready => 0.0,
+    if (size.isEmpty) return;
+    final p = Curves.easeInOut.transform(action.value);
+    final openness = switch (stage) {
+      BoxStage.ready || BoxStage.away => 0.0,
       BoxStage.opened => p,
       BoxStage.placed => 1.0,
-      BoxStage.closed => 1 - p,
-      BoxStage.away => 0.0,
+      BoxStage.closed => 1.0 - p,
     };
+    final angle = openness * math.pi * .58;
     final away = stage == BoxStage.away ? p : 0.0;
-    final origin = center + Offset(-size.width * .70 * away, u * .12);
-    final width =
-            u *
-            (prefs.style == BoxStyle.simpleBox
-                ? .50
-                : prefs.style == BoxStyle.stoneCoffer
-                ? .69
-                : .60),
-        h = u * (prefs.style == BoxStyle.stoneCoffer ? .31 : .26),
-        depth = u * .16;
-    final base = prefs.surface;
-    final abstract = prefs.representation == Representation.abstract;
+    final scale = math.min(size.width / 940, size.height / 850);
+    final width = _classic ? 656.0 : (_stone ? 714.0 : 550.0);
+    final height = _stone ? 256.0 : 216.0;
+    final depth = _classic ? 305.0 : 273.0;
+    final thickness = _stone ? 58.0 : (_classic ? 44.0 : 29.0);
+    final front = (_across * width + _back * depth) * -.5;
+    final right = front + _across * width;
+    final hinge = front + _back * depth;
+    final leaf = _up * math.sin(angle) - _back * math.cos(angle);
+    final normal = _up * math.cos(angle) + _back * math.sin(angle);
+    final outside = leaf.dy - leaf.dx * _across.dy / _across.dx > 0;
+    final rect = Offset.zero & size;
     canvas.save();
-    canvas.clipRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
-    );
-    canvas.translate(origin.dx, origin.dy);
-    final fl = Offset(-width / 2, 0),
-        fr = Offset(width / 2, 0),
-        bl = fl + Offset(depth * .45, -depth * .55),
-        br = fr + Offset(depth * .45, -depth * .55);
-    final front = _polygon([fl, fr, fr + Offset(0, h), fl + Offset(0, h)]),
-        side = _polygon([fr, br, br + Offset(0, h), fr + Offset(0, h)]),
-        top = _polygon([fl, fr, br, bl]);
-    void fill(Path path, Color color) {
-      canvas.drawPath(
-        path,
-        Paint()..color = abstract ? color.withValues(alpha: .12) : color,
+    try {
+      canvas.clipRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(18)),
       );
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = _shade(base, .45)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
-      );
-    }
-
-    fill(side, _shade(base, -.35));
-    fill(front, base);
-    if (!abstract) {
-      final rect = Rect.fromLTWH(-width / 2, 0, width, h);
-      final highlights = switch (prefs.material) {
-        BoxMaterial.metal => [
-          base.withValues(alpha: 0),
-          _shade(base, .6).withValues(alpha: .6),
-          base.withValues(alpha: 0),
-        ],
-        BoxMaterial.stone => [
-          _shade(base, -.18).withValues(alpha: .36),
-          base.withValues(alpha: 0),
-          _shade(base, -.22).withValues(alpha: .38),
-        ],
-        BoxMaterial.wood => [
-          _shade(base, .22).withValues(alpha: .3),
-          base.withValues(alpha: 0),
-          _shade(base, -.18).withValues(alpha: .23),
-        ],
-        BoxMaterial.neutral => [
-          base.withValues(alpha: 0),
-          _shade(base, .1).withValues(alpha: .14),
-          base.withValues(alpha: 0),
-        ],
-      };
-      canvas.drawPath(
-        front,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: highlights,
-            stops: const [0, .42, 1],
-          ).createShader(rect),
-      );
-    }
-    fill(top, _shade(base, -.7));
-    if (!abstract) {
-      _texture(canvas, front, Rect.fromLTWH(-width / 2, 0, width, h), base, u);
-    }
-    if (prefs.style == BoxStyle.classicChest) {
-      for (final fraction in [-.32, .27]) {
-        final rect = Rect.fromLTWH(width * fraction, 0, width * .055, h);
-        canvas.drawRect(rect, Paint()..color = _shade(base, .28));
+      if (!transparentBackground) {
+        canvas.drawRect(
+          rect,
+          Paint()
+            ..shader = const RadialGradient(
+              center: Alignment(0, -.14),
+              radius: .88,
+              colors: [Color(0xff1c3d58), _night, Color(0xff060d1f)],
+            ).createShader(rect),
+        );
       }
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(-u * .038, h * .13, u * .076, u * .075),
-          const Radius.circular(3),
-        ),
-        Paint()..color = const Color(0xffddbc72),
+      if (prefs.representation == Representation.none || away >= 1) return;
+      canvas.translate(
+        size.width * .5 - (size.width * .5 + scale * 465) * away,
+        size.height * .5 + scale * 8,
       );
+      canvas.scale(scale);
+      if (!_abstract) {
+        final shadow = Rect.fromCenter(
+          center: Offset(0, height * 1.08),
+          width: width * 1.27,
+          height: 250,
+        );
+        canvas.save();
+        canvas.translate(shadow.center.dx, shadow.center.dy);
+        canvas.scale(1, shadow.height / shadow.width);
+        _halo(canvas, Offset.zero, shadow.width / 2, const Color(0xb0000514));
+        canvas.restore();
+      }
+      _plane(canvas, right, _back, -_up, () {
+        _panel(canvas, depth, height, side: true);
+      });
+      _plane(canvas, front, _across, -_up, () {
+        _panel(canvas, width, height);
+      });
+      _plane(canvas, hinge, _across, -_back, () {
+        _interior(canvas, width, depth);
+      });
+
+      // An open lid is behind the offering. A closing lid hides it only as
+      // the projected outer face actually moves across the mouth of the box.
+      final carrying = stage == BoxStage.placed || stage == BoxStage.closed;
+      void offering() {
+        final drop = stage == BoxStage.placed ? p : 1.0;
+        final pos = Offset(0, -300.0 * (1.0 - drop));
+        // An abstract lid is transparent. Shrink the token as it closes.
+        final gap = _abstract && stage == BoxStage.closed
+            ? (openness * 3).clamp(0.0, 1.0).toDouble()
+            : 1.0;
+        if (gap == 0) return;
+        _halo(canvas, pos, (100 - 52 * drop) * gap, const Color(0x905cfff0));
+        _opal(canvas, pos, (43 - 13 * drop) * gap);
+      }
+
+      if (carrying && outside) offering();
+      final end = hinge + leaf * depth;
+      final thick = normal * thickness;
+      final far = hinge + _across * width;
+      final near = end + _across * width;
+      _lip(canvas, [far, near, near + thick, far + thick], side: true);
+      if (outside) {
+        _plane(canvas, hinge + thick, _across, leaf, () {
+          _panel(canvas, width, depth, lid: true);
+        });
+      } else {
+        _plane(canvas, hinge, _across, leaf, () {
+          _panel(canvas, width, depth, lid: true, inside: true);
+        });
+      }
+      _lip(canvas, [end, near, near + thick, end + thick]);
+      if (carrying && !outside) offering();
+    } finally {
+      canvas.restore();
     }
-    if (prefs.style == BoxStyle.stoneCoffer) {
-      canvas.drawRect(
-        Rect.fromLTWH(-width / 2 - u * .02, h * .80, width + u * .04, h * .20),
-        Paint()..color = _shade(base, -.16),
-      );
-    }
-    // A selected symbolic token moves into the same box; no actual concern
-    // or representation is stored. By closure it is obscured behind the lid.
-    if (stage == BoxStage.placed || stage == BoxStage.closed) {
-      final token = Offset.lerp(
-        Offset(0, -u * .47),
-        Offset(depth * .19, -depth * .24),
-        stage == BoxStage.closed ? 1 : p,
-      )!;
-      canvas.drawCircle(
-        token,
-        u * .047,
-        Paint()
-          ..color = const Color(0xffbee7c8)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, u * .014),
-      );
-      canvas.drawCircle(
-        token,
-        u * .028,
-        Paint()..color = const Color(0xffbde6c8),
-      );
-    }
-    final lf = Offset.lerp(fl, bl + Offset(-depth * .08, -u * .39), lid)!,
-        rf = Offset.lerp(fr, br + Offset(-depth * .08, -u * .39), lid)!;
-    final lidPath = _polygon([lf, rf, br, bl]);
-    fill(lidPath, _shade(base, .18));
-    if (!abstract && prefs.style == BoxStyle.classicChest) {
-      canvas.drawLine(
-        lf + (rf - lf) * .20,
-        bl + (br - bl) * .20,
-        Paint()
-          ..color = _shade(base, .38)
-          ..strokeWidth = u * .018,
-      );
-      canvas.drawLine(
-        lf + (rf - lf) * .75,
-        bl + (br - bl) * .75,
-        Paint()
-          ..color = _shade(base, .38)
-          ..strokeWidth = u * .018,
-      );
-    }
-    canvas.restore();
   }
 
-  void _texture(Canvas c, Path clip, Rect r, Color base, double u) {
+  // Map a local rectangle onto two basis vectors without importing a matrix
+  // library. Skip the lid face at the instant it is viewed exactly edge-on.
+  void _plane(Canvas c, Offset origin, Offset u, Offset v, VoidCallback draw) {
+    final slope = u.dy / u.dx;
+    final vertical = v.dy - slope * v.dx;
+    if (vertical.abs() < .003) return;
     c.save();
-    c.clipPath(clip);
-    final paint = Paint()
-      ..color = _shade(base, -.23).withValues(alpha: .6)
-      ..strokeWidth = math.max(.6, u * .0025)
-      ..style = PaintingStyle.stroke;
-    switch (prefs.texture) {
-      case BoxTexture.smooth:
-        break;
-      case BoxTexture.woodGrain:
-        for (var i = 0; i < 9; i++) {
-          final y = r.top + r.height * i / 8;
-          final path = Path()
-            ..moveTo(r.left, y)
-            ..quadraticBezierTo(
-              r.center.dx,
-              y + math.sin(i * 2.1) * u * .025,
-              r.right,
-              y + u * .012,
-            );
-          c.drawPath(path, paint);
-        }
-        break;
-      case BoxTexture.stoneGrain:
-        for (var i = 0; i < 48; i++) {
-          final x = r.left + r.width * ((i * 31) % 101) / 101,
-              y = r.top + r.height * ((i * 47) % 97) / 97;
-          c.drawCircle(Offset(x, y), u * (.003 + (i % 4) * .002), paint);
-        }
-        break;
-      case BoxTexture.brushed:
-        for (var i = 0; i < 17; i++) {
-          final y = r.top + r.height * i / 16;
-          c.drawLine(Offset(r.left, y), Offset(r.right, y), paint);
-        }
-        break;
-      case BoxTexture.matte:
-        for (var i = 0; i < 24; i++) {
-          c.drawCircle(
-            Offset(
-              r.left + r.width * ((i * 29) % 97) / 97,
-              r.top + r.height * ((i * 17) % 89) / 89,
-            ),
-            u * .002,
-            paint,
-          );
-        }
-        break;
+    try {
+      c.translate(origin.dx, origin.dy);
+      c.skew(0, slope);
+      c.scale(u.dx, vertical);
+      c.skew(v.dx / u.dx, 0);
+      draw();
+    } finally {
+      c.restore();
     }
+  }
+
+  Paint _stroke(Color color, double width) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeJoin = StrokeJoin.round
+    ..strokeWidth = width
+    ..color = color;
+
+  void _lip(Canvas c, List<Offset> corners, {bool side = false}) {
+    final path = _polygon(corners);
+    final bounds = path.getBounds();
+    if (bounds.isEmpty) return;
+    if (!_abstract) {
+      c.drawPath(
+        path,
+        side
+            ? (Paint()..color = _shade(prefs.surface, -.55))
+            : (Paint()..shader = _trim.createShader(bounds)),
+      );
+    }
+    c.drawPath(path, _stroke(_abstract ? prefs.surface : _ivory, 2));
+  }
+
+  void _panel(
+    Canvas c,
+    double w,
+    double h, {
+    bool lid = false,
+    bool inside = false,
+    bool side = false,
+  }) {
+    final rect = Rect.fromLTWH(0, 0, w, h);
+    final color = prefs.surface;
+    if (_abstract) {
+      c.drawRect(rect, Paint()..color = color.withValues(alpha: .10));
+      c.drawRect(rect, _stroke(color, 3));
+      return;
+    }
+    final base = inside ? _lining : _shade(color, side ? -.45 : -.10);
+    final reflection = switch (prefs.material) {
+      BoxMaterial.wood => .13,
+      BoxMaterial.metal => .61,
+      BoxMaterial.stone => .24,
+      BoxMaterial.neutral => .07,
+    };
+    c.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            _shade(base, -.36),
+            _shade(base, reflection),
+            base,
+            Color.lerp(base, _night, .74)!,
+          ],
+          stops: const [0, .23, .47, 1],
+        ).createShader(rect),
+    );
+    if (!inside) _texture(c, rect);
+    final trim = Paint()..shader = _trim.createShader(rect);
+    final border = _stone ? 16.0 : (_classic ? 10.0 : 5.0);
+    c.drawRect(
+      rect.deflate(border / 2),
+      trim
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = border,
+    );
+    final inset = RRect.fromRectAndRadius(
+      rect.deflate(border + 15),
+      Radius.circular(_classic ? 24 : 6),
+    );
+    if (_classic || inside) {
+      c.drawRRect(inset, Paint()..color = _night.withValues(alpha: .28));
+    }
+    c.drawRRect(inset, _stroke(const Color(0x68030815), 6));
+    c.drawRRect(inset, trim..strokeWidth = 2.5);
+    if (_stone && !lid) {
+      final baseRail = Rect.fromLTWH(0, h - 39, w, 32);
+      c.drawRect(baseRail, Paint()..color = _shade(base, -.37));
+      c.drawLine(baseRail.topLeft, baseRail.topRight, trim..strokeWidth = 4);
+    }
+    if (_classic && !lid) {
+      for (final x in [w * .16, w * .84]) {
+        final strap = Rect.fromLTWH(x - 12, 0, 24, h);
+        c.drawRect(strap, Paint()..shader = _trim.createShader(strap));
+        for (final y in [24.0, h - 24]) {
+          c.drawCircle(Offset(x, y), 5, Paint()..color = _night);
+          c.drawCircle(Offset(x, y - 1.5), 3, Paint()..color = _ivory);
+        }
+      }
+    }
+    if (!side) {
+      final radius = h * (_classic ? .33 : .24);
+      _compass(c, rect.center, radius, trim);
+    }
+  }
+
+  void _compass(Canvas c, Offset center, double radius, Paint trim) {
+    c.save();
+    c.translate(center.dx, center.dy);
+    c.scale(radius / 100);
+    c.drawCircle(Offset.zero, 87, Paint()..color = _night);
+    c.drawCircle(Offset.zero, 88, trim..strokeWidth = 6);
+    c.drawCircle(Offset.zero, 73, _stroke(const Color(0xff8fbccd), 2));
+    final light = Paint()..color = _ivory;
+    final dark = Paint()..color = const Color(0xffb67937);
+    for (var i = 0; i < 8; i++) {
+      final tip = Offset(0, i.isEven ? -104.0 : -63.0);
+      c.drawPath(_polygon([Offset.zero, tip, const Offset(15, -23)]), light);
+      c.drawPath(_polygon([Offset.zero, const Offset(-15, -23), tip]), dark);
+      c.rotate(math.pi / 4);
+    }
+    _opal(c, Offset.zero, 25);
     c.restore();
   }
 
+  void _interior(Canvas c, double w, double depth) {
+    final rect = Rect.fromLTWH(0, 0, w, depth);
+    if (_abstract) {
+      c.drawRect(rect, _stroke(prefs.surface, 3));
+      return;
+    }
+    c.drawRect(rect, Paint()..shader = _trim.createShader(rect));
+    final wall = rect.deflate(16);
+    c.drawRect(
+      wall,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_night, _lining, Color(0xff286078)],
+        ).createShader(wall),
+    );
+    final floor = Rect.fromLTRB(40, depth * .4, w - 40, depth - 16);
+    c.drawRect(floor, Paint()..color = _lining);
+    c.drawRect(floor, _stroke(const Color(0xff3c7380), 3));
+  }
+
+  void _halo(Canvas c, Offset pos, double radius, Color color) {
+    final rect = Rect.fromCircle(center: pos, radius: radius);
+    c.drawCircle(
+      pos,
+      radius,
+      Paint()
+        ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)])
+            .createShader(rect),
+    );
+  }
+
+  void _opal(Canvas c, Offset pos, double radius) {
+    final rect = Rect.fromCircle(center: pos, radius: radius);
+    c.drawCircle(
+      pos,
+      radius,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-.32, -.38),
+          radius: .72,
+          colors: [
+            Color(0xffffffff),
+            Color(0xffa1fff6),
+            Color(0xff1d9bb3),
+            Color(0xff12375f),
+          ],
+          stops: [0, .19, .58, 1],
+        ).createShader(rect),
+    );
+    c.drawCircle(pos, radius, _stroke(_ivory, 2.5));
+  }
+
+  // Accumulate grain into one draw. All patterns remain fixed during motion.
+  void _texture(Canvas c, Rect r) {
+    final style = prefs.texture;
+    if (style == BoxTexture.smooth) return;
+    final marks = Path();
+    final lines = style == BoxTexture.woodGrain || style == BoxTexture.brushed;
+    if (lines) {
+      final grain = style == BoxTexture.woodGrain;
+      final count = grain ? 14 : 25;
+      for (var i = 1; i < count; i++) {
+        final y = r.height * i / count;
+        final d = grain ? math.sin(i * 2.1) * 17 : 0.0;
+        marks
+          ..moveTo(0, y)
+          ..cubicTo(r.width * .25, y - d, r.width * .65, y + d, r.right, y);
+      }
+    } else {
+      for (var i = 0; i < 62; i++) {
+        final pos = Offset(
+          r.width * ((i * 71 + 3) % 89) / 89,
+          r.height * ((i * 47 + 2) % 97) / 97,
+        );
+        final radius = style == BoxTexture.stoneGrain ? 1.5 + i % 4 : 1.0;
+        marks.addOval(Rect.fromCircle(center: pos, radius: radius));
+      }
+    }
+    final brushed = style == BoxTexture.brushed;
+    c.drawPath(
+      marks,
+      _stroke(
+        brushed ? const Color(0x39ffffff) : const Color(0x39060d19),
+        brushed ? 1.3 : 2.8,
+      )..style = lines ? PaintingStyle.stroke : PaintingStyle.fill,
+    );
+  }
+
   @override
-  bool shouldRepaint(covariant _BoxPainter old) =>
+  bool shouldRepaint(covariant LightweightBoxPainter old) =>
       transparentBackground != old.transparentBackground ||
-      old.prefs != prefs || old.stage != stage;
+      old.prefs != prefs ||
+      old.stage != stage ||
+      old.action != action;
 }
 
 /// Lightweight block-bound REBAL illustration with the existing local style.
@@ -1921,11 +2104,14 @@ class GuidedBlockRebal extends StatelessWidget {
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(end: elapsedSeconds),
     duration: playing && !reducedMotion && preferences.motion
-        ? const Duration(milliseconds: 150) : Duration.zero,
+        ? const Duration(milliseconds: 150)
+        : Duration.zero,
     builder: (_, seconds, _) => CustomPaint(
       painter: _RebalPainter(
         preferences,
-        AlwaysStoppedAnimation(reducedMotion || !preferences.motion ? 0 : (seconds / 12) % 1),
+        AlwaysStoppedAnimation(
+          reducedMotion || !preferences.motion ? 0 : seconds / 12,
+        ),
         !reducedMotion && preferences.motion,
         overlayOnly: overlayOnly,
         transparentBackground: transparentBackground,
@@ -1943,9 +2129,18 @@ class _RebalPainter extends CustomPainter {
     this.renderer,
     this.advanced = false,
     this.onFailure,
-    this.transparentBackground=false,
-    this.overlayOnly=false,
-  }) : super(repaint: flow);
+    this.sessionSeconds = 12,
+    this.phaseOffset = 0,
+    this.transparentBackground = false,
+    this.overlayOnly = false,
+  }) : super(
+         repaint: Listenable.merge([
+           flow,
+           if (!overlayOnly &&
+               prefs.representation == Representation.illustrated)
+             PracticePlate.watch(prefs.scene.pose),
+         ]),
+       );
   final RebalChoices prefs;
   final Animation<double> flow;
   final bool running;
@@ -1953,127 +2148,62 @@ class _RebalPainter extends CustomPainter {
   final bool advanced;
   final VoidCallback? onFailure;
   final bool transparentBackground, overlayOnly;
+  final double sessionSeconds, phaseOffset;
+
   @override
   void paint(Canvas canvas, Size size) {
-    if (renderer != null &&
-        prefs.representation == Representation.illustrated) {
-      if (advanced) {
-        try {
-          renderer!.paint(
-            canvas,
-            size,
-            settings: prefs.scene,
-            phase: flow.value,
-            field: true,
-            fieldColor: prefs.visualColor,
-            clockwise: prefs.direction == RebalDirection.leftToRight,
-            extent: prefs.size.extent,
-            vortices: const [],
-            transparentBackground: transparentBackground,
-          );
-          return;
-        } catch (_) {
-          onFailure?.call();
-        }
-      }
-      renderer!.paintSimple(
-        canvas,
-        size,
-        settings: prefs.scene,
-        phase: flow.value,
-        field: true,
-        fieldColor: prefs.visualColor,
-        clockwise: prefs.direction == RebalDirection.leftToRight,
-        extent: prefs.size.extent,
-        vortices: const [],
-            transparentBackground: transparentBackground,
-      );
-      return;
-    }
-    if (!transparentBackground) _backdrop(canvas, size);
     if (prefs.representation == Representation.none) return;
-    final unit = math.min(size.width, size.height),
-        center = size.center(Offset.zero),
-        scale = unit * .33 / prefs.size.extent;
-    Offset project(({double x, double y, double z, String segment}) p) =>
-        center + Offset((p.x + .24 * p.y) * scale, -p.z * scale);
-    final color = prefs.visualColor;
-    // Draw depth-coded source path, followed by a still human reference, then
-    // brighter front portions. Path points remain anatomically symbolic.
-    for (var i = 0; i < 180; i++) {
-      final a = rebalPath(i / 180, prefs), b = rebalPath((i + 1) / 180, prefs);
-      if (a.y < 0)
-        canvas.drawLine(
-          project(a),
-          project(b),
-          Paint()
-            ..color = color.withValues(alpha: .20)
-            ..strokeWidth = unit * .018
-            ..strokeCap = StrokeCap.round,
+    final illustrated =
+        prefs.representation == Representation.illustrated && !overlayOnly;
+    final clockwise = prefs.direction == RebalDirection.leftToRight;
+    // Live view passes session progress. Guided playback passes a 12 s phase.
+    // The real transport stays untouched when the user changes field speed.
+    final phase =
+        (phaseOffset + flow.value * sessionSeconds * prefs.scene.speed / 12) %
+        1;
+    if (advanced && renderer != null && illustrated) {
+      try {
+        renderer!.paint(
+          canvas,
+          size,
+          settings: prefs.scene,
+          phase: phase,
+          field: true,
+          fieldColor: prefs.visualColor,
+          clockwise: clockwise,
+          extent: prefs.size.extent,
+          vortices: const [],
+          transparentBackground: transparentBackground,
         );
-    }
-    if (!overlayOnly && prefs.representation != Representation.abstract) {
-      final person = Paint()
-        ..color = const Color(0xffa8bdcb)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = scale * .11
-        ..strokeCap = StrokeCap.round;
-      final body = Path()
-        ..moveTo(center.dx, center.dy - scale * .69)
-        ..lineTo(center.dx, center.dy + scale * .25)
-        ..moveTo(center.dx - scale * .24, center.dy - scale * .1)
-        ..lineTo(center.dx, center.dy - scale * .53)
-        ..lineTo(center.dx + scale * .24, center.dy - scale * .1)
-        ..moveTo(center.dx, center.dy + scale * .25)
-        ..lineTo(center.dx - scale * .15, center.dy + scale * .93)
-        ..moveTo(center.dx, center.dy + scale * .25)
-        ..lineTo(center.dx + scale * .15, center.dy + scale * .93);
-      canvas.drawCircle(center - Offset(0, scale * .82), scale * .15, person);
-      canvas.drawPath(body, person);
-    }
-    for (var i = 0; i < 180; i++) {
-      final a = rebalPath(i / 180, prefs), b = rebalPath((i + 1) / 180, prefs);
-      if (a.y >= 0) {
-        canvas.drawLine(
-          project(a),
-          project(b),
-          Paint()
-            ..color = color.withValues(alpha: .33)
-            ..strokeWidth = unit * .035
-            ..strokeCap = StrokeCap.round
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, unit * .013),
-        );
-        canvas.drawLine(
-          project(a),
-          project(b),
-          Paint()
-            ..color = color.withValues(
-              alpha: a.segment == 'inner-return' ? .32 : .68,
-            )
-            ..strokeWidth = unit * .008
-            ..strokeCap = StrokeCap.round,
-        );
+        return;
+      } catch (_) {
+        onFailure?.call();
       }
     }
-    if (running) {
-      for (var i = 0; i < 3; i++) {
-        final p = (flow.value + i / 3) % 1;
-        final point = project(rebalPath(p, prefs));
-        canvas.drawCircle(
-          point,
-          unit * .033,
-          Paint()
-            ..color = color.withValues(alpha: .65)
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, unit * .02),
-        );
-        canvas.drawCircle(point, unit * .012, Paint()..color = color);
-      }
-    }
+    paintPracticeScene(
+      canvas,
+      size,
+      settings: prefs.scene,
+      phase: phase,
+      field: true,
+      fieldColor: prefs.visualColor,
+      clockwise: clockwise,
+      extent: prefs.size.extent,
+      vortices: const [],
+      showBody: illustrated,
+      overlayOnly: overlayOnly,
+      transparentBackground: transparentBackground,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _RebalPainter old) =>
       transparentBackground != old.transparentBackground ||
-      overlayOnly != old.overlayOnly || old.flow.value != flow.value ||
-      old.prefs != prefs || old.running != running || old.advanced != advanced;
+      overlayOnly != old.overlayOnly ||
+      old.flow.value != flow.value ||
+      old.prefs != prefs ||
+      old.running != running ||
+      old.advanced != advanced ||
+      old.sessionSeconds != sessionSeconds ||
+      old.phaseOffset != phaseOffset;
 }

@@ -32,6 +32,7 @@ Future<Uint8List> _frame(
 }) async {
   final frame = track.frameAt(time);
   final settings = frame.settings(const EnergySceneSettings());
+  await renderer.prepare(settings.pose);
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   final size = Size(dim.toDouble(), dim.toDouble());
@@ -131,7 +132,7 @@ void main() {
             .writeAsBytes(data);
       }
       print(
-        'Rendered $frames actual 3D cue frames, ${dim}x$dim, $fps fps in ${clock.elapsedMilliseconds} ms',
+        'Rendered $frames actual cue frames, ${dim}x$dim, $fps fps in ${clock.elapsedMilliseconds} ms',
       );
     });
   }, timeout: const Timeout(Duration(minutes: 5)));

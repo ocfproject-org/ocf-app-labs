@@ -8,6 +8,33 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-labs.27 — public experimental prerelease
+Experimental Labs. Use regular OCF Preview for normal use.
+
+New features
+
+- Auto and Simple now share three offline seated, standing and lying illustrations with aligned seven-center landmarks. Detailed 3D, saved colors, abstract and no-image choices remain available.
+
+- REBAL completes a circuit every 12 seconds at 1× independently of the practice duration. Speed and direction remain adjustable; the guided overlay shares one Energy Ball figure without drawing a duplicate.
+
+- Overall Volume remains visible during visual practice playback, including full screen. Open Live audio mix and expand Individual audio levels to adjust the three separate sources; the sliders start collapsed and adjustments do not restart playback.
+
+- Stillwater 3D and Detailed 3D now use sculpted seated, standing and lying Opal bodies, with softer facial contours, indigo satin and matching 63 attachment points per pose. Seven centers use small rings, and an individually selected center retains its 3D spiral.
+
+- Guided Visualization now depicts Settle in, Relaxation, Resonant Tuning and Focus 10 entry from their typed blocks over the assigned landscape. Pause and seek follow the existing audio transport; no new recording timing is inferred. Unguided gaps use Stars, with Nebula and Light Tunnel available manually and still frames for reduced motion.
+
+- The 3D Energy Conversion Box now labels all thirteen symbols and ten personal shapes. Numbered selection chips identify the active object; names remain separate from inscriptions and the tray hides during editing and immersive fullscreen.
+
+Fixes
+
+- Improves the hinged lightweight box, Energy Bar lesson, Focus 15 to 21 flight, and eight distinct still landscapes. Pause, seek, reduced motion, background colors, and existing local preferences remain available.
+
+- All six pose and sky WebPs are bundled offline only in Labs. Original Opal models and anchor source remain available in the repository but raw model and video files are not packaged. Existing personal designs, source selections and saved preferences are retained.
+
+Verification
+
+- See this release's exact package and Android test evidence. Physical-device performance is reported separately.
+
 ## 0.1.0-labs.26 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
 

@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'lightweight_art.dart';
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
@@ -603,7 +604,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = MediaQuery.of(context).disableAnimations;
+    final still = MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context);
     if (still != _systemStill) {
       _systemStill = still;
       // Do not resume movement without another explicit Start after a system
@@ -1145,7 +1146,7 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = MediaQuery.of(context).disableAnimations;
+    final still = MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context);
     if (still != _systemStill) {
       _systemStill = still;
       _playback.reducedMotion = still;
@@ -1418,14 +1419,15 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
 }
 
 class _GuidedFramePainter extends CustomPainter {
-  const _GuidedFramePainter(
+  _GuidedFramePainter(
     this.renderer,
     this.settings,
     this.vortices,
     this.phase,
     this.advanced,
-    this.failed, {this.transparentBackground=false}
-  );
+    this.failed, {
+    this.transparentBackground = false,
+  }) : super(repaint: PracticePlate.watch(settings.pose));
   final EnergySceneRenderer renderer;
   final EnergySceneSettings settings;
   final List<EnergyVortex> vortices;
@@ -1464,7 +1466,7 @@ class _GuidedFramePainter extends CustomPainter {
       clockwise: settings.clockwise,
       extent: settings.extent,
       vortices: vortices,
-          transparentBackground: transparentBackground,
+      transparentBackground: transparentBackground,
     );
   }
 
@@ -1497,8 +1499,8 @@ Widget _centerChoices<T>(
   ],
 );
 
-/// Silent, deterministic illustration. Only the selected center gently drifts
-/// in size (±3%, 12 s cycle), never pulses opacity or advances automatically.
+/// The selected center has a rotating rosette and a gentle ±3% change
+/// in size. The clock never changes the selection or its saved appearance.
 class CenterPainter extends CustomPainter {
   CenterPainter({
     required this.center,
@@ -1510,8 +1512,14 @@ class CenterPainter extends CustomPainter {
     this.advanced = false,
     this.vortices = const [],
     this.onFailure,
-    this.transparentBackground=false,
-  }) : super(repaint: clock);
+    this.transparentBackground = false,
+  }) : super(
+         repaint: Listenable.merge([
+           clock,
+           if (representation == CenterRepresentation.illustrated)
+             PracticePlate.watch(scene.pose),
+         ]),
+       );
   final SymbolicCenter center;
   final CenterAppearance appearance;
   final CenterRepresentation representation;
@@ -1557,131 +1565,60 @@ class CenterPainter extends CustomPainter {
         clockwise: scene.clockwise,
         extent: scene.extent,
         vortices: vortices,
-            transparentBackground: transparentBackground,
+        transparentBackground: transparentBackground,
       );
       return;
     }
-    if (!transparentBackground) canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
-      Paint()..color = const Color(0xff131e30),
-    );
-    final h = size.height;
-    final w = size.width;
-    final span = h * .75;
-    final x = w / 2;
-    final top = h * .12;
-    Offset anchor(SymbolicCenter c) => Offset(x, top + (1 - c.z) * span / 2);
     if (representation == CenterRepresentation.illustrated) {
-      final p = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = math.max(2, span * .018)
-        ..color = const Color(0xff9fb3c8).withValues(alpha: .62);
-      final shoulder = anchor(SymbolicCenter.throat).dy + span * .09;
-      final waist = anchor(SymbolicCenter.sacral).dy;
-      final sides = span * .20;
-      final head = span * .105;
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x, top + head),
-          width: head * 1.55,
-          height: head * 2,
-        ),
-        p,
+      paintPracticeScene(
+        canvas,
+        size,
+        settings: scene,
+        phase: clock.value,
+        field: scene.overlay,
+        fieldColor: scene.fieldColor,
+        clockwise: scene.clockwise,
+        extent: scene.extent,
+        transparentBackground: transparentBackground,
+        vortices: vortices.isNotEmpty
+            ? vortices
+            : [
+                for (final id in SymbolicCenter.values)
+                  EnergyVortex(
+                    index: id.index,
+                    color: id == center
+                        ? appearance.visualColor(id)
+                        : const Color(0xffbbcee3),
+                    label: '',
+                    active: id == center,
+                    softness: appearance.material.index / 2,
+                    twist: 1 + appearance.texture.index * .35,
+                  ),
+              ],
       );
-      final path = Path()
-        ..moveTo(x, anchor(SymbolicCenter.throat).dy)
-        ..lineTo(x - sides, shoulder)
-        ..quadraticBezierTo(
-          x - sides * 1.1,
-          waist,
-          x - sides * .6,
-          waist + span * .12,
-        )
-        ..quadraticBezierTo(x - sides * 1.8, top + span, x, top + span)
-        ..quadraticBezierTo(
-          x + sides * 1.8,
-          top + span,
-          x + sides * .6,
-          waist + span * .12,
-        )
-        ..quadraticBezierTo(x + sides * 1.1, waist, x + sides, shoulder)
-        ..lineTo(x, anchor(SymbolicCenter.throat).dy);
-      canvas.drawPath(path, p);
-      for (final c in SymbolicCenter.values) {
-        if (c == center) continue;
-        canvas.drawCircle(
-          anchor(c),
-          math.max(2, span * .013),
-          Paint()..color = const Color(0xff8fa2b7).withValues(alpha: .45),
-        );
-      }
+      return;
     }
-    final pos = representation == CenterRepresentation.abstract
-        ? Offset(x, h * .5)
-        : anchor(center);
-    final unit = math.min(h, w);
-    final r =
-        unit *
-        (representation == CenterRepresentation.abstract ? .21 : .049) *
-        scale;
+    if (size.isEmpty || representation == CenterRepresentation.none) return;
     final color = appearance.visualColor(center);
-    final halo = switch (appearance.material) {
-      CenterMaterial.neutral => 1.6,
-      CenterMaterial.translucent => 1.9,
-      CenterMaterial.softLight => 2.4,
-    };
-    final outer = r * halo;
-    canvas.drawCircle(
-      pos,
-      outer,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [color.withValues(alpha: .31), color.withValues(alpha: 0)],
-        ).createShader(Rect.fromCircle(center: pos, radius: outer)),
-    );
-    canvas.drawCircle(
-      pos,
-      r,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [color.withValues(alpha: .96), color.withValues(alpha: .50)],
-        ).createShader(Rect.fromCircle(center: pos, radius: r)),
-    );
-    if (scene.overlay && representation == CenterRepresentation.illustrated) {
-      final field = Paint()
-        ..color = scene.fieldColor.withValues(alpha: .36)
-        ..strokeWidth = 1.1
-        ..style = PaintingStyle.stroke;
-      for (var j = 0; j < 5; j++) {
-        canvas.drawOval(
-          Rect.fromCenter(
-            center: Offset(x, top + span / 2),
-            width: span * (.55 + j * .035),
-            height: span * 1.16,
-          ),
-          field,
-        );
-      }
-    }
-    final line = Paint()
-      ..color = color.withValues(alpha: .38)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1, r * .065);
-    if (appearance.texture == CenterTexture.softFlow) {
-      for (var i = 1; i <= 3; i++) {
-        canvas.drawOval(
-          Rect.fromCenter(center: pos, width: r * 2 * i / 3, height: r * i / 3),
-          line,
-        );
-      }
-    } else if (appearance.texture == CenterTexture.subtleRays) {
-      for (var i = 0; i < 8; i++) {
-        final a = i * math.pi / 4;
-        final d = Offset(math.cos(a), math.sin(a));
-        canvas.drawLine(pos + d * r * .65, pos + d * r * 1.45, line);
-      }
+    canvas.save();
+    try {
+      canvas.clipRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
+      );
+      if (!transparentBackground) practiceSky(canvas, size, color);
+      practiceJewel(
+        canvas,
+        size.center(Offset.zero),
+        size.shortestSide * .166,
+        color,
+        1,
+        true,
+        clock.value,
+        appearance.material.index / 2,
+        1 + appearance.texture.index * .35,
+      );
+    } finally {
+      canvas.restore();
     }
   }
 

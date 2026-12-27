@@ -17,6 +17,19 @@ const {chromium}=require('playwright');
   const ev=fn=>page.evaluate(fn);
   const settle=()=>ev(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const click=sel=>page.locator(sel).first().tap();
+  const checkNames=async(selector,count)=>{
+    const result=await page.evaluate(sel=>[...document.querySelectorAll(sel)].map(button=>{
+      const name=button.querySelector('.symbol-name');
+      const r=button.getBoundingClientRect(),b=name.getBoundingClientRect();
+      return {name:name.textContent,readable:b.width>0&&b.height>0&&
+        b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1&&
+        parseFloat(getComputedStyle(name).fontSize)>=14&&r.height>=44&&r.width>=44&&
+        button.scrollWidth<=button.clientWidth+1&&button.scrollHeight<=button.clientHeight+1};
+    }),selector);
+    assert.equal(result.length,count);
+    for(const entry of result)assert.ok(entry.name&&entry.readable,selector+' '+JSON.stringify(entry));
+  };
+  const trayNames=()=>ev(()=>[...document.querySelectorAll('#chosenSymbols .symbol-name')].map(n=>n.textContent));
   assert.equal(await ev(()=>document.body.classList.contains('host-pending')),true);
   assert.equal(await ev(()=>getComputedStyle(document.querySelector('main')).visibility),'hidden');
   assert.equal(await ev(()=>paintedFrame),false);
@@ -62,9 +75,36 @@ const {chromium}=require('playwright');
   assert.equal(await ev(()=>OCFLightBox.position(1200*13.5/15.5)),true);
   await settle();
   assert.equal(await ev(()=>OCFLightBox.status().phaseLabel),'Expectations');
+  // Readable labels stay associated with the same objects after resize.
+  // Current-item reveal is independent of the host clock and reduced motion.
+  for(const viewport of [{width:320,height:490},{width:640,height:300},{width:844,height:250},{width:412,height:684}]){
+    await page.setViewportSize(viewport);await settle();
+    await checkNames('#gallery button',13);
+    await checkNames('#chosenSymbols button',13);
+    assert.deepEqual(await trayNames(),await ev(()=>chosen.map(itemLabel)));
+    assert.equal(await ev(()=>document.querySelector('#chosenSymbols [aria-current=true] .symbol-name').textContent),'Expectations');
+    assert.ok(await ev(()=>{
+      const row=$('chosenSymbols').getBoundingClientRect();
+      const active=$('chosenSymbols').lastElementChild.getBoundingClientRect();
+      return active.left>=row.left-1&&active.right<=row.right+1&&
+        [...$('chosenSymbols').children].every((chip,i)=>
+          chip.querySelector('img').naturalWidth>0&&chip.querySelector('.symbol-order').textContent===String(i+1)&&
+          $('gallery').children[i].dataset.order===String(i+1))&&
+        document.body.scrollWidth<=innerWidth&&canvas.clientHeight>1;
+    }));
+  }
+  const beforeReview=await ev(()=>[OCFVisual.design().chosen,OCFLightBox.status().progress]);
+  await click('#chosenSymbols [aria-current=true]');
+  assert.equal(await ev(()=>document.activeElement===$('gallery').lastElementChild),true);
+  assert.deepEqual(await ev(()=>[OCFVisual.design().chosen,OCFLightBox.status().progress]),beforeReview);
+  await ev(()=>OCFLightBox.position(1200*1.5/15.5));await settle();
+  assert.equal(await ev(()=>$('chosenSymbols').firstElementChild.getAttribute('aria-current')),'true');
+  assert.equal(await ev(()=>$('chosenSymbols').scrollLeft),0);
+  await page.setViewportSize({width:412,height:915});await settle();
   assert.equal(await ev(()=>gl.getError()),0);
   assert.equal(await ev(()=>OCFLightBox.status().manualRevision)>0,true);
   await click('#clear');assert.equal(await ev(()=>OCFLightBox.status().chosenCount),0);
+  assert.ok(await ev(()=>$('chosenSymbols').hidden&&!$('chosenSymbols').childElementCount));
   await click('[data-tab=materials]');
   for(let i=0;i<6;i++){
     await page.locator('#swatches button').nth(i).tap();
@@ -128,10 +168,45 @@ const {chromium}=require('playwright');
   assert.deepEqual(roundTrip.chosen,[12,14,6,13,11]);
   assert.deepEqual(roundTrip.catalog[12],upgraded.catalog[12]);
   assert.equal(roundTrip.catalog.length,15);
+  // Combined migration/locale/playback witness: the old slot12 personal item
+  // remains different from newly inserted built-in Expectations at index12.
+  const combined=structuredClone(upgraded);
+  combined.catalog[12].label='Expectations';
+  combined.catalog[12].customLabel=false;
+  const oldPersonal=combined.catalog[13];
+  oldPersonal.label='Old keys';oldPersonal.shape='card';oldPersonal.inscription='Keep calm';
+  oldPersonal.color='#4080c0';
+  combined.catalog.push({...oldPersonal,color:'#d07050',label:'Old keys copy'});
+  combined.chosen=[12,13,15];
+  await page.goto(pathToFileURL(target).href);
+  assert.equal(await ev(()=>OCFLightBox.init('box','fr')),true);
+  await receive('design',JSON.stringify(combined));await settle();
+  const translated=await ev(()=>OCFVisual.design());
+  assert.deepEqual(translated.chosen,[12,13,15]);
+  assert.equal(translated.catalog[12].id,'expectations');
+  assert.deepEqual(translated.catalog[13],combined.catalog[13]);
+  assert.deepEqual(translated.catalog[15],combined.catalog[15]);
+  assert.equal(await ev(()=>document.querySelector('#gallery button:nth-child(13) .symbol-name').textContent),'Attentes');
+  assert.deepEqual(await trayNames(),['Attentes','Old keys','Old keys copy']);
+  await ev(()=>{OCFLightBox.duration(1200);OCFLightBox.motion(false);});
+  for(const [ordinal,index,label] of [[1,12,'Attentes'],[2,13,'Old keys'],[3,15,'Old keys copy']]){
+    await page.evaluate(ordinal=>{OCFLightBox.position(1200*(ordinal+.5)/5.5);OCFLightBox.play();},ordinal);
+    await settle();
+    assert.ok(await ev(()=>OCFLightBox.status().playing));
+    assert.deepEqual(await ev(()=>{
+      const chip=$('chosenSymbols').querySelector('[aria-current=true]');
+      return [Number(chip.querySelector('.symbol-order').textContent),Number(chip.dataset.index),chip.querySelector('.symbol-name').textContent];
+    }),[ordinal,index,label]);
+    await ev(()=>OCFLightBox.pause());
+    assert.equal(await ev(()=>OCFLightBox.status().playing),false);
+  }
+  assert.deepEqual(await ev(()=>OCFVisual.design().chosen),[12,13,15]);
+  console.log('PASS slot12→13 migration, built-in Expectations localized independently, personal label/inscription/tints preserved, numbered entering chips follow real timed placement');
   await page.setViewportSize({width:844,height:390});await settle();
   assert.equal(await ev(()=>document.body.scrollWidth<=innerWidth),true);
   await ev(()=>OCFLightBox.presentationFullscreen(true));await settle();
   assert.equal(await ev(()=>getComputedStyle(document.querySelector('aside')).display),'none');
+  assert.equal(await ev(()=>getComputedStyle($('chosenSymbols')).display),'none');
   assert.equal(await ev(()=>document.querySelector('#stage').getBoundingClientRect().width),844);
   await ev(()=>OCFLightBox.presentationFullscreen(false));await settle();
   assert.equal(await ev(()=>gl.getError()),0);
@@ -157,6 +232,15 @@ const {chromium}=require('playwright');
     await page.evaluate(locale=>OCFLightBox.init('box',locale),locale);await settle();
     assert.equal(await ev(()=>document.querySelectorAll('#gallery button')[8].textContent),expected[1]);
     assert.equal(await ev(()=>document.querySelectorAll('#gallery button')[12].textContent),expected[4]);
+    await page.setViewportSize({width:320,height:490});await settle();
+    await checkNames('#gallery button',13);
+    await ev(()=>{OCFLightBox.motion(true);$('gallery').children[8].click();$('gallery').children[12].click();});
+    await settle();
+    assert.deepEqual(await trayNames(),[expected[1],expected[4]]);
+    assert.ok(await ev(()=>$('chosenSymbols').getAttribute('aria-label')===tr('chosen_symbols')&&
+      [...$('chosenSymbols').children].every((button,i)=>button.getAttribute('aria-label')===
+        tr('show_symbol')+' · '+(i+1)+' · '+itemLabel(chosen[i]))));
+    await ev(()=>$('clear').click());
     assert.ok(await ev(()=>tr('tray_full').includes('13')));
     assert.equal(await ev(()=>document.querySelector('[data-tab=materials]').textContent),expected[2]);
     await ev(()=>OCFLightBox.operationDone(true,'private_saved'));
@@ -174,6 +258,7 @@ const {chromium}=require('playwright');
     assert.equal(await ev(()=>$('custom').hidden),false);
     assert.equal(await ev(()=>$('inscription').maxLength),32);
     assert.ok(await ev(()=>document.querySelectorAll('#shapes [data-shape]').length>=10));
+    await checkNames('#shapes button',await ev(()=>guide.objects.shapes.length));
     assert.equal(await ev(()=>document.querySelector('#shapes [data-shape="card"]').textContent.trim()),card);
     assert.equal(await ev(()=>document.querySelector('#suggestions button').textContent.trim()),plans);
     await ev(()=>document.querySelector('#suggestions button').click());
@@ -208,11 +293,26 @@ const {chromium}=require('playwright');
       ['personal','card','Budget','Expectations & <tomorrow>'],
       ['personal','card','Revised budget',plans]
     ]);
+    assert.deepEqual(await trayNames(),['Budget','Revised budget']);
+    await checkNames('#chosenSymbols button',2);
+    // Repeated user labels are plain text. Identity follows the selected
+    // catalog entry even for two visually identical, mixed-direction names.
+    const duplicate='تجربة <b> WWWWWWWWWWWWWWWWWWWW';
+    for(const personal of after.catalog.slice(13))personal.label=duplicate;
+    await page.evaluate(d=>OCFVisual.importDesign(d),after);await settle();
+    assert.deepEqual(await trayNames(),[duplicate,duplicate]);
+    assert.equal(await ev(()=>document.querySelectorAll('.symbol-name b').length),0);
+    await checkNames('#gallery button',15);
+    await checkNames('#chosenSymbols button',2);
+    await ev(()=>$('gallery').children[13].click());await settle();
+    assert.deepEqual(await ev(()=>OCFVisual.design().chosen),[14]);
+    assert.equal(await ev(()=>$('chosenSymbols').firstElementChild.dataset.index),'14');
     assert.equal(await ev(()=>document.body.scrollWidth<=innerWidth),true);
     assert.equal(await ev(()=>gl.getError()),0);
   }
   assert.deepEqual(remote,[]);assert.deepEqual(errors,[]);
   console.log('PASS locale en/es/pt/fr/zh stable IDs, authored colors and default symbols, UI labels and native messages, exact personalized label retained');
+  console.log('PASS icon names, localized ordered tray, current-item reveal, narrow phone, rotation, literal duplicate labels and fullscreen');
   console.log('PASS localized object shapes and suggestions, text overlay, independent duplicate and Android bridge snapshot/restore in all five languages');
   console.log('PASS exact embedded browser: seven authored colors, 30/20 minutes, single host clock, 13 symbols, six finishes, local texture, picture and initials, rename/tint, v1 migration, v2 snapshot/restore, rotation, fullscreen and no requests');
  }finally{await browser.close();}

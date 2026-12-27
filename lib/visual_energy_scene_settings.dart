@@ -219,10 +219,10 @@ class _AdaptiveEnergyViewState extends State<AdaptiveEnergyView> {
       if (!_advanced && widget.quality != SceneQuality.simple)
         Text(
           widget.t(
-            'Simple view active (3D unavailable or slow)',
-            'Vista sencilla activa (3D no disponible o lento)',
-            'Vista simples ativa (3D indisponível ou lento)',
-            'Vue simple active (3D indisponible ou lente)',
+            'Simple view active',
+            'Vista sencilla activa',
+            'Vista simples ativa',
+            'Vue simple active',
           ),
           key: const Key('energy-render-fallback'),
           style: Theme.of(context).textTheme.bodySmall,
@@ -320,10 +320,10 @@ class EnergySceneControls extends StatelessWidget {
       ExpansionTile(
         title: Text(
           t(
-            '3D model attribution (CC0)',
-            'Créditos del modelo 3D (CC0)',
-            'Créditos do modelo 3D (CC0)',
-            'Crédits du modèle 3D (CC0)',
+            '3D model attribution',
+            'Créditos del modelo 3D',
+            'Créditos do modelo 3D',
+            'Crédits du modèle 3D',
           ),
         ),
         children: [
@@ -331,10 +331,10 @@ class EnergySceneControls extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: Text(
               t(
-                'Humanoid geometry adapted from MakeHuman Community MPFB core assets, CC0 1.0. Base mesh credits: Data Collection AB, Joel Palmius and Jonas Hauquier. Pinned source: github.com/makehumancommunity/mpfb2 (30c159e).',
-                'Geometría humanoide adaptada de recursos básicos MPFB de MakeHuman Community, CC0 1.0. Créditos de la malla: Data Collection AB, Joel Palmius y Jonas Hauquier. Fuente: github.com/makehumancommunity/mpfb2 (30c159e).',
-                'Geometria humanoide adaptada dos recursos básicos MPFB da MakeHuman Community, CC0 1.0. Créditos da malha: Data Collection AB, Joel Palmius e Jonas Hauquier. Fonte: github.com/makehumancommunity/mpfb2 (30c159e).',
-                'Géométrie humanoïde adaptée des ressources de base MPFB de MakeHuman Community, CC0 1.0. Crédits du maillage : Data Collection AB, Joel Palmius et Jonas Hauquier. Source : github.com/makehumancommunity/mpfb2 (30c159e).',
+                'Opal by OCF uses the Stillwater poses. The legacy model uses geometry adapted from MakeHuman Community MPFB core assets, CC0 1.0. Base mesh credits: Data Collection AB, Joel Palmius and Jonas Hauquier. Pinned source: github.com/makehumancommunity/mpfb2 (30c159e).',
+                'Opal de OCF usa las posturas de Stillwater. El modelo anterior incluye geometría adaptada de recursos básicos MPFB de MakeHuman Community, CC0 1.0. Créditos de la malla: Data Collection AB, Joel Palmius y Jonas Hauquier. Fuente: github.com/makehumancommunity/mpfb2 (30c159e).',
+                'Opal da OCF usa as posturas do Stillwater. O modelo anterior utiliza geometria adaptada dos recursos básicos MPFB da MakeHuman Community, CC0 1.0. Créditos da malha: Data Collection AB, Joel Palmius e Jonas Hauquier. Fonte: github.com/makehumancommunity/mpfb2 (30c159e).',
+                'Opal d’OCF utilise les postures de Stillwater. Le modèle précédent utilise une géométrie adaptée des ressources de base MPFB de MakeHuman Community, CC0 1.0. Crédits du maillage : Data Collection AB, Joel Palmius et Jonas Hauquier. Source : github.com/makehumancommunity/mpfb2 (30c159e).',
               ),
             ),
           ),

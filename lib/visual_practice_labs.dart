@@ -2,11 +2,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'lightweight_art.dart';
+import 'visual_energy_scene_settings.dart' show HumanoidPose;
 import 'portable_store_access.dart';
 import 'visual_guided_pacing.dart';
 import 'energy_ball_cycle.dart';
@@ -560,7 +561,9 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
     final sample = EnergyBallCycle.atFraction(t, reducedMotion: !animate);
     final stage = _ballVisualStage(sample.phase);
     _extent.value = sample.expansion;
-    _turn.value = animate && t >= .42 && t < .82 ? (t - .42) / .40 : 0;
+    _turn.value = animate && t >= .42
+        ? ((t.clamp(.42, .82) - .42) * _pacing.seconds / 20) % 1
+        : 0;
     final turning = animate && t >= .42 && t < .82 && _playing;
     if (stage != _stage || turning != _turning) setState(() { _stage = stage; _turning = turning; });
   }
@@ -1097,131 +1100,51 @@ class GuidedBlockEnergyBall extends StatelessWidget {
   }
 }
 
-/// Stylized, low-cost 2D projection of one surrounding sphere, not a handheld
-/// object. Uses only bounded procedural canvas primitives and no GPU compute.
+/// Draw the seated figure and surrounding sphere at the current transport sample.
 class _BallPainter extends CustomPainter {
-  _BallPainter(this.prefs, this.extent, this.turn, this.stage, {this.transparentBackground=false})
-    : super(repaint: Listenable.merge([extent, turn]));
+  _BallPainter(
+    this.prefs,
+    this.extent,
+    this.turn,
+    this.stage, {
+    this.transparentBackground = false,
+  }) : super(
+         repaint: Listenable.merge([
+           extent,
+           turn,
+           if (prefs.color != BallColor.none)
+             PracticePlate.watch(HumanoidPose.seated),
+         ]),
+       );
   final VisualPracticePreferences prefs;
   final Animation<double> extent, turn;
   final BallVisualStage stage;
   final bool transparentBackground;
   @override
   void paint(Canvas canvas, Size size) {
-    final unit = math.min(size.width, size.height);
-    final center = size.center(Offset.zero);
-    final heart = center - Offset(0, unit * .026);
-    if (!transparentBackground) canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
-      Paint()..color = const Color(0xff121d2e),
+    practiceSphere(
+      canvas,
+      size,
+      hue: prefs.color.canvasColor,
+      expansion: extent.value,
+      turn: turn.value,
+      density: prefs.density,
+      fullRadius: switch (prefs.size) {
+        BallSize.close => .338,
+        BallSize.open => .395,
+        BallSize.spacious => .455,
+      },
+      withdrawn: stage == BallVisualStage.withdrawn,
+      transparent: transparentBackground,
+      visible: prefs.color != BallColor.none,
     );
-    if (prefs.color == BallColor.none) return;
-    final hue = prefs.color.canvasColor;
-    final p = extent.value;
-    final sphereCenter = Offset.lerp(heart, center, p)!;
-    final fullRadius =
-        unit *
-        switch (prefs.size) {
-          BallSize.close => .31,
-          BallSize.open => .37,
-          BallSize.spacious => .45,
-        };
-    final radius = unit * .022 + (fullRadius - unit * .022) * p;
-    final sphere = Rect.fromCircle(center: sphereCenter, radius: radius);
-    final alpha = (.12 + .22 * prefs.density);
-    if (p > 0 || stage != BallVisualStage.withdrawn) {
-      canvas.drawCircle(
-        sphereCenter,
-        radius,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              hue.withValues(alpha: p == 0 ? .9 : alpha * .2),
-              hue.withValues(alpha: alpha * .25),
-              hue.withValues(alpha: alpha),
-            ],
-            stops: const [0, .72, 1],
-          ).createShader(sphere),
-      );
-      canvas.drawCircle(
-        sphereCenter,
-        radius,
-        Paint()
-          ..color = hue.withValues(alpha: .35 + prefs.density * .35)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
-      );
-    }
-    // Still seated person remains at the center; no rotation of the body.
-    final person = Paint()
-      ..color = const Color(0xff9fb9c9)
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = unit * .034;
-    canvas.drawCircle(center - Offset(0, unit * .176), unit * .044, person);
-    final body = Path()
-      ..moveTo(center.dx, center.dy - unit * .108)
-      ..lineTo(center.dx, center.dy + unit * .07)
-      ..moveTo(center.dx - unit * .103, center.dy + unit * .015)
-      ..lineTo(center.dx, center.dy - unit * .065)
-      ..lineTo(center.dx + unit * .103, center.dy + unit * .015)
-      ..moveTo(center.dx, center.dy + unit * .07)
-      ..quadraticBezierTo(
-        center.dx - unit * .16,
-        center.dy + unit * .055,
-        center.dx - unit * .103,
-        center.dy + unit * .141,
-      )
-      ..quadraticBezierTo(
-        center.dx,
-        center.dy + unit * .18,
-        center.dx + unit * .103,
-        center.dy + unit * .141,
-      )
-      ..quadraticBezierTo(
-        center.dx + unit * .16,
-        center.dy + unit * .055,
-        center.dx,
-        center.dy + unit * .07,
-      );
-    canvas.drawPath(body, person);
-    if (p == 0 && stage != BallVisualStage.withdrawn) {
-      canvas.drawCircle(heart, unit * .023, Paint()..color = hue);
-    }
-    if (p > .3) {
-      // A softly curved texture on the sphere, not a wire cage or flashing.
-      canvas.save();
-      canvas.clipPath(Path()..addOval(sphere));
-      final phase = turn.value * 2 * math.pi;
-      for (var i = 0; i < 5; i++) {
-        final angle = phase + i * 2 * math.pi / 5;
-        final offset = math.sin(angle) * radius * .57;
-        final curve = Path()
-          ..moveTo(sphereCenter.dx + offset, sphere.top)
-          ..quadraticBezierTo(
-            sphereCenter.dx + math.cos(angle) * radius * 1.2,
-            sphereCenter.dy,
-            sphereCenter.dx - offset,
-            sphere.bottom,
-          );
-        canvas.drawPath(
-          curve,
-          Paint()
-            ..color = hue.withValues(alpha: alpha * .65 * p)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = radius * .13
-            ..strokeCap = StrokeCap.round
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * .065),
-        );
-      }
-      canvas.restore();
-    }
   }
 
   @override
   bool shouldRepaint(covariant _BallPainter old) =>
       transparentBackground != old.transparentBackground ||
-      old.prefs != prefs || old.stage != stage ||
-      old.extent.value != extent.value || old.turn.value != turn.value;
+      old.prefs != prefs ||
+      old.stage != stage ||
+      old.extent.value != extent.value ||
+      old.turn.value != turn.value;
 }
