@@ -17,6 +17,7 @@ revision=$4
 [[ ! -e $root/.git && ! -L $root/.git ]]
 # The source changelog is the same file Flutter bundles for the installed app.
 python3 "$root/packaging/bundled_changelog.py" "$version" "$root/CHANGELOG.md"
+if [[ $build -ge 5025 ]]; then python3 "$root/packaging/check-labs-reviewed-notes.py" "$root" "$version"; fi
 case $5 in
     arm64) platform=android-arm64; abis=(arm64-v8a) ;;
     x64) platform=android-x64; abis=(x86_64) ;;
@@ -61,6 +62,7 @@ fi
   "-Pdart-defines=$defines" "${locale_args[@]}" "${stillwater_args[@]}" :app:assembleRelease)
 apk="$root/build/app/outputs/flutter-apk/app-release.apk"
 python3 "$root/packaging/bundled_changelog.py" "$version" "$apk" --member assets/flutter_assets/CHANGELOG.md
+if [[ $build -ge 5025 ]]; then python3 "$root/packaging/check-labs-reviewed-notes.py" "$root" "$version" --apk "$apk"; fi
 python3 - "$root/CHANGELOG.md" "$apk" <<'PYCHANGELOG'
 from pathlib import Path
 from zipfile import ZipFile

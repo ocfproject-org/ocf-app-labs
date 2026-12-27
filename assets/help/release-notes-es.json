@@ -2,6 +2,21 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-labs.25": {
+      "title": "0.1.0-labs.25 — prelanzamiento experimental público",
+      "source_sha256": "2ac25d41b38a0e9e99802cb5a37c6e99c057c02d3d2be0495f928beb70844608",
+      "blocks": [
+        "Labs experimental. Usa OCF Preview normal para el uso habitual.",
+        "Novedades",
+        "• La visualización guiada ahora se abre desde En reproducción durante cualquier meditación activa. Cambia en directo entre las señales automáticas, el campo estelar, la nebulosa y el túnel de luz sin cambiar la grabación ni sus controles de reproducción.",
+        "• Las grabaciones originales oficiales en inglés de Energy Ball v0.3.0 en MP3 y FLAC ahora tienen mapas de señales verificados por separado: la caja de conversión de energía se abre, recibe objetos y se cierra; la bola de energía se forma, se expande, gira e ilustra la retirada opcional en momentos revisados de la narración.",
+        "Correcciones",
+        "• Los pasajes sin mapa y otras grabaciones usan una visualización ambiental claramente identificada en lugar de bloquear la ruta guiada o inventar tiempos. El modo automático muestra la siguiente señal verificada cuando se conoce; la elección manual de escena se conserva durante la reproducción actual, incluso al reabrir la visualización.",
+        "• El audio, los desplazamientos en pausa, la pantalla completa, el movimiento reducido, los bloques identificados de recorridos Focus y los diseños privados de caja 3D guardados siguen siendo independientes. No se deducen señales para ediciones, voces ni archivos locales desconocidos.",
+        "Verificación",
+        "• Se verificaron los subtítulos publicados con tiempos medidos, la identidad de la codificación seleccionada y las pruebas específicas de Flutter y de rutas nativas con datos de prueba. La instalación exacta en Android y la aceptación en teléfono físico siguen pendientes."
+      ]
+    },
     "0.1.0-labs.24": {
       "title": "0.1.0-labs.24 — prelanzamiento experimental público",
       "source_sha256": "cb39e98006bd6d1e96f642698b21a5b364862ef5182447f22ace243d2ad2b605",

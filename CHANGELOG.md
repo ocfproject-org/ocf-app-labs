@@ -8,6 +8,25 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-labs.25 — public experimental prerelease
+Experimental Labs. Use regular OCF Preview for normal use.
+
+New features
+
+- Guided Visualization now opens from Now Playing for any active meditation. Switch live between automatic cues, Star field, Nebula and Light tunnel without changing the recording or its playback controls.
+
+- The official English Energy Ball v0.3.0 original MP3 and FLAC recordings now have individually verified cue maps: the Energy Conversion Box opens, receives items and closes, and the Energy Ball forms, expands, circulates and illustrates optional withdrawal at reviewed narration times.
+
+Fixes
+
+- Unmapped passages and other recordings use a clearly labeled ambient visual instead of blocking the guided route or guessing cue timing. Automatic mode shows the next verified cue when known; manual scene choice is remembered while the current playback continues, including after reopening the visual.
+
+- Audio, paused seeks, full screen, reduced motion, existing typed Focus Journey blocks and saved private 3D box designs remain independent. Unknown editions, voices and local files do not acquire inferred recording cues.
+
+Verification
+
+- Measured published captions, exact selected encoding identity, focused Flutter and host native-route fixture tests passed. Exact Android installation and physical-phone acceptance remain pending.
+
 ## 0.1.0-labs.24 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
 

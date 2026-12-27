@@ -28,6 +28,7 @@ flutter:
     - assets/help/release-notes-es.json
     - assets/help/release-notes-pt-BR.json
     - assets/help/release-notes-fr.json
+    - assets/help/release-notes-zh-Hans.json
     - assets/legal/android-privacy.md
     - assets/legal/android-privacy-es.md
     - assets/legal/android-privacy-pt-BR.md

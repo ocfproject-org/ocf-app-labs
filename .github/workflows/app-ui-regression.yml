@@ -32,6 +32,8 @@ jobs:
         run: python3 packaging/check-release-fragments.py
       - name: Verify concrete Labs changelog admission
         run: python3 -m unittest discover -s packaging/test -p test_bundled_changelog.py
+      - name: Verify exact five-language reviewed Labs notes
+        run: python3 packaging/check-labs-reviewed-notes.py . 0.1.0-labs.25
       - name: Verify bounded Android Maven retry
         run: python3 -m unittest discover -s packaging/test -p test_gradle_maven_retry.py
       - name: Verify Android Preview manifests and paired update receipts

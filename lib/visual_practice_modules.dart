@@ -1663,15 +1663,18 @@ class GuidedBlockBox extends StatelessWidget {
     super.key,
     required this.preferences,
     required this.transparentBackground,
+    this.stage = BoxStage.ready, this.progress = 0,
   });
+  final BoxStage stage;
+  final double progress;
   final BoxChoices preferences;
   final bool transparentBackground;
   @override
   Widget build(BuildContext context) => CustomPaint(
     painter: _BoxPainter(
       preferences,
-      BoxStage.ready,
-      const AlwaysStoppedAnimation(0),
+      stage,
+      AlwaysStoppedAnimation(progress),
       transparentBackground: transparentBackground,
     ),
     child: const SizedBox.expand(),

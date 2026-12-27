@@ -1067,7 +1067,9 @@ class GuidedBlockEnergyBall extends StatelessWidget {
     required this.playing,
     required this.reducedMotion,
     required this.transparentBackground,
+    this.cyclePositionMs,
   });
+  final int? cyclePositionMs;
   final VisualPracticePreferences preferences;
   final double elapsedSeconds, durationSeconds;
   final bool playing, reducedMotion, transparentBackground;
@@ -1078,7 +1080,7 @@ class GuidedBlockEnergyBall extends StatelessWidget {
     // Sample seek/pause immediately from the transport; the canvas painter
     // uses the exact phase even if the renderer has been hidden or rotated.
     final sample = EnergyBallCycle.atPosition(
-      EnergyBallCycle.positionMs(elapsedSeconds, durationSeconds),
+      cyclePositionMs ?? EnergyBallCycle.positionMs(elapsedSeconds, durationSeconds),
       reducedMotion: staticMotion,
     );
     return CustomPaint(
