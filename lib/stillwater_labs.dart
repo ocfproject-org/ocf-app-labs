@@ -13,6 +13,7 @@ import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
 import 'visual_scene_cues.dart';
+import 'energy_ball_cycle.dart';
 import 'energy_bar_audio.dart';
 import 'engine.dart';
 
@@ -267,30 +268,52 @@ const stillwaterSampleCueScript = '''
 /// These are original visual practice cycles, not recording cue sheets.
 enum StillwaterGuide { energyBall, rebal, demonstration }
 
-VisualCueTrack stillwaterPracticeTrack(StillwaterGuide guide) {
-  if (guide == StillwaterGuide.demonstration) {
-    return VisualCueTrack.decode(stillwaterSampleCueScript);
-  }
+/// Shared authored practice cycle. The caller supplies the actual visual clock
+/// (self-paced or known typed block). Never interpret a recording timeline.
+VisualCueTrack stillwaterBallTrack({
+  String pose = 'seated',
+  required bool rebal,
+  bool hideCenters = false,
+}) {
   final cues = <Map<String, Object>>[
-    {'at_ms': 0, 'action': 'pose', 'pose': 'seated'},
+    {'at_ms': 0, 'action': 'pose', 'pose': pose},
     {'at_ms': 0, 'action': 'labels', 'enabled': false},
     {'at_ms': 0, 'action': 'select', 'center': 'chakra-heart'},
+    if (hideCenters)
+      for (final center in CueCenter.values)
+        {'at_ms': 0, 'action': 'deactivate', 'center': center.id},
     {'at_ms': 0, 'action': 'field', 'field': 'sphere'},
+    {'at_ms': 0, 'action': 'rebal', 'enabled': false},
     {'at_ms': 0, 'action': 'expansion', 'fraction': 0, 'duration_ms': 0},
-    {'at_ms': 3000, 'action': 'expansion', 'fraction': 1, 'duration_ms': 8000},
-    if (guide == StillwaterGuide.rebal)
-      {'at_ms': 11000, 'action': 'field', 'field': 'rebal'},
-    if (guide == StillwaterGuide.rebal)
-      {'at_ms': 11000, 'action': 'rebal', 'enabled': true},
-    // Stay established at the end; reset/repeat is the listener's choice.
+    {
+      'at_ms': EnergyBallCycle.expandStartMs,
+      'action': 'expansion',
+      'fraction': 1,
+      'duration_ms': EnergyBallCycle.retainStartMs - EnergyBallCycle.expandStartMs,
+    },
+    if (rebal)
+      {'at_ms': EnergyBallCycle.retainStartMs, 'action': 'rebal', 'enabled': true},
+    {
+      'at_ms': EnergyBallCycle.withdrawStartMs,
+      'action': 'expansion',
+      'fraction': 0,
+      'duration_ms': EnergyBallCycle.withdrawnStartMs - EnergyBallCycle.withdrawStartMs,
+    },
+    if (rebal)
+      {'at_ms': EnergyBallCycle.withdrawnStartMs, 'action': 'rebal', 'enabled': false},
   ];
   return VisualCueTrack.decode(jsonEncode({
     'schema': 1,
     'scene': 'energy-practice-v1',
-    'duration_ms': 26000,
+    'duration_ms': EnergyBallCycle.durationMs,
     'cues': cues,
   }));
 }
+
+VisualCueTrack stillwaterPracticeTrack(StillwaterGuide guide) =>
+    guide == StillwaterGuide.demonstration
+        ? VisualCueTrack.decode(stillwaterSampleCueScript)
+        : stillwaterBallTrack(rebal: guide == StillwaterGuide.rebal);
 
 String stillwaterGuideName(BuildContext context, StillwaterGuide guide) =>
     switch (guide) {
@@ -307,11 +330,21 @@ String stillwaterPracticePhase(BuildContext context, StillwaterGuide guide, int 
     if (ms < 10000) return pacingCopy(context, 'Energy Ball example', 'Ejemplo de esfera de energía', 'Exemplo de esfera de energia', 'Exemple de boule d’énergie', '能量球示例');
     return pacingCopy(context, 'Living Body Map example', 'Ejemplo de mapa del cuerpo vivo', 'Exemplo de mapa do corpo vivo', 'Exemple de carte du corps vivant', '生命身体图示例');
   }
-  if (ms < 3000) return pacingCopy(context, 'Begin at the heart center', 'Comienza en el centro del corazón', 'Comece no centro do coração', 'Commencez au centre du cœur', '从心口中心开始');
-  if (ms < 11000) return pacingCopy(context, 'Expand around the body', 'Expande alrededor del cuerpo', 'Expanda ao redor do corpo', 'Étendez autour du corps', '扩展至身体周围');
-  if (guide == StillwaterGuide.rebal) return pacingCopy(context, 'Let the field circulate', 'Deja que el campo circule', 'Deixe o campo circular', 'Laissez le champ circuler', '让能量场循环');
-  return pacingCopy(context, 'Keep the sphere established', 'Mantén la esfera establecida', 'Mantenha a esfera estabelecida', 'Gardez la boule en place', '保持能量球');
+  return energyBallPhaseLabel(context, EnergyBallCycle.atPosition(ms).phase,
+      rebal: guide == StillwaterGuide.rebal);
 }
+
+/// Caption describes the authored visual phase only, not spoken instructions.
+String energyBallPhaseLabel(BuildContext context, EnergyBallPhase phase,
+    {bool rebal = false}) => switch (phase) {
+  EnergyBallPhase.heart => pacingCopy(context, 'Begin at the heart center', 'Comienza en el centro del corazón', 'Comece no centro do coração', 'Commencez au centre du cœur', '从心口中心开始'),
+  EnergyBallPhase.expanding => pacingCopy(context, 'Expand around the body', 'Expande alrededor del cuerpo', 'Expanda ao redor do corpo', 'Étendez autour du corps', '扩展至身体周围'),
+  EnergyBallPhase.retained => rebal
+      ? pacingCopy(context, 'Let the field circulate', 'Deja que el campo circule', 'Deixe o campo circular', 'Laissez le champ circuler', '让能量场循环')
+      : pacingCopy(context, 'Keep the sphere established', 'Mantén la esfera establecida', 'Mantenha a esfera estabelecida', 'Gardez la boule en place', '保持能量球'),
+  EnergyBallPhase.withdrawing => pacingCopy(context, 'Draw the sphere back toward the heart', 'Recoge la esfera hacia el corazón', 'Traga a esfera de volta ao coração', 'Ramenez la boule vers le cœur', '将能量球收回心口'),
+  EnergyBallPhase.withdrawn => pacingCopy(context, 'Rest at the heart center', 'Descansa en el centro del corazón', 'Descanse no centro do coração', 'Reposez-vous au centre du cœur', '在心口中心休息'),
+};
 
 String stillwaterRecordingSyncNote(BuildContext context) => pacingCopy(
   context,
@@ -432,7 +465,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = MediaQuery.of(context).disableAnimations;
+    final still = MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context);
     if (still != _systemStill) {
       _systemStill = still;
       _playback.reducedMotion = still;

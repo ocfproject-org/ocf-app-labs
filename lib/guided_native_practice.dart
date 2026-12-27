@@ -15,30 +15,22 @@ import 'portable_store_access.dart';
 import 'stillwater_labs.dart';
 import 'visual_guided_pacing.dart';
 import 'visual_scene_cues.dart';
+import 'energy_ball_cycle.dart';
 
 enum GuidedNativeStyle { energyBall, rebal, box }
 
 const _stillwaterType = 'org.ocfproject.ocf.labs/stillwater';
 
-/// One stable field for the known block, not an invented narration phase.
-/// Continuous renderer motion is based on the native playback elapsed clock.
+/// The known typed preparation block owns the visual cycle's boundaries.
+/// The phase is an independently authored visual illustration, NOT a
+/// recording/narration cue map or an inferred transcript.
 VisualCueTrack guidedNativeField(StillwaterAppearance appearance, GuidedNativeStyle style) {
   if (style == GuidedNativeStyle.box) throw ArgumentError.value(style);
-  return VisualCueTrack.decode(jsonEncode({
-    'schema': 1,
-    'scene': 'energy-practice-v1',
-    'duration_ms': 86400000,
-    'cues': [
-      {'at_ms': 0, 'action': 'pose', 'pose': appearance.pose},
-      {'at_ms': 0, 'action': 'labels', 'enabled': false},
-      {'at_ms': 0, 'action': 'select', 'center': 'chakra-heart'},
-      for (final center in CueCenter.values)
-        {'at_ms': 0, 'action': 'deactivate', 'center': center.id},
-      {'at_ms': 0, 'action': 'field', 'field': style == GuidedNativeStyle.energyBall ? 'sphere' : 'rebal'},
-      {'at_ms': 0, 'action': 'rebal', 'enabled': style == GuidedNativeStyle.rebal},
-      {'at_ms': 0, 'action': 'expansion', 'fraction': 1, 'duration_ms': 0},
-    ],
-  }));
+  return stillwaterBallTrack(
+    pose: appearance.pose,
+    rebal: style == GuidedNativeStyle.rebal,
+    hideCenters: true,
+  );
 }
 
 /// The existing offline native viewer in presentation mode. It owns no audio,
@@ -48,13 +40,13 @@ VisualCueTrack guidedNativeField(StillwaterAppearance appearance, GuidedNativeSt
 class GuidedNativePractice extends StatefulWidget {
   const GuidedNativePractice({
     super.key, required this.root, required this.style,
-    required this.elapsedSeconds, required this.playing,
+    required this.elapsedSeconds, required this.durationSeconds, required this.playing,
     required this.reducedMotion, required this.fallback,
     this.testNativeOverride = false,
   });
   final Directory root;
   final GuidedNativeStyle style;
-  final double elapsedSeconds;
+  final double elapsedSeconds, durationSeconds;
   final bool playing, reducedMotion;
   final Widget fallback;
   @visibleForTesting
@@ -84,7 +76,8 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
     super.didUpdateWidget(old);
     if (old.reducedMotion != widget.reducedMotion ||
         (!_box && (old.playing != widget.playing ||
-          old.elapsedSeconds != widget.elapsedSeconds))) {
+          old.elapsedSeconds != widget.elapsedSeconds ||
+          old.durationSeconds != widget.durationSeconds))) {
       _dirty = true;
       unawaited(_sync());
     }
@@ -167,7 +160,8 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
           final elapsed = widget.elapsedSeconds.isFinite
               ? (widget.elapsedSeconds * 1000).clamp(0.0, 86400000.0).toDouble()
               : 0.0;
-          final frame = _track!.frameAt(elapsed.round());
+          final frame = _track!.frameAt(EnergyBallCycle.positionMs(
+            widget.elapsedSeconds, widget.durationSeconds));
           final payload = stillwaterFrame(
             frame,
             reducedMotion: widget.reducedMotion,
