@@ -8,6 +8,7 @@ const assets=html.split('application/json">')[1].split('</script>')[0];
 const script=html.split('<script>')[1].split('</script>')[0];
 const index=JSON.parse(fs.readFileSync(path.join(root,'docs/third-party/stillwater/anchors.json'),'utf8'));
 let bufferID=0,shaderID=0,programID=0,draws=0,tick,expected=0,record=[],deleted=0;
+let captureMotion=false,geometry=[];
 const movie=process.argv.includes('--movie');
 const save=movie||process.argv.includes('--record');
 const out=path.join(root,'build','draws');
@@ -21,6 +22,7 @@ const graphics={
   shaderSource(id,source){if(save)fs.writeFileSync(path.join(out,id+'.glsl'),source);},
   bufferData(target,arr){
     checkFinite(arr);
+    if(captureMotion)geometry.push(crypto.createHash('sha256').update(Buffer.from(arr.buffer,arr.byteOffset,arr.byteLength)).digest('hex'));
     if(save){
       const fn='data-'+record.length+'-'+expected+'.bin';
       fs.writeFileSync(path.join(out,fn),Buffer.from(arr.buffer,arr.byteOffset,arr.byteLength));
@@ -124,6 +126,70 @@ choose('quality','full');assert.equal(api.snapshot().quality,'full');
 get('qualityChoiceButton').onclick();get('qualityChoice').onkeydown({key:'Escape',preventDefault(){}});assert.equal(get('qualityChoiceList').hidden,true);
 api.locale('fr');assert.match(get('tintChoiceButton').attributes['aria-label'],/Couleur du champ/);
 console.log('Verified',expected,'supplied states and',draws,'draw calls; actual in-page choices, timed guide, labels, region, locale, palette, direction and GPU buffer retirement.');
+
+// Advance the actual renderer between sparse native samples. Its cue clock
+// deliberately covers only 26 s, whereas the field phase must use real time.
+// The geometry upload hashes prove motion with no REBAL overlay, not just
+// a changing JS status value. Test both detailed and balanced geometry.
+captureMotion=true;
+let motionNow=1000;
+function motionTick(){
+  geometry=[];tick(motionNow+=1000/60);
+  return geometry.join(':');
+}
+const fieldSample=(field,overlay,motionMs,playing,extra={})=>({
+  pose:'seated',position_ms:5000,field,expansion:.75,overlay,
+  selected:'chakra-heart',system:'off',labels:false,region:'all',
+  centers:centers.map(c=>({...c,strength:0})),reducedMotion:false,
+  motion_ms:motionMs,playing,...extra
+});
+for(const quality of ['full','balanced','auto']){
+  api.manual();api.set({quality,pose:'seated',field:'sphere',overlay:false,play:false,expansion:.75});
+  get('play').onclick(); // Actual in-page Play control.
+  const manualSphere=motionTick();
+  assert.notEqual(motionTick(),manualSphere,'Manual sphere only must animate');
+  get('overlay').checked=true;get('overlay').oninput();
+  const manualCombined=motionTick();
+  assert.notEqual(motionTick(),manualCombined,'Manual sphere and overlay must animate');
+  get('overlay').checked=false;get('overlay').oninput();
+  get('fields').children.find(el=>el.dataset.f==='rebal').onclick();
+  const manualRebal=motionTick();
+  assert.notEqual(motionTick(),manualRebal,'Manual REBAL must animate');
+  get('play').onclick();motionTick();
+  const stopped=api.status().clock;motionTick();assert.equal(api.status().clock,stopped);
+  get('play').onclick();motionTick();assert.ok(api.status().clock>stopped);
+  for(const minutes of [20,30])for(const [field,overlay] of [['sphere',false],['sphere',true],['rebal',false]]){
+    api.manual();api.set({quality});
+    const real=minutes*60*1000*5000/26000;
+    api.frame(fieldSample(field,overlay,real,true));
+    const first=motionTick(),phase=api.status().motionClock;
+    let last=first;
+    for(let i=0;i<9;i++)last=motionTick();
+    assert.equal(api.status().clock,5,'Cue position remains normalized');
+    assert.ok(api.status().motionClock>phase+.14,'Real phase advances at RAF rate');
+    assert.notEqual(last,first,field+' with overlay '+overlay+' must animate between native samples');
+    // Snap on actual seek, freeze on pause, and respect reduced motion.
+    api.frame(fieldSample(field,overlay,real+6000,false));
+    motionTick();assert.equal(api.status().motionClock,(real+6000)/1000);
+    const before=api.status().motionClock;
+    motionTick();assert.equal(api.status().motionClock,before);
+    api.frame(fieldSample(field,overlay,real+6000,true));
+    motionTick();assert.ok(api.status().motionClock>before);
+    api.frame(fieldSample(field,overlay,0,true,{position_ms:0}));
+    motionTick();assert.ok(api.status().motionClock<.1,'Loop/seek to beginning reanchors motion');
+    api.frame(fieldSample(field,overlay,real,true,{reducedMotion:true}));
+    motionTick();assert.equal(api.status().motionClock,0);
+    motionTick();assert.equal(api.status().motionClock,0);
+  }
+}
+// A slow compositor must not silently stop or slow the field clock.
+api.manual();api.set({quality:'auto',field:'rebal',speed:1,play:true});
+const beforeSlow=api.status().clock;
+for(let i=0;i<30;i++)tick(motionNow+=120);
+assert.equal(api.status().playing,true);
+assert.ok(Math.abs(api.status().clock-beforeSlow-3.6)<.01);
+api.manual();captureMotion=false;
+console.log('Live motion regression: manual sphere alone/overlay and REBAL plus 18 timed field/overlay/duration/quality combinations; independent cue/phase clocks, changing geometry between native samples, pause/resume/loop/seek and reduced motion.');
 
 assert.equal(api.status().energyBar,false);
 api.energyBarMode();tick(300);assert.equal(api.status().energyBar,true);assert.equal(api.status().field,'off');

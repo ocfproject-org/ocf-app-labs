@@ -721,6 +721,21 @@ class VisualPracticeModulesHome extends StatelessWidget {
                             'REBAL, boule d’énergie, sept chakras et carte du corps vivant. Hors ligne, indépendant du son.',
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          key: const Key('stillwater-guided-entry'),
+                          onPressed: () => open(
+                            'play/visual-practice-labs/stillwater-guided',
+                            StillwaterLabsPage(
+                              root: root,
+                              audio: energyBarAudio,
+                              initialGuide: StillwaterGuide.energyBall,
+                              lightweightBuilder: (_) => LightweightVisualPracticeHome(root: root),
+                            ),
+                          ),
+                          icon: const Icon(Icons.play_circle_outline),
+                          label: Text(pacingCopy(context, 'Energy Ball / REBAL guided practice', 'Práctica guiada de esfera de energía / REBAL', 'Prática guiada de esfera de energia / REBAL', 'Pratique guidée boule d’énergie / REBAL', '能量球 / REBAL 引导练习')),
+                        ),
                         const SizedBox(height: 12),
                         FilledButton.icon(
                           key: const Key('energy-bar-entry'),
@@ -1641,6 +1656,28 @@ Path _polygon(List<Offset> points) {
 Color _shade(Color c, double t) =>
     Color.lerp(c, t >= 0 ? Colors.white : Colors.black, t.abs())!;
 
+/// Block-bound closed chest illustration; no narration-phase lid timing is
+/// inferred. Existing private appearance preferences remain in use.
+class GuidedBlockBox extends StatelessWidget {
+  const GuidedBlockBox({
+    super.key,
+    required this.preferences,
+    required this.transparentBackground,
+  });
+  final BoxChoices preferences;
+  final bool transparentBackground;
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _BoxPainter(
+      preferences,
+      BoxStage.ready,
+      const AlwaysStoppedAnimation(0),
+      transparentBackground: transparentBackground,
+    ),
+    child: const SizedBox.expand(),
+  );
+}
+
 class _BoxPainter extends CustomPainter {
   _BoxPainter(this.prefs, this.stage, this.action,{this.transparentBackground=false}) : super(repaint: action);
   final BoxChoices prefs;
@@ -1861,6 +1898,36 @@ class _BoxPainter extends CustomPainter {
   bool shouldRepaint(covariant _BoxPainter old) =>
       transparentBackground != old.transparentBackground ||
       old.prefs != prefs || old.stage != stage;
+}
+
+/// Lightweight block-bound REBAL illustration with the existing local style.
+class GuidedBlockRebal extends StatelessWidget {
+  const GuidedBlockRebal({
+    super.key,
+    required this.preferences,
+    required this.elapsedSeconds,
+    required this.playing,
+    required this.reducedMotion,
+    required this.transparentBackground,
+  });
+  final RebalChoices preferences;
+  final double elapsedSeconds;
+  final bool playing, reducedMotion, transparentBackground;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: elapsedSeconds),
+    duration: playing && !reducedMotion && preferences.motion
+        ? const Duration(milliseconds: 150) : Duration.zero,
+    builder: (_, seconds, _) => CustomPaint(
+      painter: _RebalPainter(
+        preferences,
+        AlwaysStoppedAnimation(reducedMotion || !preferences.motion ? 0 : (seconds / 12) % 1),
+        playing && !reducedMotion && preferences.motion,
+        transparentBackground: transparentBackground,
+      ),
+      child: const SizedBox.expand(),
+    ),
+  );
 }
 
 class _RebalPainter extends CustomPainter {

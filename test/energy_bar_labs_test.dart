@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:ocf_preview/energy_bar_audio.dart';
+import 'package:ocf_preview/official_focus_beds.dart';
 import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/timeline.dart';
@@ -139,6 +141,162 @@ void main() {
     lesson.retime(160);
     expect(lesson.cueIndex(52), 6);
     expect(lesson.color(53).toARGB32(), 0xffd0edff);
+  });
+
+  test('Previously downloaded pinned Focus bed with legacy ambience role is reusable, unrelated or stale audio is not', () async {
+    final root = await Directory.systemTemp.createTemp(
+      'visual-official-cache-',
+    );
+    addTearDown(() => root.delete(recursive: true));
+    final library = ManagedLibrary(root);
+    // Metadata/identity fixture, intentionally not a media decoder fixture.
+    final bytes = [0x66, 0x4c, 0x61, 0x43, 1, 2, 3, 4];
+    final hash = sha256.convert(bytes).toString();
+    final official = OfficialFocusBed.decode(
+      jsonEncode({
+        'schema': 1,
+        'beds': [
+          {
+            'level': 10,
+            'tag': 'focus-beds-0.0.0',
+            'bytes': bytes.length,
+            'sha256': hash,
+            'seconds': 3,
+          },
+        ],
+      }),
+    ).single;
+    final cached = LocalAudio(
+      hash,
+      'flac',
+      'Synthetic cached Focus bed',
+      MediaRole.ambience,
+      3,
+    );
+    final path = File(library.pathOf(cached));
+    await path.parent.create(recursive: true);
+    await path.writeAsBytes(bytes);
+    await File('${path.path}.json').writeAsString(jsonEncode(cached.toJson()));
+    final settings = EnergyBarAudioPreferences(bedKey: cached.key);
+    final items = await library.list();
+    expect(await findInstalledOfficialFocusBed(library, official), isNotNull);
+    // The former Labs resolver rejected even this official-picker-approved row.
+    expect(
+      () => resolveEnergyBarAudio(settings, items, {}),
+      throwsFormatException,
+    );
+    expect(
+      resolveEnergyBarAudio(
+        settings,
+        items,
+        {},
+        officialBedKeys: {official.key},
+      ).bed?.key,
+      cached.key,
+    );
+    expect(
+      (await resolveVisualAudioForPlayback(settings, library, items, {}, [
+        official,
+      ])).bed?.key,
+      cached.key,
+    );
+    expect(
+      () => resolveEnergyBarAudio(
+        settings,
+        items,
+        {cached.key},
+        officialBedKeys: {official.key},
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => resolveEnergyBarAudio(
+        EnergyBarAudioPreferences(bedKey: other.key),
+        [other],
+        {},
+        officialBedKeys: {official.key},
+      ),
+      throwsFormatException,
+    );
+    // Same length but changed bytes must be rejected for the legacy role.
+    await path.writeAsBytes([0, ...bytes.skip(1)]);
+    await expectLater(
+      resolveVisualAudioForPlayback(settings, library, items, {}, [official]),
+      throwsFormatException,
+    );
+    await path.writeAsBytes([1]);
+    await expectLater(
+      resolveVisualAudioForPlayback(settings, library, items, {}, [official]),
+      throwsFormatException,
+    );
+    await path.writeAsBytes([]);
+    await expectLater(
+      resolveVisualAudioForPlayback(settings, library, items, {}, [official]),
+      throwsFormatException,
+    );
+    await path.delete();
+    await expectLater(
+      resolveVisualAudioForPlayback(
+        settings,
+        library,
+        await library.list(),
+        {},
+        [official],
+      ),
+      throwsFormatException,
+    );
+    // Signal-bed sources in an imported session pack used to work even when
+    // the same immutable source was a pinned official asset. Do not narrow
+    // that admission while adding the legacy ambience exception.
+    final packPath = File(
+      '${root.path}/session-packs/${'d' * 64}/media/${cached.key}',
+    );
+    await packPath.parent.create(recursive: true);
+    await packPath.writeAsBytes(bytes);
+    final packedSignal = LocalAudio(
+      hash,
+      'flac',
+      'Packed signal',
+      MediaRole.signalBed,
+      3,
+    );
+    await File('${packPath.path}.json')
+        .writeAsString(jsonEncode(packedSignal.toJson()));
+    final packedItems = await library.list();
+    expect(library.isStandalone(packedItems.single), false);
+    expect(
+      (await resolveVisualAudioForPlayback(settings, library, packedItems, {}, [
+        official,
+      ])).bed?.managedPath,
+      packPath.path,
+    );
+    final packedAmbience = cached.atPath(packPath.path);
+    await expectLater(
+      resolveVisualAudioForPlayback(
+        settings,
+        library,
+        [packedAmbience],
+        {},
+        [official],
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('Duplicate file choices retain original role and reject mismatched or scripted sources', () {
+    expect(isVisualAudioChoice(bed, MediaRole.signalBed, {}, {}), true);
+    expect(isVisualAudioChoice(narration, MediaRole.narration, {}, {}), true);
+    expect(isVisualAudioChoice(narration, MediaRole.signalBed, {}, {}), false);
+    expect(isVisualAudioChoice(bed, MediaRole.narration, {}, {}), false);
+    expect(isVisualAudioChoice(other, MediaRole.signalBed, {}, {}), false);
+    expect(
+      isVisualAudioChoice(other, MediaRole.signalBed, {}, {other.key}),
+      true,
+    );
+    expect(
+      isVisualAudioChoice(other, MediaRole.signalBed, {other.key}, {other.key}),
+      false,
+    );
   });
 
   test('Stillwater general settings share role-aware plan and isolate preferences; guide never wraps', () async {
