@@ -40,10 +40,11 @@ integration. Then apply the deterministic renderer-only adapter:
     node tools/paths/test_host.cjs
     node tools/paths/test_frame_pacing.cjs
     BASELINE_PATHS_HTML=/path/to/previous/admitted/paths/index.html node tools/paths/compare_culling.cjs
+    BASELINE_STILLWATER_HTML=/path/to/previous/admitted/stillwater/index.html node tools/compare_stillwater_motion.cjs
     python3 -m unittest discover -s packaging/test -p test_stillwater_assets.py
 
-The last comparison requires a separately available, reviewed pre-change
-runtime. The existing source model/kit hashes and exact runtime bytes are
+The two baseline comparisons require separately available, reviewed pre-change
+runtimes. The existing source model/kit hashes and exact runtime bytes are
 checked by packaging, now including the frame-pacing adapter digest in both
 runtime receipts.
 
@@ -56,7 +57,8 @@ The final synthetic-clock p95/p99 draw cadence was 33.33/16.67/16.67/22.22 ms
 respectively. These are deterministic submission-scheduling intervals, not
 physical-device FPS measurements. The real WebGL culling comparison checks
 24 PNG SHA-256 values at identical frozen positions and extreme camera
-yaw/pitch against the old runtime; no visual difference is allowed.
+yaw/pitch against the old runtime; no visual difference is allowed. The final safety-margin pass submitted
+4,227,048 versus 4,846,824 original vertices (12.787% fewer).
 
 Stillwater's recording graphics fixture additionally verifies changing
 actual uploaded geometry during the manual sphere, manual REBAL and 18 timed
@@ -64,7 +66,10 @@ combinations (sphere alone, sphere with overlay, REBAL; 20/30 min; each
 quality), independent of host sample intervals. Pause, exact seek, resume,
 loop, reduced motion and sustained slow-compositor elapsed time are checked.
 The existing exact 51 authored field/body states, 120 Energy Bar states,
-brightness envelope and controls remain verified.
+brightness envelope and controls remain verified. A further real WebGL comparison
+verified 18 PNG SHA-256-identical Stillwater field frames (three poses, two
+fixed quality choices, sphere alone/with overlay and REBAL) against the admitted
+pre-change runtime, proving the allocation optimization preserves visible pixels.
 
 The optional tools/measure_labs_motion.cjs diagnostic reports p50/p95/p99
 submission and RAF intervals without exporting anything. Software-WebGL
