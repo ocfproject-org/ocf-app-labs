@@ -8,6 +8,21 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-labs.20 — public experimental prerelease
+Experimental Labs. Use regular OCF Preview for normal use.
+
+New features
+
+- Stillwater Focus 15 → 21 interactive seven-color flight with stars, clouds and ribbons.
+- Hinged 3D Energy Conversion Box: six finishes, custom colors and local textures, twelve symbolic models (including the bogeyman), custom medallions, and private saved designs. Lightweight fallback retained.
+- OCF Paths: ocean surf, beach, forest, meadow, crystal cave, falling water, waterfall grotto and aurora lake. Assign backgrounds by preparation step or Focus level, or pin one across cues. Independent walking and water speeds, stationary camera and configurable colors.
+- Adjustable timing including 20 and 30 minutes, looping, full screen, manual controls and reduced motion. Visuals remain optional and independent of audio; timing follows supported authored cues, not an automatic claim of synchronization to arbitrary recordings.
+- Open-source editable Stillwater and Paths kits are included in the repository and as original source ZIPs. Private user designs and local pictures are not included.
+
+Verification
+
+- Signed ARM64 update from public Labs .16 passed the real in-app download, Android install-source permission, Play Protect scan, and installer confirmation. Actual native visual features were tested on isolated Android guests; physical phone performance remains unverified.
+
 ## 0.1.0-alpha.139 — public prerelease
 Test release.
 

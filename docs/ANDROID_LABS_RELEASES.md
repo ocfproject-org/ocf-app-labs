@@ -102,7 +102,12 @@ nor F-Droid nor non-GitHub Preview receives this permission.
    release and previous Labs, including every intervening commit, approved
    notices, and no private recordings, signing files, user data, dumps or
    local build artifacts. Do not add ordinary releases/tags to the Labs repo.
-2. Freeze source and the next monotonic version. Create one disposable
+2. Before freezing source, add the unique exact-version entry to the repository
+   CHANGELOG.md with the same actual feature/fix bullets intended for the
+   public release. Flutter bundles this file; the public unsigned build
+   checks the version entry before compilation, then verifies the APK
+   contains the byte-identical file. Missing, duplicated, or stale notes
+   stop the build. Freeze source and the next monotonic version. Create one disposable
    source archive per ABI, verified pinned native renderer stage and exact
    locale payload. The internal `private-labs` locale receipt marker refers
    to the existing separate Labs namespace, not a promise of private
@@ -159,7 +164,11 @@ nor F-Droid nor non-GitHub Preview receives this permission.
 ## Release-note convention
 
 The first line must be the exact version, followed by the warning, actual
-feature/fix bullets, and exact source line before the installation footer:
+feature/fix bullets, and exact source line before the installation footer.
+Before the source line use only the supported headings (New features, Fixes,
+Language updates, Installation and updates), and single-line bullets of no
+more than 300 characters. Put verification or other sections after Source
+so the installed updater can display the exact-version notes:
 
 ```text
 # OCF Labs 0.1.0-labs.13
