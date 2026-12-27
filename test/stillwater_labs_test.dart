@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/stillwater_labs.dart';
+import 'package:ocf_preview/energy_ball_cycle.dart';
 import 'package:ocf_preview/visual_scene_cues.dart';
 
 void main() {
@@ -103,28 +104,34 @@ void main() {
     );
     expect(stillwaterFrame(track.frameAt(23000)), z);
   });
-  test('dedicated Energy Ball and REBAL practice cycles never mix in demo cues', () {
+  test('dedicated cycles drive sphere expansion and contraction without demo cues', () {
     for (final guide in [StillwaterGuide.energyBall, StillwaterGuide.rebal]) {
       final track = stillwaterPracticeTrack(guide);
-      expect(track.durationMs, 26000);
-      final beginning = stillwaterFrame(track.frameAt(0));
-      expect(beginning['field'], 'sphere');
-      expect(beginning['expansion'], 0);
-      expect(stillwaterFrame(track.frameAt(7000))['expansion'], closeTo(.5, 1e-8));
-      final established = stillwaterFrame(track.frameAt(22000));
-      expect(established['expansion'], 1);
-      expect(established['field'], guide == StillwaterGuide.rebal ? 'rebal' : 'sphere');
-      expect(established['overlay'], guide == StillwaterGuide.rebal);
-      expect(established['system'], 'off');
-      expect(established['labels'], isFalse);
-      expect(established['pose'], 'seated');
-      expect(stillwaterFrame(track.frameAt(26000)), containsPair('expansion', 1.0));
+      expect(track.durationMs, EnergyBallCycle.durationMs);
+      for (final fraction in [0.0, .12, .27, .42, .60, .82, .90, .98, 1.0]) {
+        final ms = EnergyBallCycle.positionMs(fraction, 1);
+        final s = EnergyBallCycle.atPosition(ms);
+        final frame = stillwaterFrame(track.frameAt(ms));
+        expect(frame['field'], 'sphere');
+        expect(frame['expansion'], closeTo(s.expansion, 1e-9));
+        expect(frame['overlay'], guide == StillwaterGuide.rebal && s.rebalOverlay);
+        expect(frame['system'], 'off');
+        expect(frame['labels'], isFalse);
+        expect(frame['pose'], 'seated');
+        expect(stillwaterFrame(track.frameAt(ms), reducedMotion: true)['expansion'],
+            s.expansion >= .5 ? 1 : 0);
+      }
+      expect(track.frameAt(0).expansion, 0);
+      expect(track.frameAt(EnergyBallCycle.positionMs(.27, 1)).expansion, closeTo(.5, 1e-9));
+      expect(track.frameAt(EnergyBallCycle.positionMs(.9, 1)).expansion, closeTo(.5, 1e-9));
+      expect(track.frameAt(track.durationMs).expansion, 0);
     }
     expect(
       stillwaterPracticeTrack(StillwaterGuide.demonstration).toJson(),
       VisualCueTrack.decode(stillwaterSampleCueScript).toJson(),
     );
   });
+
   testWidgets('direct guided entry plays Energy Ball without REBAL, then REBAL on selection', (tester) async {
     final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('stillwater-guided-')))!;
     addTearDown(() => root.delete(recursive: true));
@@ -182,7 +189,7 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
     await tester.pump(const Duration(seconds: 300));
     await tester.pump();
-    expect(frames.any((f) => f['field'] == 'rebal' && f['overlay'] == true && f['playing'] == true && (f['motion_ms'] as num) > 200000), isTrue);
+    expect(frames.any((f) => f['field'] == 'sphere' && f['overlay'] == true && f['playing'] == true && (f['motion_ms'] as num) > 200000), isTrue);
     expect(find.text('Let the field circulate'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();

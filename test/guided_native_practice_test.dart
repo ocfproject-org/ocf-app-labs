@@ -6,27 +6,33 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/guided_native_practice.dart';
+import 'package:ocf_preview/energy_ball_cycle.dart';
 import 'package:ocf_preview/guided_playback.dart';
 import 'package:ocf_preview/guided_visual_slots.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/stillwater_labs.dart';
 
 void main() {
-  test('actual typed 3D fields preserve pose and never fabricate phase progress', () {
-    const appearance = StillwaterAppearance(pose: 'supine');
+  test('actual typed 3D sphere expands, retains, contracts and preserves optional overlay', () {
+    const appearance = StillwaterAppearance(pose: 'supine', expansion: .25);
     for (final style in [GuidedNativeStyle.energyBall, GuidedNativeStyle.rebal]) {
       final track = guidedNativeField(appearance, style);
-      final a = stillwaterFrame(track.frameAt(3000), motionMs: 3000, playing: true);
-      final b = stillwaterFrame(track.frameAt(9000), motionMs: 9000, playing: false);
-      expect(a['pose'], 'supine');
-      expect(a['field'], style == GuidedNativeStyle.energyBall ? 'sphere' : 'rebal');
-      expect(a['overlay'], style == GuidedNativeStyle.rebal);
-      expect(a['expansion'], 1);
-      expect(b['expansion'], 1);
-      expect(a['motion_ms'], 3000);
-      expect(b['motion_ms'], 9000);
-      expect(a['playing'], true);
-      expect(b['playing'], false);
+      for (final duration in [10.0, 1200.0, 1800.0]) {
+        for (final fraction in [0.0, .27, .60, .90, 1.0]) {
+          final elapsed = duration * fraction;
+          final ms = EnergyBallCycle.positionMs(elapsed, duration);
+          final expected = EnergyBallCycle.atPosition(ms);
+          final frame = stillwaterFrame(track.frameAt(ms), motionMs: elapsed * 1000, playing: false);
+          expect(frame['pose'], 'supine');
+          expect(frame['field'], 'sphere');
+          expect(frame['overlay'], style == GuidedNativeStyle.rebal && expected.rebalOverlay);
+          expect(frame['expansion'], closeTo(expected.expansion, 1e-9));
+          expect(frame['motion_ms'], elapsed * 1000);
+          expect(frame['playing'], false);
+        }
+        expect(track.frameAt(EnergyBallCycle.positionMs(duration * .27, duration)).expansion, closeTo(.5, 1e-9));
+        expect(track.frameAt(EnergyBallCycle.positionMs(duration * .90, duration)).expansion, closeTo(.5, 1e-9));
+      }
     }
   });
 
@@ -111,6 +117,7 @@ void main() {
         root: root,
         style: style,
         elapsedSeconds: elapsed,
+        durationSeconds: 60,
         playing: playing,
         reducedMotion: false,
         fallback: const Center(child: Text('Lightweight')),
@@ -128,10 +135,17 @@ void main() {
     expect(lastFrame()['field'], 'sphere');
     expect(lastFrame()['overlay'], false);
     expect(lastFrame()['playing'], true);
+    expect(lastFrame()['expansion'], 1);
     await tester.pumpWidget(host(GuidedNativeStyle.energyBall, 37, false));
     await tester.pump();
     expect(lastFrame()['motion_ms'], 37000);
     expect(lastFrame()['playing'], false);
+    await tester.pumpWidget(host(GuidedNativeStyle.energyBall, 54, false));
+    await tester.pump();
+    expect(lastFrame()['expansion'], closeTo(.5, 1e-9)); // paused seek, contracting
+    await tester.pumpWidget(host(GuidedNativeStyle.energyBall, 0, false));
+    await tester.pump();
+    expect(lastFrame()['expansion'], 0);
     admitFrame = false;
     await tester.pumpWidget(host(GuidedNativeStyle.energyBall, 40, true));
     await tester.pump();

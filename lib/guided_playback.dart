@@ -6,7 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'guided_visual_slots.dart';
 import 'guided_native_practice.dart';
-import 'stillwater_labs.dart' show stillwaterLabsBuild;
+import 'stillwater_labs.dart' show stillwaterLabsBuild, energyBallPhaseLabel;
+import 'energy_ball_cycle.dart';
 import 'paths_copy.dart';
 import 'paths_model.dart';
 import 'paths_surface.dart';
@@ -180,11 +181,30 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
         MediaQuery.reduceMotionOf(context) || (map?.reduced ?? false);
     final phase = cue == null ? 0.0 :
         (_transport.seconds - cue.startFrame / timelineRate).clamp(0.0, 86400.0).toDouble();
+    final duration = cue == null ? 0.0 : (cue.endFrame - cue.startFrame) / timelineRate;
+    final ballReduced = reduced || !_ball.motion || (_preferRebal && !_rebal.motion);
+    final ballSample = EnergyBallCycle.atPosition(
+      EnergyBallCycle.positionMs(phase, duration),
+      reducedMotion: ballReduced,
+    );
     Widget lightweight(bool transparent) => box
         ? GuidedBlockBox(preferences: _box, transparentBackground: transparent)
-        : _preferRebal
-          ? GuidedBlockRebal(preferences: _rebal, elapsedSeconds: phase, playing: running, reducedMotion: reduced, transparentBackground: transparent)
-          : GuidedBlockEnergyBall(preferences: _ball, elapsedSeconds: phase, playing: running, reducedMotion: reduced, transparentBackground: transparent);
+        : Stack(
+          fit: StackFit.expand,
+          children: [
+            GuidedBlockEnergyBall(
+              preferences: _ball, elapsedSeconds: phase, durationSeconds: duration,
+              playing: running, reducedMotion: ballReduced,
+              transparentBackground: transparent,
+            ),
+            if (_preferRebal && ballSample.rebalOverlay)
+              GuidedBlockRebal(
+                preferences: _rebal, elapsedSeconds: phase, playing: running,
+                reducedMotion: ballReduced, transparentBackground: true,
+                overlayOnly: true,
+              ),
+          ],
+        );
     return PopScope(
       canPop: !_full,
       onPopInvokedWithResult: (popped, _) {
@@ -215,9 +235,10 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                         testNativeOverride: widget.testNativeOverride,
                         style: box ? GuidedNativeStyle.box : _preferRebal ? GuidedNativeStyle.rebal : GuidedNativeStyle.energyBall,
                         elapsedSeconds: phase,
+                        durationSeconds: duration,
                         playing: running,
                         reducedMotion: reduced ||
-                            (field && (_preferRebal ? !_rebal.motion : !_ball.motion)) ||
+                            (field && ballReduced) ||
                             (box && !_box.motion),
                         fallback: lightweight(false),
                       ),
@@ -263,6 +284,11 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                         if (slot != null)
                           Text(pathsCopy(context, slot), key: const Key('guided-current-block'), style: Theme.of(context).textTheme.titleMedium),
                         Text(pacingCopy(context, 'Block synchronized · narration phase timing unavailable', 'Sincronizado por bloque · ritmo de narración no disponible', 'Sincronizado por bloco · ritmo da narração indisponível', 'Synchronisé par bloc · repères de narration indisponibles', '区块同步 · 无旁白阶段时序')),
+                        if (field)
+                          Text(
+                            '${energyBallPhaseLabel(context, ballSample.phase, rebal: _preferRebal)} · ${(ballSample.expansion * 100).round()}%',
+                            key: const Key('guided-energy-ball-phase'),
+                          ),
                         if (canNative || field)
                           Wrap(
                             alignment: WrapAlignment.center,
