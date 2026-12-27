@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import 'guided_visual_slots.dart';
+import 'guided_native_practice.dart';
+import 'stillwater_labs.dart' show stillwaterLabsBuild;
 import 'paths_copy.dart';
 import 'paths_model.dart';
 import 'paths_surface.dart';
@@ -45,7 +47,13 @@ class GuidedPlaybackPlan {
       final slot = guidedPreparationSlot(block)?.slot ??
           (level == null ? null : 'focus.$level');
       if (slot != null && pathsSlots.contains(slot)) {
-        cues.add(GuidedBlockCue(slot, start, end.clamp(0, stop).toInt()));
+        final clipped = end.clamp(0, stop).toInt();
+        if (cues.isNotEmpty && cues.last.slot == slot && cues.last.endFrame == start) {
+          final prior = cues.removeLast();
+          cues.add(GuidedBlockCue(slot, prior.startFrame, clipped));
+        } else {
+          cues.add(GuidedBlockCue(slot, start, clipped));
+        }
       }
       start = end;
     }
@@ -85,12 +93,15 @@ class GuidedPlaybackPage extends StatefulWidget {
   const GuidedPlaybackPage({
     super.key, required this.root, required this.plan,
     required this.readTransport, this.onToggle, this.forceLightweight = false,
+    this.testNativeOverride = false,
   });
   final Directory root;
   final GuidedPlaybackPlan plan;
   final GuidedTransport Function() readTransport;
   final VoidCallback? onToggle;
   final bool forceLightweight;
+  @visibleForTesting
+  final bool testNativeOverride;
   @override
   State<GuidedPlaybackPage> createState() => _GuidedPlaybackPageState();
 }
@@ -100,8 +111,9 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
   PathsMap? _paths;
   VisualPracticePreferences _ball = const VisualPracticePreferences();
   BoxChoices _box = const BoxChoices();
+  RebalChoices _rebal = const RebalChoices();
   GuidedTransport _transport = (seconds: 0, active: false, playing: false);
-  bool _full = false, _visible = true;
+  bool _full = false, _visible = true, _preferLightweight = false, _preferRebal = false;
   @override
   void initState() {
     super.initState();
@@ -116,7 +128,8 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
       final paths = await PathsMapStore(widget.root).load();
       final ball = await LocalVisualPracticePreferences(widget.root).load();
       final box = await LocalModulePreferences(widget.root).loadBox();
-      if (mounted) setState(() { _paths = paths; _ball = ball; _box = box; });
+      final rebal = await LocalModulePreferences(widget.root).loadRebal();
+      if (mounted) setState(() { _paths = paths; _ball = ball; _box = box; _rebal = rebal; });
     } catch (_) {
       if (mounted) setState(() => _paths = PathsMap());
     }
@@ -156,12 +169,22 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
     final map = _paths;
     final cue = _transport.active ? widget.plan.at(_transport.seconds) : null;
     final slot = cue?.slot;
-    final background = slot != null && map != null && !map.off(slot);
+    final field = slot == 'part.energy-ball';
+    final box = slot == 'part.preparation';
+    final canNative = (field || box) && !widget.forceLightweight &&
+        (widget.testNativeOverride || (Platform.isAndroid && stillwaterLabsBuild));
+    final nativeForeground = canNative && !_preferLightweight;
+    final background = !nativeForeground && slot != null && map != null && !map.off(slot);
     final running = _visible && _transport.active && _transport.playing;
     final reduced = MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.reduceMotionOf(context) || (map?.reduced ?? false);
     final phase = cue == null ? 0.0 :
         (_transport.seconds - cue.startFrame / timelineRate).clamp(0.0, 86400.0).toDouble();
+    Widget lightweight(bool transparent) => box
+        ? GuidedBlockBox(preferences: _box, transparentBackground: transparent)
+        : _preferRebal
+          ? GuidedBlockRebal(preferences: _rebal, elapsedSeconds: phase, playing: running, reducedMotion: reduced, transparentBackground: transparent)
+          : GuidedBlockEnergyBall(preferences: _ball, elapsedSeconds: phase, playing: running, reducedMotion: reduced, transparentBackground: transparent);
     return PopScope(
       canPop: !_full,
       onPopInvokedWithResult: (popped, _) {
@@ -185,19 +208,21 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                         running: running,
                         forceLightweight: widget.forceLightweight,
                       ),
-                    if (slot == 'part.energy-ball')
-                      GuidedBlockEnergyBall(
-                        preferences: _ball,
+                    if (nativeForeground)
+                      GuidedNativePractice(
+                        key: ValueKey('guided-native-${box ? "box" : _preferRebal ? "rebal" : "sphere"}'),
+                        root: widget.root,
+                        testNativeOverride: widget.testNativeOverride,
+                        style: box ? GuidedNativeStyle.box : _preferRebal ? GuidedNativeStyle.rebal : GuidedNativeStyle.energyBall,
                         elapsedSeconds: phase,
                         playing: running,
-                        reducedMotion: reduced,
-                        transparentBackground: background,
+                        reducedMotion: reduced ||
+                            (field && (_preferRebal ? !_rebal.motion : !_ball.motion)) ||
+                            (box && !_box.motion),
+                        fallback: lightweight(false),
                       ),
-                    if (slot == 'part.preparation')
-                      GuidedBlockBox(
-                        preferences: _box,
-                        transparentBackground: background,
-                      ),
+                    if ((field || box) && !nativeForeground)
+                      lightweight(background),
                     if (cue == null || (map != null && !background && slot != 'part.energy-ball' && slot != 'part.preparation'))
                       Center(child: Padding(
                         padding: const EdgeInsets.all(20),
@@ -238,6 +263,37 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                         if (slot != null)
                           Text(pathsCopy(context, slot), key: const Key('guided-current-block'), style: Theme.of(context).textTheme.titleMedium),
                         Text(pacingCopy(context, 'Block synchronized · narration phase timing unavailable', 'Sincronizado por bloque · ritmo de narración no disponible', 'Sincronizado por bloco · ritmo da narração indisponível', 'Synchronisé par bloc · repères de narration indisponibles', '区块同步 · 无旁白阶段时序')),
+                        if (canNative || field)
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 6,
+                            children: [
+                              if (canNative) ChoiceChip(
+                                key: const Key('guided-style-3d'),
+                                label: Text(pacingCopy(context, '3D foreground', 'Primer plano 3D', 'Primeiro plano 3D', 'Premier plan 3D', '3D 前景')),
+                                selected: !_preferLightweight,
+                                onSelected: (_) => setState(() => _preferLightweight = false),
+                              ),
+                              if (canNative) ChoiceChip(
+                                key: const Key('guided-style-lightweight'),
+                                label: Text(pacingCopy(context, 'Lightweight + Paths', 'Vista sencilla + Caminos', 'Vista simples + Caminhos', 'Vue simple + Chemins', '轻量画面 + 路径')),
+                                selected: _preferLightweight,
+                                onSelected: (_) => setState(() => _preferLightweight = true),
+                              ),
+                              if (field)
+                                ChoiceChip(
+                                  key: const Key('guided-style-rebal'),
+                                  label: const Text('REBAL'),
+                                  selected: _preferRebal,
+                                  onSelected: (v) => setState(() => _preferRebal = v),
+                                ),
+                            ],
+                          ),
+                        if (nativeForeground)
+                          Text(
+                            pacingCopy(context, '3D foreground temporarily replaces Paths for this block.', 'El primer plano 3D sustituye temporalmente Caminos en este bloque.', 'O primeiro plano 3D substitui temporariamente Caminhos neste bloco.', 'Le premier plan 3D remplace temporairement Chemins dans ce bloc.', '此区块的 3D 前景暂时代替路径背景。'),
+                            textAlign: TextAlign.center,
+                          ),
                         Text('${_clock(_transport.seconds)} / ${_clock(widget.plan.totalFrames / timelineRate)}'),
                         if (_transport.active && widget.onToggle != null)
                           OutlinedButton(

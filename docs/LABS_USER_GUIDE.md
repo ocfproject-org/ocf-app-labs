@@ -94,10 +94,18 @@ or manual visual timing setup. The current block appears automatically, seeks
 and pauses follow the actual transport, and leaving the visual view does not
 stop audio. A separate full-screen control is available.
 
-The Energy Ball and conversion box are symbolic block illustrations; Paths
-uses the saved background assignments for identified blocks and respects
-reduced-motion choices. Unidentified blocks show a gap, not an invented cue.
-This is **block synchronization**, not narration-phase synchronization. Generic
+During an identified Energy Ball or conversion-box block, the default supported
+Android view uses the actual Stillwater 3D field (Energy Ball or selectable
+REBAL) or the existing hinged 3D chest with its local saved design when
+available. The foreground temporarily replaces Paths to avoid running two
+native renderers. Choose **Lightweight + Paths** instead to retain that
+block's background; a native-renderer failure explicitly falls back to a
+lightweight illustration. The field's continuous motion follows the native
+playback clock. The chest remains a block illustration rather than inventing
+lid or item-placement cue phases. Paths uses the saved background assignments
+for other identified blocks and respects reduced-motion choices. Unidentified
+blocks show a gap, not an invented cue. This is **block synchronization**, not
+narration-phase synchronization. Generic
 saved timelines retain their existing portable format; only explicitly
 identified preparation blocks in the current compiled Focus Journey and typed
 Focus metadata can be synchronized. Reopen an editable Focus Journey from its

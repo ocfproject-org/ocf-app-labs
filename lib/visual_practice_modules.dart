@@ -1900,6 +1900,36 @@ class _BoxPainter extends CustomPainter {
       old.prefs != prefs || old.stage != stage;
 }
 
+/// Lightweight block-bound REBAL illustration with the existing local style.
+class GuidedBlockRebal extends StatelessWidget {
+  const GuidedBlockRebal({
+    super.key,
+    required this.preferences,
+    required this.elapsedSeconds,
+    required this.playing,
+    required this.reducedMotion,
+    required this.transparentBackground,
+  });
+  final RebalChoices preferences;
+  final double elapsedSeconds;
+  final bool playing, reducedMotion, transparentBackground;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: elapsedSeconds),
+    duration: playing && !reducedMotion && preferences.motion
+        ? const Duration(milliseconds: 150) : Duration.zero,
+    builder: (_, seconds, _) => CustomPaint(
+      painter: _RebalPainter(
+        preferences,
+        AlwaysStoppedAnimation(reducedMotion || !preferences.motion ? 0 : (seconds / 12) % 1),
+        playing && !reducedMotion && preferences.motion,
+        transparentBackground: transparentBackground,
+      ),
+      child: const SizedBox.expand(),
+    ),
+  );
+}
+
 class _RebalPainter extends CustomPainter {
   _RebalPainter(
     this.prefs,
