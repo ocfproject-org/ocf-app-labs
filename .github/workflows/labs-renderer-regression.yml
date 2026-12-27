@@ -1,0 +1,44 @@
+name: Labs renderer clock and asset regression
+
+on:
+  pull_request:
+    paths:
+      - 'android/app/src/stillwater/**'
+      - 'lib/paths_surface.dart'
+      - 'lib/stillwater_labs.dart'
+      - 'tools/renderer_frame_pacing.py'
+      - 'tools/test_stillwater_runtime.cjs'
+      - 'tools/paths/**'
+      - 'docs/third-party/stillwater*/**'
+      - 'packaging/check-stillwater-assets.py'
+      - 'packaging/test/test_stillwater_assets.py'
+      - '.github/workflows/labs-renderer-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: labs-renderer-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  renderer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify exact supplied assets and changing field geometry
+        run: |
+          python3 -m unittest discover -s packaging/test -p test_stillwater_assets.py
+          node tools/test_stillwater_runtime.cjs
+      - name: Verify live offline Paths and host-clock pacing
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/ocf-browser" --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          export NODE_PATH="$RUNNER_TEMP/ocf-browser/node_modules"
+          test -x /usr/bin/google-chrome
+          node tools/paths/test_host.cjs
+          node tools/paths/test_frame_pacing.cjs
