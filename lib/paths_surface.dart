@@ -59,7 +59,9 @@ class _PathsSurfaceState extends State<PathsSurface>
       _visible = true,
       _routeVisible = true;
   int _generation = 0, _attempts = 0;
-  String? _installedMap;
+  String? _installedMap, _encodedMap;
+  PathsMap? _encodedSource;
+  bool? _encodedReduced;
   bool get _fallback =>
       widget.forceLightweight || !Platform.isAndroid || _failed;
   @override
@@ -157,14 +159,24 @@ class _PathsSurfaceState extends State<PathsSurface>
         setState(() => _ready = true);
         _dirty = true;
       }
-      if (!_dirty && !widget.running) return;
+      // Polling discovers readiness, route changes and pending updates. An
+      // unchanged host clock is not another animation frame: the native
+      // renderer advances on its own RAF clock between changed snapshots.
+      if (!_dirty) return;
       _dirty = false;
       final reduced =
           MediaQuery.disableAnimationsOf(context) || widget.map.reduced;
-      final map = reduced == widget.map.reduced
-          ? widget.map
-          : widget.map.changed(reduced: reduced);
-      final encoded = jsonEncode(map.kitJson());
+      if (!identical(_encodedSource, widget.map) ||
+          _encodedReduced != reduced ||
+          _encodedMap == null) {
+        final map = reduced == widget.map.reduced
+            ? widget.map
+            : widget.map.changed(reduced: reduced);
+        _encodedMap = jsonEncode(map.kitJson());
+        _encodedSource = widget.map;
+        _encodedReduced = reduced;
+      }
+      final encoded = _encodedMap!;
       if (encoded != _installedMap) {
         if (await ch.invokeMethod<bool>('setMap', encoded) != true)
           throw StateError('Map rejected');

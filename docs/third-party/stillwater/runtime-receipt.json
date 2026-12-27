@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "input_zip_sha256": "0caf3d09139c3c92433e6ba69e35036e1907144eb74197d17df83d330e4432e4",
-  "runtime_html_sha256": "1655475671932d0ed197511a1f8ebb8d5e2cd7d157033f81ad9dba6d95933bfd",
-  "runtime_html_bytes": 8730089,
+  "runtime_html_sha256": "be28b2304ba7c57da49231bb3bf67d97e8d5030d02be596ba597a5581b79ea03",
+  "runtime_html_bytes": 8733195,
   "reviewed_source_sha256": {
     "source/viewer.html": "0a942da942b895d33524901910f93dc7cdad0cd4e16f4f0dc4e128e66fe4f84b",
     "source/viewer.js": "67d14548c2f471b8e2d2364d4849371b614090e8155c3c5c368826d544d894d9",
@@ -22,5 +22,6 @@
     "viewer_source_sha256": "6bfcc1181f150fbc15f579bae362f1d1b499a1824fbad9a06cec1b2eb0e9644f",
     "translations_sha256": "e0474ecaec0fd8f46fd25b6f9e9cd472703af7abc037f8f84b58fd16e41b1572",
     "redistribution": "User confirmed public redistribution under existing OCF Labs project license (2026-12-26)"
-  }
+  },
+  "frame_pacing_adapter_sha256": "453f7b29ff194566514dd03491f0ccbc0966fb44b9af2a737c58b9037a3c7195"
 }

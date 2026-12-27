@@ -71,8 +71,11 @@ private object StillwaterProtocol {
             allowed(o,"tint",TINTS) && allowed(o,"quality",QUALITY) && allowed(o,"region",REGIONS)
     }
     fun frame(o: JSONObject): Boolean {
-        if (keys(o) != setOf("position_ms","pose","field","expansion","overlay","selected","system",
-                "labels","region","centers","reducedMotion")) return false
+        val original = setOf("position_ms","pose","field","expansion","overlay","selected","system",
+                "labels","region","centers","reducedMotion")
+        val live = original + setOf("motion_ms","playing")
+        if (keys(o) != original && keys(o) != live) return false
+        if (keys(o) == live && (!number(o,"motion_ms",0.0,86400000.0) || !bool(o,"playing"))) return false
         if (!number(o,"position_ms",0.0,86400000.0) ||
             !allowed(o,"pose",POSES) || !allowed(o,"field",FIELDS) ||
             !number(o,"expansion",0.0,1.0) || !bool(o,"overlay") ||

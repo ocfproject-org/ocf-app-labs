@@ -640,6 +640,7 @@ const ebOriginal=/* ENERGY_BAR_LESSON_BEGIN */{
 const ebTranslations={"es":{"arrive":["Prepárate","Comienza en Focus 10. Lleva tu atención a una mano abierta."],"point":["Encuentra el punto","Imagina un punto blanco de luz justo encima de tu palma."],"line":["Traza una línea","Deja que la luz se extienda suavemente en ambas direcciones."],"form":["Dale profundidad","Redondea la línea hasta percibir un cilindro de luz."],"hold":["Sostén la barra","Acércala. Percibe su calor, su peso o su vibración."],"turn":["Explora la forma","Gira la barra lentamente. Nota sus extremos redondos y su longitud."],"orange":["Naranja","Llena la barra de naranja y deja que vuelva al blanco."],"yellow":["Amarillo","Introduce el amarillo. Nota su cualidad y vuelve al blanco."],"green":["Verde","Deja que la barra brille en verde y recupera la luz blanca."],"blue":["Azul","Elige un azul vivo. Deja que retorne al blanco."],"red":["Rojo","Explora un rojo claro y restaura la luz blanca."],"switch":["Alterna la luz","Mantén la barra estable. Atenúala e ilumínala nuevamente a un ritmo tranquilo."],"charge":["Aumenta la carga","Imagina que los pulsos se aceleran. Deja que tu respiración siga su propio ritmo."],"steady":["Blanco estable","Percibe una corriente suave en una barra de luz blanca estable."],"release":["Suelta y observa","Suéltala. Retrocede un poco y nota el resplandor alrededor de la barra."],"float":["Mantenla disponible","Deja que flote libremente. Recuerda dónde encontrarla cuando la quieras de nuevo."]},"pt":{"arrive":["Acomode-se","Comece em Focus 10. Leve sua atenção a uma mão aberta."],"point":["Encontre o ponto","Imagine um ponto branco de luz logo acima da palma da mão."],"line":["Trace uma linha","Deixe a luz se estender suavemente nas duas direções."],"form":["Dê profundidade","Arredonde a linha até perceber um cilindro de luz."],"hold":["Segure a barra","Aproxime-a. Perceba seu calor, peso ou vibração."],"turn":["Explore a forma","Gire a barra lentamente. Observe suas extremidades arredondadas e seu comprimento."],"orange":["Laranja","Preencha a barra com laranja e deixe-a voltar ao branco."],"yellow":["Amarelo","Introduza o amarelo. Perceba sua qualidade e volte ao branco."],"green":["Verde","Deixe a barra brilhar em verde e traga de volta a luz branca."],"blue":["Azul","Escolha um azul vivo. Deixe-o voltar ao branco."],"red":["Vermelho","Explore um vermelho nítido e restaure a luz branca."],"switch":["Alterne a luz","Mantenha a barra firme. Atenue-a e ilumine-a novamente em ritmo tranquilo."],"charge":["Aumente a carga","Imagine os pulsos acelerando. Deixe sua respiração seguir seu próprio ritmo."],"steady":["Branco constante","Sinta uma corrente suave em uma barra de luz branca constante."],"release":["Solte e observe","Solte-a. Afaste-se um pouco e observe o brilho ao redor da barra."],"float":["Mantenha-a disponível","Deixe-a flutuar livremente. Lembre-se de onde encontrá-la quando a quiser novamente."]},"fr":{"arrive":["Installez-vous","Commencez en Focus 10. Portez votre attention sur une main ouverte."],"point":["Trouvez le point","Imaginez un point de lumière blanche juste au-dessus de votre paume."],"line":["Tracez une ligne","Laissez la lumière s’étendre doucement dans les deux directions."],"form":["Donnez du volume","Arrondissez la ligne jusqu’à percevoir un cylindre de lumière."],"hold":["Tenez la barre","Rapprochez-la. Percevez sa chaleur, son poids ou sa vibration."],"turn":["Explorez la forme","Faites tourner la barre lentement. Remarquez ses extrémités arrondies et sa longueur."],"orange":["Orange","Remplissez la barre d’orange, puis laissez-la redevenir blanche."],"yellow":["Jaune","Introduisez le jaune. Percevez sa qualité, puis revenez au blanc."],"green":["Vert","Laissez la barre briller en vert, puis ramenez la lumière blanche."],"blue":["Bleu","Choisissez un bleu vif. Laissez-le revenir au blanc."],"red":["Rouge","Explorez un rouge net, puis rétablissez la lumière blanche."],"switch":["Alternez la lumière","Tenez la barre immobile. Atténuez sa lumière, puis rallumez-la à un rythme tranquille."],"charge":["Augmentez la charge","Imaginez les pulsations qui accélèrent. Laissez votre respiration suivre son propre rythme."],"steady":["Blanc constant","Percevez un courant doux dans une barre de lumière blanche constante."],"release":["Lâchez et observez","Lâchez-la. Reculez un peu et remarquez la lueur autour de la barre."],"float":["Gardez-la disponible","Laissez-la flotter librement. Souvenez-vous où la retrouver quand vous en aurez envie."]}};
 let ebLesson=createEnergyBar(ebOriginal),ebMode=false,bar=null,systemReduce=false,ebGuided=false;
 let ebVisual=null,ebRequested=null,ebGain=1,ebPhase="steady",ebQuiet=0,ebDt=0,ebReset=false;
+let guidedMotion=null;
 const state={pose:'seated',field:'rebal',focus:'all',yaw:0,pitch:.075,zoom:1,
   clock:0,run:false,turn:false,overlay:false,clockwise:false,speed:1,tint:'multi',quality:'auto',level:'full',slow:false,region:'all',locale:'en',guide:null};
 
@@ -932,8 +933,8 @@ function rebal(time){
     const radius=frame.fieldRadius*(.76+.24*t);
     const rise=.136+.102*t;
     const original=i%9===0?gold:i%4===0?pearl:i%3===0?cyan:blue;
-    const side=tintColor(original);
-    function path(u){
+    const side=tintColor(original),goldTint=tintColor(gold),pearlTint=tintColor(pearl);
+    function path(u,out){
       let y,r;
       if(u<.15||u>.75){
         const a=u<.15?u/.15:(.90-u)/.15;
@@ -946,22 +947,30 @@ function rebal(time){
         y=(height+rise)*cos(h);
       }
       const theta=angle+(state.clockwise?1:-1)*(.43*u+.07*sin(9*u+6*k));
-      return xyz(base,r*cos(theta),y,r*sin(theta)-.011*pow(1-u,12));
+      const x=r*cos(theta),z=r*sin(theta)-.011*pow(1-u,12);
+      const a=frame.leftBody,b=frame.upBody,c=frame.frontBody;
+      out[0]=base[0]+x*a[0]+y*b[0]+z*c[0];
+      out[1]=base[1]+x*a[1]+y*b[1]+z*c[1];
+      out[2]=base[2]+x*a[2]+y*b[2]+z*c[2];
+      return out;
     }
-    let p=path(0);
+    let p=path(0,[0,0,0]),q=[0,0,0];
     for(let j=1;j<=steps;j++){
-      const u=.9*j/steps,q=path(u),end=min(u,.9-u);
+      const u=.9*j/steps,end=min(u,.9-u);
+      path(u,q);
       const alpha=(.097+.20*k)*(.64+.36*cos(9*u-6*time/12+3*k));
-      const front=dot(sub(q,base),eye);
-      line(p,q,end<.08?tintColor(gold):side,alpha*(front>.4?.34:1)*(.33+.67*min(1,end*12)));
-      p=q;
+      const front=(q[0]-base[0])*eye[0]+(q[1]-base[1])*eye[1]+(q[2]-base[2])*eye[2];
+      line(p,q,end<.08?goldTint:side,alpha*(front>.4?.34:1)*(.33+.67*min(1,end*12)));
+      const swap=p;p=q;q=swap;
     }
     for(let j=0;j<(state.level==='balanced'?4:8);j++){
       const u=(phase+noise(i*917+j+1))%1;
       if(u<.9){
-        const q=path(u),near=min(u,.9-u)<.116;
-        const intensity=dot(sub(q,base),eye)>.46?.34:1;
-        glow(q,near?tintColor(gold):j%3?tintColor(pearl):side,j===0?.037:.011+.009*t,(j===0?.72:.35)*intensity);
+        path(u,q);
+        const near=min(u,.9-u)<.116;
+        const front=(q[0]-base[0])*eye[0]+(q[1]-base[1])*eye[1]+(q[2]-base[2])*eye[2];
+        const intensity=front>.46?.34:1;
+        glow(q,near?goldTint:j%3?pearlTint:side,j===0?.037:.011+.009*t,(j===0?.72:.35)*intensity);
       }
     }
   }
@@ -982,13 +991,22 @@ function energyBall(time){
   for(let i=0;i<strands;i++){
     const angle=i*2.39996+time*.093;
     const e=cos(i*4.81),a=[cos(angle),0,sin(angle)],b=[-sin(angle)*sin(e),cos(e),cos(angle)*sin(e)];
-    const point=h=>plus(plus(origin,a,radius*cos(h)),b,radius*sin(h));
-    let p=point(0);
-    for(let j=1;j<=steps;j++){
-      const q=point(j*tau/steps);
-      line(p,q,tintColor(i%4?cyan:gold),density*(.026+.076*pow(1-Math.abs(dot(sub(q,origin),eye))/radius,3)));p=q;
+    const tint=tintColor(i%4?cyan:gold);
+    function point(h,out){
+      const x=radius*cos(h),y=radius*sin(h);
+      out[0]=origin[0]+a[0]*x+b[0]*y;
+      out[1]=origin[1]+a[1]*x+b[1]*y;
+      out[2]=origin[2]+a[2]*x+b[2]*y;
+      return out;
     }
-    for(let j=0;j<7;j++)glow(point(time*.17+j*3.5+angle),j===0?gold:pearl,.023,.41*density);
+    let p=point(0,[0,0,0]),q=[0,0,0];
+    for(let j=1;j<=steps;j++){
+      point(j*tau/steps,q);
+      const front=(q[0]-origin[0])*eye[0]+(q[1]-origin[1])*eye[1]+(q[2]-origin[2])*eye[2];
+      line(p,q,tint,density*(.026+.076*pow(1-Math.abs(front)/radius,3)));
+      const swap=p;p=q;q=swap;
+    }
+    for(let j=0;j<7;j++)glow(point(time*.17+j*3.5+angle,q),j===0?gold:pearl,.023,.41*density);
   }
   flush();gl.disable(gl.DEPTH_TEST);
   glow(spot('energy-ball-seed'),gold,.167,.55);
@@ -1035,7 +1053,7 @@ function drawChakras(time){
 }
 function labelPositions(){
   const labels=$('labels');
-  if(!$('showLabels').checked||!$('chakra').checked){labels.replaceChildren();return;}
+  if(!$('showLabels').checked||!$('chakra').checked){if(labels.childElementCount)labels.replaceChildren();return;}
   const factor=scale*canvas.clientWidth/canvas.width,w=canvas.clientWidth,h=canvas.clientHeight;
   const chosen=chakraIDs.filter(id=>state.focus==='all'||id===state.focus);
   const entries=chosen.map(id=>{
@@ -1096,10 +1114,14 @@ function render(){
   begin(light);gl.uniform1f(light.pixels,scale);
   gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
   if(bar){ebLesson.filaments(bar,(p,q,c,a)=>line(p,q,c,a*ebGain),(p,c,d,a)=>glow(p,c,d,a*ebGain));flush();}
-  if(state.field==='rebal'||state.overlay)rebal(state.clock);
-  if(state.field==='sphere')energyBall(state.clock);
+  // The cue position is normalized to the authored sequence, but the
+  // field circulation/rotation has its own real-time phase. A 30-minute
+  // practice must not stretch one 12-second REBAL cycle to many minutes.
+  const motionTime=guidedMotion?guidedMotion.seconds:state.clock;
+  if(state.field==='rebal'||state.overlay)rebal(motionTime);
+  if(state.field==='sphere')energyBall(motionTime);
   gl.disable(gl.DEPTH_TEST);
-  if($('map').checked)systemMap(state.clock);
+  if($('map').checked)systemMap(motionTime);
   if($('chakra').checked)drawChakras(state.clock);
   flush();labelPositions();if(ebMode)ebUpdate();
 }
@@ -1222,7 +1244,11 @@ $('ebProgress').oninput=()=>ebSeek(Number($('ebProgress').value));
 $('ebChapter').onchange=()=>ebJump(Number($('ebChapter').value));
 $('ebLeft').oninput=sync;$('ebFollow').oninput=()=>{ebReset=true;sync();};
 $('ebReduce').oninput=()=>{if($('ebReduce').checked)state.turn=false;sync();};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&ebMode){state.run=false;sync();}});
+document.addEventListener('visibilitychange',()=>{
+  previous=0;
+  if(document.hidden&&guidedMotion)guidedMotion.running=false;
+  if(document.hidden&&ebMode){state.run=false;sync();}
+});
 window.OCF={
   energyBarMode(){if(ebMode)return;ebMode=true;state.field='off';state.overlay=false;$('chakra').checked=false;$('map').checked=false;state.run=false;state.turn=false;state.clock=0;$('ebLesson').hidden=false;ebLocalize();sync();},
   lessonGuided(value){if(!ebMode||typeof value!=='boolean')return false;
@@ -1255,12 +1281,16 @@ window.OCF={
     }
     if(opts.system==='off')$('map').checked=false;
     if([...$('system').options].some(o=>o.value===opts.system)){
-      $('map').checked=true;$('system').value=opts.system;art=null;
+      if(!$('map').checked||$('system').value!==opts.system)art=null;
+      $('map').checked=true;$('system').value=opts.system;
     }
     if(typeof opts.labels==='boolean')$('showLabels').checked=opts.labels;
     if(Number.isFinite(opts.yaw))state.yaw=opts.yaw;
     if(Number.isFinite(opts.pitch))state.pitch=clamp(opts.pitch,-1.52,1.52);
-    if(typeof opts.play==='boolean')state.run=opts.play;
+    if(typeof opts.play==='boolean'){
+      state.run=opts.play;
+      if(!opts.play&&guidedMotion)guidedMotion.running=false;
+    }
     if(typeof opts.overlay==='boolean')state.overlay=opts.overlay;
     if(typeof opts.clockwise==='boolean')state.clockwise=opts.clockwise;
     if(Number.isFinite(opts.speed))state.speed=clamp(opts.speed,.5,1.5);
@@ -1278,32 +1308,61 @@ window.OCF={
     labels:$('showLabels').checked,overlay:state.overlay,clockwise:state.clockwise,
     speed:state.speed,tint:state.tint,quality:state.quality,region:state.region};},
   status(){return {ready:$('error').hidden,slow:state.slow,pose:state.pose,level:state.level,
-    clock:state.clock,playing:state.run,selected:$('chakra').checked?state.focus:'off',
+    clock:state.clock,motionClock:guidedMotion?guidedMotion.seconds:state.clock,playing:state.run||Boolean(guidedMotion?.running),selected:$('chakra').checked?state.focus:'off',
     system:$('map').checked?$('system').value:'off',field:state.field,expansion:Number($('stageSize').value)/100,
     labelCount:$('labels').childElementCount,energyBar:ebMode,lessonGuided:ebGuided,lessonStep:ebMode?ebLesson.lesson.cues[ebLesson.cueIndex(state.clock)].id:null,hand:$('ebLeft').checked?'left':'right',reducedMotion:$('ebReduce').checked,closeup:$('ebFollow').checked,imageryHidden:$('stage').hidden,lessonColor:bar?bar.color:null,lessonPower:bar?bar.power:null,lessonBrightness:ebGain,lessonSettling:ebPhase!=="steady"};},
   locale(lang){state.locale=['en','es','pt','fr'].includes(lang)?lang:'en';localize();if(ebMode)ebLocalize();pose(state.pose);},
-  manual(){state.guide=null;state.run=false;sync();},
+  manual(){state.guide=null;guidedMotion=null;state.run=false;sync();},
   frame(opts){
     state.guide=Object.fromEntries(opts.centers.map(c=>[c.id,{strength:c.strength,color:c.color,elapsed_ms:c.elapsed_ms}]));
-    this.set({pose:opts.pose,field:opts.field,expansion:opts.expansion,chakra:opts.selected,
+    const changed=state.pose!==opts.pose||state.field!==opts.field||
+      !$('chakra').checked||state.focus!==opts.selected||
+      ($('map').checked?$('system').value:'off')!==opts.system||
+      $('showLabels').checked!==opts.labels||state.overlay!==opts.overlay||
+      state.region!==opts.region||state.run;
+    if(changed)this.set({pose:opts.pose,field:opts.field,expansion:opts.expansion,chakra:opts.selected,
       system:opts.system,labels:opts.labels,overlay:opts.overlay,region:opts.region,play:false});
+    else {
+      const expansion=100*clamp(opts.expansion,0,1);
+      if(Number($('stageSize').value)!==expansion){
+        $('stageSize').value=expansion;$('value').textContent=$('stageSize').value+'%';
+      }
+    }
     this.seek(opts.reducedMotion?0:opts.position_ms/1000);
+    // Older host samples remain exact stationary snapshots. A live guide
+    // sends a separate real-cycle phase and playing signal. Renderer RAF
+    // interpolates local motion between bridge snapshots, while the cue
+    // sample (including expansion and authored chakra state) remains exact.
+    if(Number.isFinite(opts.motion_ms)&&typeof opts.playing==='boolean'){
+      const seconds=opts.reducedMotion?0:opts.motion_ms/1000;
+      const playing=opts.playing&&!opts.reducedMotion;
+      if(guidedMotion&&guidedMotion.running&&playing&&seconds>=guidedMotion.host&&
+          Math.abs(seconds-guidedMotion.seconds)<=.45){
+        if(seconds!==guidedMotion.host)guidedMotion.correction=seconds-guidedMotion.seconds;
+        guidedMotion.host=seconds;
+      }else guidedMotion={seconds,host:seconds,running:playing,correction:0};
+    }else guidedMotion=null;
   }
 };
 let previous=0,recent=[];
 function animate(now){
-  if(state.run||renderNeeded||(ebMode&&ebPhase!=="steady")){
-    const dt=min(.1,max(0,(now-previous)*.001));ebDt=dt;
-    if(state.run&&previous>0&&state.quality==='auto'){
+  const realDt=previous?max(0,(now-previous)*.001):0,dt=min(.1,realDt);ebDt=dt;
+  if(guidedMotion?.running){
+    const adjustment=clamp(guidedMotion.correction,-realDt*.15,realDt*.15);
+    guidedMotion.seconds+=realDt+adjustment;guidedMotion.correction-=adjustment;
+  }
+  const movingGuide=guidedMotion?.running&&(state.field!=='off'||state.overlay||$('map').checked);
+  if(state.run||movingGuide||renderNeeded||(ebMode&&ebPhase!=="steady")){
+    if((state.run||movingGuide)&&previous>0&&state.quality==='auto'){
       recent.push(now-previous);if(recent.length>12)recent.shift();
       if(recent.length===12&&recent.filter(v=>v>40).length>=8){
         if(state.level==='full'){state.level='balanced';recent=[];sync();}
-        else {state.slow=true;state.run=false;sync();recent=[];}
+        else {if(!state.slow){state.slow=true;sync();}recent=[];}
       }
     }
-    if(state.run){state.clock+=dt*(ebMode?1:state.speed);
+    if(state.run){state.clock+=(ebMode?dt:realDt*state.speed);
       if(ebMode&&state.clock>=ebLesson.lesson.duration){state.clock=ebLesson.lesson.duration;state.run=false;sync();}
-      if(state.turn&&(!ebMode||!$('ebReduce').checked))state.yaw+=dt*.22;}
+      if(state.turn&&(!ebMode||!$('ebReduce').checked))state.yaw+=(ebMode?dt:realDt)*.22;}
     render();renderNeeded=false;
   }
   previous=now;requestAnimationFrame(animate);

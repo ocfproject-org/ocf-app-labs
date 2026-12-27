@@ -10,9 +10,10 @@
     "src/sky.js": "f9b75919cd61c0ee8cafb567b3b432b5eebb4014324b92f701c98ee7f98fa6e8",
     "src/woods.js": "83f3ec3c7c298e72754890fdea880dbed4a2c37d72086e2aec0ff9444879acf2"
   },
+  "frame_pacing_adapter_sha256": "453f7b29ff194566514dd03491f0ccbc0966fb44b9af2a737c58b9037a3c7195",
   "kit_sha256": "3c9b713979c14a807a3036d183b899c7515f48c61e404da391d372231f8ef5a7",
   "noise_sha256": "35ba68f5db0b37852260816eb037cfe6ea316828050c290190f15348af0e819a",
-  "runtime_html_sha256": "469c5e4a2585e90ed5cbfa4c60e901a8fb0e10c035c0af253ebf34884bccdb74",
+  "runtime_html_sha256": "0ef8fbdf70c0021f4c28a32ed061848efcc1b02af9894229ab06a1b049ba65f4",
   "source_html_sha256": "00abfd7224d5ddbd991addbed774781c53fe0de1ddbf971f1946b4f064bd7d75",
   "tile_sha256": {
     "aurora": "a5aaf228d77bb68af004ed6817033d543a4bb8d3999cb2c7f6327bc81b82483f",
