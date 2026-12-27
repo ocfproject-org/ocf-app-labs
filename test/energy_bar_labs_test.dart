@@ -229,6 +229,11 @@ void main() {
       resolveVisualAudioForPlayback(settings, library, items, {}, [official]),
       throwsFormatException,
     );
+    await path.writeAsBytes([]);
+    await expectLater(
+      resolveVisualAudioForPlayback(settings, library, items, {}, [official]),
+      throwsFormatException,
+    );
     await path.delete();
     await expectLater(
       resolveVisualAudioForPlayback(
@@ -239,6 +244,58 @@ void main() {
         [official],
       ),
       throwsFormatException,
+    );
+    // Signal-bed sources in an imported session pack used to work even when
+    // the same immutable source was a pinned official asset. Do not narrow
+    // that admission while adding the legacy ambience exception.
+    final packPath = File(
+      '${root.path}/session-packs/${'d' * 64}/media/${cached.key}',
+    );
+    await packPath.parent.create(recursive: true);
+    await packPath.writeAsBytes(bytes);
+    final packedSignal = LocalAudio(
+      hash,
+      'flac',
+      'Packed signal',
+      MediaRole.signalBed,
+      3,
+    );
+    await File('${packPath.path}.json')
+        .writeAsString(jsonEncode(packedSignal.toJson()));
+    final packedItems = await library.list();
+    expect(library.isStandalone(packedItems.single), false);
+    expect(
+      (await resolveVisualAudioForPlayback(settings, library, packedItems, {}, [
+        official,
+      ])).bed?.managedPath,
+      packPath.path,
+    );
+    final packedAmbience = cached.atPath(packPath.path);
+    await expectLater(
+      resolveVisualAudioForPlayback(
+        settings,
+        library,
+        [packedAmbience],
+        {},
+        [official],
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('Duplicate file choices retain original role and reject mismatched or scripted sources', () {
+    expect(isVisualAudioChoice(bed, MediaRole.signalBed, {}, {}), true);
+    expect(isVisualAudioChoice(narration, MediaRole.narration, {}, {}), true);
+    expect(isVisualAudioChoice(narration, MediaRole.signalBed, {}, {}), false);
+    expect(isVisualAudioChoice(bed, MediaRole.narration, {}, {}), false);
+    expect(isVisualAudioChoice(other, MediaRole.signalBed, {}, {}), false);
+    expect(
+      isVisualAudioChoice(other, MediaRole.signalBed, {}, {other.key}),
+      true,
+    );
+    expect(
+      isVisualAudioChoice(other, MediaRole.signalBed, {other.key}, {other.key}),
+      false,
     );
   });
 
