@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/guided_playback.dart';
+import 'package:ocf_preview/visual_recording_cues.dart';
+import 'package:ocf_preview/visual_practice_labs.dart';
 import 'package:ocf_preview/visual_practice_modules.dart';
 import 'package:ocf_preview/guided_visual_slots.dart';
 import 'package:ocf_preview/template_preparation.dart';
@@ -62,6 +64,95 @@ void main() {
     expect(GuidedPlaybackPlan.fromTimeline(timeline, [5,10,5,10,20].map((s)=>s*timelineRate).toList(), 2 * timelineRate)!.at(2), isNull);
   });
 
+  testWidgets('unmapped playback always offers ambient scenes, live switch, pause, seek and reopen choice', (tester) async {
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-unmapped-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    final plan = GuidedPlaybackPlan.withoutVerifiedCues(2198.0);
+    GuidedTransport transport = (seconds: 8, active: true, playing: true);
+    var choice = GuidedSceneChoice.automatic;
+    var toggles = 0;
+    Future<void> open() async {
+      await tester.pumpWidget(MaterialApp(home: GuidedPlaybackPage(root: root, plan: plan,
+        initialChoice: choice, onChoice: (v) => choice = v, forceLightweight: true,
+        readTransport: () => transport, onToggle: () => toggles++)));
+      await tester.pump();
+    }
+    await open();
+    final surface = find.byType(GuidedCosmicSurface);
+    expect(surface, findsOneWidget);
+    expect(find.text('Ambient visual · not synchronized to narration'), findsOneWidget);
+    expect(tester.widget<GuidedCosmicSurface>(surface).scene, GuidedSceneChoice.stars);
+    await tester.ensureVisible(find.byKey(const Key('guided-scene-nebula')));
+    await tester.tap(find.byKey(const Key('guided-scene-nebula')));
+    await tester.pump();
+    expect(choice, GuidedSceneChoice.nebula);
+    expect(tester.widget<GuidedCosmicSurface>(surface).scene, GuidedSceneChoice.nebula);
+    expect(toggles, 0);
+    transport = (seconds: 72, active: true, playing: false);
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(tester.widget<GuidedCosmicSurface>(surface).seconds, 72);
+    await tester.pumpWidget(const SizedBox());
+    await open();
+    expect(tester.widget<GuidedCosmicSurface>(surface).scene, GuidedSceneChoice.nebula);
+    await tester.ensureVisible(find.byKey(const Key('guided-scene-lightTunnel')));
+    await tester.tap(find.byKey(const Key('guided-scene-lightTunnel')));
+    await tester.pump();
+    expect(tester.widget<GuidedCosmicSurface>(surface).scene, GuidedSceneChoice.lightTunnel);
+    await tester.ensureVisible(find.byKey(const Key('guided-scene-automatic')));
+    await tester.tap(find.byKey(const Key('guided-scene-automatic')));
+    await tester.pump();
+    expect(tester.widget<GuidedCosmicSurface>(surface).scene, GuidedSceneChoice.stars);
+    expect(toggles, 0);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('real exact map opens at 0:08 and transitions to cue scenes, gaps and back-seek', (tester) async {
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-recording-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    final record = VerifiedRecordingVisualCues.decodeReviewed(reviewedRecordingVisualCueRecords.first);
+    final plan = GuidedPlaybackPlan.fromRecording(record);
+    GuidedTransport transport = (seconds: 8, active: true, playing: true);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaterialApp(home: GuidedPlaybackPage(root: root, plan: plan,
+        forceLightweight: true, readTransport: () => transport)));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+    expect(find.text('Ambient visual · next verified cue 0:49'), findsOneWidget);
+    Future<void> tick(double seconds, {bool playing = false}) async {
+      transport = (seconds: seconds, active: true, playing: playing);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 170)));
+      await tester.pump();
+    }
+    await tick(55);
+    expect(find.byType(GuidedBlockBox), findsOneWidget);
+    expect(find.text('Open the box'), findsOneWidget);
+    await tick(80);
+    expect(find.text('Place concerns inside'), findsOneWidget);
+    await tick(120);
+    expect(find.text('Close the box'), findsOneWidget);
+    await tick(150);
+    expect(find.byType(GuidedCosmicSurface), findsOneWidget);
+    await tick(679);
+    expect(find.byType(GuidedBlockEnergyBall), findsOneWidget);
+    expect(find.text('Begin at the heart center · 0%'), findsOneWidget);
+    await tick(714);
+    final middle = tester.widget<GuidedBlockEnergyBall>(find.byType(GuidedBlockEnergyBall)).cyclePositionMs!;
+    await tick(720);
+    expect(tester.widget<GuidedBlockEnergyBall>(find.byType(GuidedBlockEnergyBall)).cyclePositionMs!, greaterThan(middle));
+    await tick(978);
+    expect(find.textContaining('Optional action shown'), findsOneWidget);
+    await tick(989);
+    expect(find.byType(GuidedCosmicSurface), findsOneWidget);
+    await tick(679);
+    expect(find.text('Begin at the heart center · 0%'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('one live visual route follows transport, gaps, pause, seek and release without changing audio', (tester) async {
     final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-playback-')))!;
     addTearDown(() => root.delete(recursive: true));
@@ -96,6 +187,16 @@ void main() {
     await tester.pump();
     expect(find.text('Energy Ball'), findsOneWidget);
     final ballCanvas = find.byKey(const Key('guided-energy-ball-canvas'));
+    await tester.ensureVisible(find.byKey(const Key('guided-scene-nebula')));
+    await tester.tap(find.byKey(const Key('guided-scene-nebula')));
+    await tester.pump();
+    expect(ballCanvas, findsNothing);
+    expect(find.byType(GuidedCosmicSurface), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('guided-scene-automatic')));
+    await tester.tap(find.byKey(const Key('guided-scene-automatic')));
+    await tester.pump();
+    expect(ballCanvas, findsOneWidget);
+
     expect(find.text('Begin at the heart center · 0%'), findsOneWidget);
     final startPainter = tester.widget<CustomPaint>(ballCanvas).painter!;
     transport = (seconds: 7.7, active: true, playing: false);

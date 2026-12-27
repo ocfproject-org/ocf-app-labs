@@ -84,6 +84,51 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('recording box restores private design and drives exact phase positions without local playback', (tester) async {
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-recording-box-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final channels = <MethodChannel>[];
+    final calls = <(String,Object?)>[];
+    messenger.setMockMethodCallHandler(SystemChannels.platform_views, (call) async {
+      if (call.method == 'create') {
+        final args = call.arguments as Map;
+        final ch = MethodChannel('${args['viewType']}/${args['id']}');
+        channels.add(ch);
+        messenger.setMockMethodCallHandler(ch, (call) async {
+          calls.add((call.method,call.arguments));
+          return call.method == 'status' ? '{"chosenCount":13}' : true;
+        });
+      }
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
+      for (final ch in channels) messenger.setMockMethodCallHandler(ch, null);
+    });
+    Widget host(String phase, double progress) => MaterialApp(home: Scaffold(body: GuidedNativePractice(
+      root: root, style: GuidedNativeStyle.box, elapsedSeconds: 0, durationSeconds: 1,
+      playing: false, reducedMotion: false, fallback: const Text('fallback'),
+      recordingBoxPhase: phase, recordingBoxProgress: progress, testNativeOverride: true)));
+    await tester.runAsync(() async {
+      await tester.pumpWidget(host('open', .5));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+    expect(calls.any((c) => c.$1 == 'restoreDesign'), isTrue);
+    double lastPosition() => (calls.lastWhere((c) => c.$1 == 'position').$2 as num).toDouble();
+    expect(lastPosition(), closeTo(80 * guidedRecordingBoxPosition('open', .5, 13), 1e-8));
+    await tester.pumpWidget(host('place', .5)); await tester.pump();
+    expect(lastPosition(), closeTo(80 * guidedRecordingBoxPosition('place', .5, 13), 1e-8));
+    await tester.pumpWidget(host('close', .5)); await tester.pump();
+    expect(lastPosition(), closeTo(80 * guidedRecordingBoxPosition('close', .5, 13), 1e-8));
+    await tester.pumpWidget(host('open', 0)); await tester.pump();
+    expect(lastPosition(), 0);
+    expect(calls.any((c) => c.$1 == 'play'), isFalse);
+    await tester.pumpWidget(const SizedBox()); await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('native guided foreground sends real transport, then explicit lightweight fallback; box restores only local design', (tester) async {
     final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-native-')))!;
     addTearDown(() => root.delete(recursive: true));

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 
+import 'official.dart';
+
 /// Distinguish heart-centered sphere from crown/outside-body REBAL.
 enum RecordingVisualScene { conversionBox, energyBall, rebal, energyBar, livingBodyMap, chakras }
 
@@ -94,7 +96,28 @@ class VerifiedRecordingVisualCues {
   }
 }
 
-/// Held until exact, authorized recording cue receipts and scene adapters
-/// are reviewed. The current catalog supplies no such timestamp maps.
-/// Do not infer from the 80/26-second original interactive examples.
-const List<String> reviewedRecordingVisualCueRecords = [];
+/// Reviewed measured source captions: docs/visual-recording-energy-ball-receipt.json.
+/// No title matching or arbitrary local recording inference.
+const List<String> reviewedRecordingVisualCueRecords = [
+  r'''{"schema":1,"assetId":"asset-dcc4f79302ede3577fe4701bfa97306dc80b9f4338e0f2c2e4da28b3cfd93975","assetSha":"40b31fb003354e375e7bdd5732d4ccfc14711f2c293a4722861c9840255ed655","publicationManifestSha":"d8570d6083d7253a47da93f3cc6a819c19c8e1af7a21d9f4024bb8286793bab0","sourceCueReceiptSha":"3b16548431a43817258a0664471592f53fb30ac401dd3994e8f78fd3cb49109c","durationMs":2198537,"cues":[{"scene":"conversionBox","phase":"open","startMs":49480,"endMs":75520},{"scene":"conversionBox","phase":"place","startMs":75520,"endMs":119880},{"scene":"conversionBox","phase":"close","startMs":119880,"endMs":146080},{"scene":"energyBall","phase":"heart","startMs":678519,"endMs":705969},{"scene":"energyBall","phase":"expand","startMs":705969,"endMs":722069},{"scene":"energyBall","phase":"surround","startMs":722069,"endMs":739019},{"scene":"energyBall","phase":"breath-expand","startMs":739019,"endMs":757309},{"scene":"energyBall","phase":"circulate","startMs":757309,"endMs":970819},{"scene":"energyBall","phase":"optional-withdraw","startMs":970819,"endMs":987019},{"scene":"energyBall","phase":"optional-expand","startMs":1006659,"endMs":1012419},{"scene":"energyBall","phase":"circulate","startMs":1016179,"endMs":1230998},{"scene":"energyBall","phase":"optional-expand","startMs":1435058,"endMs":1441458},{"scene":"energyBall","phase":"optional-withdraw","startMs":1467058,"endMs":1478818},{"scene":"energyBall","phase":"optional-expand","startMs":1507338,"endMs":1513738},{"scene":"energyBall","phase":"optional-withdraw","startMs":1539338,"endMs":1551098},{"scene":"energyBall","phase":"optional-expand","startMs":1864877,"endMs":1871277},{"scene":"energyBall","phase":"optional-withdraw","startMs":1896877,"endMs":1908637},{"scene":"energyBall","phase":"optional-expand","startMs":1982157,"endMs":1988557},{"scene":"energyBall","phase":"optional-withdraw","startMs":2014157,"endMs":2025917}]}''',
+  r'''{"schema":1,"assetId":"asset-615be1781932ec6b097e383660a8c465a2a02ff86719397728c767f2ef8b6375","assetSha":"b8c0429502dd5e7f6f8e0f92cbdaad9efd6b2738cec0b8cdb47949ac902c12d3","publicationManifestSha":"d8570d6083d7253a47da93f3cc6a819c19c8e1af7a21d9f4024bb8286793bab0","sourceCueReceiptSha":"3b16548431a43817258a0664471592f53fb30ac401dd3994e8f78fd3cb49109c","durationMs":2198570,"cues":[{"scene":"conversionBox","phase":"open","startMs":49480,"endMs":75520},{"scene":"conversionBox","phase":"place","startMs":75520,"endMs":119880},{"scene":"conversionBox","phase":"close","startMs":119880,"endMs":146080},{"scene":"energyBall","phase":"heart","startMs":678519,"endMs":705969},{"scene":"energyBall","phase":"expand","startMs":705969,"endMs":722069},{"scene":"energyBall","phase":"surround","startMs":722069,"endMs":739019},{"scene":"energyBall","phase":"breath-expand","startMs":739019,"endMs":757309},{"scene":"energyBall","phase":"circulate","startMs":757309,"endMs":970819},{"scene":"energyBall","phase":"optional-withdraw","startMs":970819,"endMs":987019},{"scene":"energyBall","phase":"optional-expand","startMs":1006659,"endMs":1012419},{"scene":"energyBall","phase":"circulate","startMs":1016179,"endMs":1230998},{"scene":"energyBall","phase":"optional-expand","startMs":1435058,"endMs":1441458},{"scene":"energyBall","phase":"optional-withdraw","startMs":1467058,"endMs":1478818},{"scene":"energyBall","phase":"optional-expand","startMs":1507338,"endMs":1513738},{"scene":"energyBall","phase":"optional-withdraw","startMs":1539338,"endMs":1551098},{"scene":"energyBall","phase":"optional-expand","startMs":1864877,"endMs":1871277},{"scene":"energyBall","phase":"optional-withdraw","startMs":1896877,"endMs":1908637},{"scene":"energyBall","phase":"optional-expand","startMs":1982157,"endMs":1988557},{"scene":"energyBall","phase":"optional-withdraw","startMs":2014157,"endMs":2025917}]}''',
+];
+
+VerifiedRecordingVisualCues? reviewedRecordingCuesFor(
+  OfficialAudio offer, OfficialRecordingFormat format,
+) {
+  final selected = offer.encoding(format);
+  if (selected == null || offer.durationSeconds == null) return null;
+  // OfficialAudio carries the canonical MP3 duration even for FLAC playback.
+  // Bind that canonical proof and the independently reviewed selected proof;
+  // never reuse a sibling's map by title or duration alone.
+  final records = reviewedRecordingVisualCueRecords.map(VerifiedRecordingVisualCues.decodeReviewed);
+  if (!records.any((r) => r.matches(exactAssetId: offer.assetId,
+      exactAssetSha: offer.sha, manifestSha: offer.manifestSha,
+      exactDurationMs: (offer.durationSeconds! * 1000).round()))) return null;
+  for (final r in records) {
+    if (r.assetId == selected.assetId && r.assetSha == selected.sha &&
+        r.publicationManifestSha == offer.manifestSha) return r;
+  }
+  return null;
+}

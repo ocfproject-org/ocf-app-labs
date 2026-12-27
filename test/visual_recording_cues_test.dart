@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
+import 'dart:io';
+import 'package:crypto/crypto.dart';
+import 'package:ocf_preview/official.dart';
+import 'package:ocf_preview/guided_playback.dart';
+import 'package:ocf_preview/energy_ball_cycle.dart';
+import 'package:ocf_preview/guided_native_practice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/visual_recording_cues.dart';
 
@@ -24,7 +30,46 @@ void main() {
     expect(map.at(8000)!.scene, RecordingVisualScene.rebal);
     expect(map.at(3000)!.scene, RecordingVisualScene.energyBall);
     expect(map.at(12000), isNull);
-    expect(reviewedRecordingVisualCueRecords, isEmpty); // do not advertise unsupported recordings
+    expect(reviewedRecordingVisualCueRecords, hasLength(2));
+  });
+  test('real published catalog exact both encodings, receipt and actual phase boundaries', () {
+    final offers = OfficialAudio.browse(File('assets/catalog/catalog.json').readAsBytesSync());
+    final offer = offers.singleWhere((o) => o.functionId == 'OCF-EXP-007' && o.edition == '0.3.0');
+    final receipt = sha256.convert(File('docs/visual-recording-energy-ball-receipt.json').readAsBytesSync()).toString();
+    for (final fmt in OfficialRecordingFormat.values) {
+      final record = reviewedRecordingCuesFor(offer, fmt)!;
+      expect(record.sourceCueReceiptSha, receipt);
+      final reviewed = jsonDecode(File('docs/visual-recording-energy-ball-receipt.json').readAsStringSync());
+      expect(record.cues.map((c) => {'scene':c.scene.name,'phase':c.phase,'startMs':c.startMs,'endMs':c.endMs}).toList(), reviewed['rows']);
+      expect(record.assetId, offer.encoding(fmt)!.assetId);
+      expect(record.assetSha, offer.encoding(fmt)!.sha);
+      expect(record.durationMs, fmt == OfficialRecordingFormat.flac ? 2198537 : 2198570);
+      final plan = GuidedPlaybackPlan.fromRecording(record);
+      expect(plan.trackClock, isTrue);
+      expect(plan.at(8), isNull);
+      expect(plan.at(49.480)!.recordingPhase, 'open');
+      expect(plan.at(75.520)!.recordingPhase, 'place');
+      expect(plan.at(119.880)!.recordingPhase, 'close');
+      expect(plan.at(146.080), isNull);
+      expect(plan.at(678.519)!.recordingPhase, 'heart');
+      expect(plan.at(705.969)!.ballPosition(705.969), EnergyBallCycle.expandStartMs);
+      expect(plan.at(709)!.ballPosition(709), lessThan(plan.at(718)!.ballPosition(718)));
+      expect(plan.at(757.309)!.recordingPhase, 'circulate');
+      expect(plan.at(978)!.recordingPhase, 'optional-withdraw');
+      expect(plan.at(978)!.ballPosition(978), greaterThan(EnergyBallCycle.withdrawStartMs));
+      expect(plan.at(989), isNull);
+      expect(plan.at(678.519)!.recordingPhase, 'heart'); // backwards seek
+      expect(plan.at(2200), isNull);
+    }
+    expect(reviewedRecordingCuesFor(offers.firstWhere((o) => o.functionId != 'OCF-EXP-007'), OfficialRecordingFormat.mp3), isNull);
+    final proofChanged = OfficialAudio.fromJson({...offer.toJson(), 'sha256': 'a' * 64});
+    expect(reviewedRecordingCuesFor(proofChanged, OfficialRecordingFormat.mp3), isNull);
+    for (final count in [1, 4, 12]) {
+      expect(guidedRecordingBoxPosition('open', 0, count), 0);
+      expect(guidedRecordingBoxPosition('open', 1, count), guidedRecordingBoxPosition('place', 0, count));
+      expect(guidedRecordingBoxPosition('place', 1, count), guidedRecordingBoxPosition('close', 0, count));
+      expect(guidedRecordingBoxPosition('close', 1, count), 1);
+    }
   });
   test('reject unbound, out-of-range, unknown or overlapping positions', () {
     for (final bad in [

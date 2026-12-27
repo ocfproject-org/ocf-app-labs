@@ -160,6 +160,7 @@ void main() {
           );
         }
         String? playedPath, playedId;
+        OfficialRecordingFormat? presentedFormat;
         final engine = NativeEngine();
         addTearDown(engine.dispose);
         tester.view.devicePixelRatio = 1;
@@ -171,7 +172,8 @@ void main() {
             home: OfficialPage(
               library: ManagedLibrary(root),
               engine: engine,
-              onStarted: (_, _, {temporary, metadataToken}) {},
+              onStarted: (_, _, {temporary, metadataToken}) => fail('Direct original must retain exact selected encoding'),
+              onOriginalPresented: (_, _, format, {temporary, metadataToken, localizedTitle}) => presentedFormat = format,
               playVerifiedOfficial: (item, path, _) {
                 playedId = item.assetId;
                 playedPath = path;
@@ -230,6 +232,7 @@ void main() {
           await _wait(tester, () => playedPath != null);
           expect(playedPath, endsWith('.${preferred.extension}'));
           expect(playedId, offer.assetId);
+          expect(presentedFormat, preferred);
           if (packed) {
             final packedPath = OfficialTransfer.editionAudioPath(
               OfficialTransfer.editionPath(root, offer.tag), offer,

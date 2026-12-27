@@ -19,6 +19,20 @@ import 'energy_ball_cycle.dart';
 
 enum GuidedNativeStyle { energyBall, rebal, box }
 
+/// The viewer's immutable sequence uses item-count + 2.5 normalized spans.
+/// The reviewed narration drives opening, all chosen items, then closing;
+/// their labels and count stay local and are not inferred from narration.
+double guidedRecordingBoxPosition(String phase, double progress, int count) {
+  final p = progress.clamp(0.0, 1.0);
+  final span = count + 2.5;
+  return switch (phase) {
+    'open' => p / span,
+    'place' => (1 + count * p) / span,
+    'close' => (count + 1 + 1.5 * p) / span,
+    _ => 0.0,
+  };
+}
+
 const _stillwaterType = 'org.ocfproject.ocf.labs/stillwater';
 
 /// The known typed preparation block owns the visual cycle's boundaries.
@@ -42,13 +56,17 @@ class GuidedNativePractice extends StatefulWidget {
     super.key, required this.root, required this.style,
     required this.elapsedSeconds, required this.durationSeconds, required this.playing,
     required this.reducedMotion, required this.fallback,
-    this.testNativeOverride = false,
+    this.testNativeOverride = false, this.cyclePositionMs,
+    this.recordingBoxPhase, this.recordingBoxProgress = 0,
   });
   final Directory root;
   final GuidedNativeStyle style;
   final double elapsedSeconds, durationSeconds;
   final bool playing, reducedMotion;
   final Widget fallback;
+  final int? cyclePositionMs;
+  final String? recordingBoxPhase;
+  final double recordingBoxProgress;
   @visibleForTesting
   final bool testNativeOverride;
   @override
@@ -74,10 +92,11 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
   @override
   void didUpdateWidget(covariant GuidedNativePractice old) {
     super.didUpdateWidget(old);
-    if (old.reducedMotion != widget.reducedMotion ||
+    if (old.reducedMotion != widget.reducedMotion || old.recordingBoxPhase != widget.recordingBoxPhase ||
+        old.recordingBoxProgress != widget.recordingBoxProgress ||
         (!_box && (old.playing != widget.playing ||
           old.elapsedSeconds != widget.elapsedSeconds ||
-          old.durationSeconds != widget.durationSeconds))) {
+          old.durationSeconds != widget.durationSeconds || old.cyclePositionMs != widget.cyclePositionMs))) {
       _dirty = true;
       unawaited(_sync());
     }
@@ -102,6 +121,10 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
             _privateReduced = await _loadBoxMotion();
             if (!current()) return;
             await channel.invokeMethod<bool>('restoreDesign');
+            if (widget.recordingBoxPhase != null &&
+                await channel.invokeMethod<bool>('duration', 80.0) != true) {
+              throw const FormatException('Box position unavailable');
+            }
           } else {
             final image = await LocalStillwaterAppearance(widget.root).load();
             if (!current()) return;
@@ -156,11 +179,24 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
           if (await ch.invokeMethod<bool>('motion', widget.reducedMotion || _privateReduced) != true) {
             throw const FormatException('Box motion setting unavailable');
           }
+          if (widget.recordingBoxPhase != null) {
+            final raw = await ch.invokeMethod<String>('status');
+            final state = raw == null ? null : jsonDecode(raw);
+            final count = state is Map ? state['chosenCount'] : null;
+            if (count is! int || count < 0 || count > 24) {
+              throw const FormatException('Box design state unavailable');
+            }
+            final position = guidedRecordingBoxPosition(widget.recordingBoxPhase!,
+                widget.recordingBoxProgress, count == 0 ? 4 : count);
+            if (await ch.invokeMethod<bool>('position', 80.0 * position) != true) {
+              throw const FormatException('Box phase unavailable');
+            }
+          }
         } else {
           final elapsed = widget.elapsedSeconds.isFinite
               ? (widget.elapsedSeconds * 1000).clamp(0.0, 86400000.0).toDouble()
               : 0.0;
-          final frame = _track!.frameAt(EnergyBallCycle.positionMs(
+          final frame = _track!.frameAt(widget.cyclePositionMs ?? EnergyBallCycle.positionMs(
             widget.elapsedSeconds, widget.durationSeconds));
           final payload = stillwaterFrame(
             frame,

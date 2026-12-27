@@ -21,6 +21,7 @@ import 'app_identity.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
 import 'guided_playback.dart';
+import 'visual_recording_cues.dart';
 import 'visual_practice_modules.dart';
 import 'energy_bar_audio.dart';
 import 'stillwater_labs.dart' show stillwaterLabsBuild;
@@ -611,6 +612,7 @@ class _ListeningPageState extends State<ListeningPage>
   Uint8List? _playingArtwork;
   CustomPresentation? _playingCustom;
   GuidedPlaybackPlan? _playingGuidedTimeline;
+  GuidedSceneChoice _guidedSceneChoice = GuidedSceneChoice.automatic;
   Future<Uint8List?>? _generatedCover;
 
   OfficialFocusBed? _playingQuickFocusBed;
@@ -631,6 +633,7 @@ class _ListeningPageState extends State<ListeningPage>
     _playingArtwork = null;
     _playingCustom = null;
     _playingGuidedTimeline = null;
+    _guidedSceneChoice = GuidedSceneChoice.automatic;
     _generatedCover = null;
   }
 
@@ -754,6 +757,7 @@ class _ListeningPageState extends State<ListeningPage>
     File? temporary,
     int? metadataToken,
     String? localizedTitle,
+    OfficialRecordingFormat? originalFormat,
   }) {
     _temporaryOfficialAudio = temporary;
     if (!mounted) return;
@@ -766,6 +770,10 @@ class _ListeningPageState extends State<ListeningPage>
           : asset.title;
       _playingMode = mode;
       _playingOfficial = true;
+      if (widget.visualPracticeLabs && originalFormat != null) {
+        final cues = reviewedRecordingCuesFor(asset, originalFormat);
+        if (cues != null) _playingGuidedTimeline = GuidedPlaybackPlan.fromRecording(cues);
+      }
     });
     _read();
     if (_state == PlaybackState.playing || _state == PlaybackState.paused) {
@@ -2740,6 +2748,10 @@ class _ListeningPageState extends State<ListeningPage>
         engine: engine,
         onStarted: _officialStarted,
         onPresented: _officialStarted,
+        onOriginalPresented: (asset, mode, format, {temporary, metadataToken, localizedTitle}) =>
+            _officialStarted(asset, mode, temporary: temporary,
+                metadataToken: metadataToken, localizedTitle: localizedTitle,
+                originalFormat: format),
         playVerifiedOfficial: _playVerifiedOfficial,
         practiceChanges: _practiceChanges,
         onCustomize: (template) =>
@@ -3937,36 +3949,25 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _openGuidedPlayback() async {
     final library = _library;
-    final plan = _playingGuidedTimeline;
     final engine = _engine;
-    if (!widget.visualPracticeLabs || library == null || engine == null) return;
-    if (plan == null) {
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(guidedPlaybackTitle(context)),
-          content: Text(guidedPlaybackUnavailable(context)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(MaterialLocalizations.of(context).okButtonLabel),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
+    if (!widget.visualPracticeLabs || library == null || engine == null ||
+        !_hasPlayback(engine.state)) return;
+    final plan = _playingGuidedTimeline ??= GuidedPlaybackPlan.withoutVerifiedCues(engine.playbackDuration);
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'now-playing/guided-visualization'),
         builder: (_) => GuidedPlaybackPage(
           root: library.root,
           plan: plan,
+          initialChoice: _guidedSceneChoice,
+          onChoice: (choice) {
+            if (identical(_playingGuidedTimeline, plan)) _guidedSceneChoice = choice;
+          },
           readTransport: () {
             final same = identical(_playingGuidedTimeline, plan) && identical(_engine, engine);
             final active = same && _hasPlayback(engine.state);
             return (
-              seconds: active ? engine.timelineElapsed : 0.0,
+              seconds: active ? (plan.recording != null ? engine.trackElapsed : plan.trackClock && engine.trackElapsed >= 0 ? engine.trackElapsed : engine.timelineElapsed) : 0.0,
               active: active,
               playing: active && engine.state == PlaybackState.playing,
             );
