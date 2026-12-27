@@ -149,7 +149,7 @@ void main() {
       expect(tester.widget<ChoiceChip>(material).selected, isTrue);
       expect(tester.widget<ChoiceChip>(material).onSelected, isNull);
       await tester.runAsync(() async {
-        await _tap(tester, 'Save appearance');
+        await tester.tap(find.byTooltip('Save appearance'));
         await Future<void>.delayed(const Duration(milliseconds: 80));
         await tester.pump();
       });

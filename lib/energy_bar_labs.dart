@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -11,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'visual_practice_labs.dart';
 import 'energy_bar_audio.dart';
 import 'engine.dart';
+import 'visual_guided_pacing.dart';
 
 // Canonical source: docs/third-party/energy-bar/lesson.json and translations.json.
 const energyBarLessonJson =
@@ -84,7 +87,8 @@ class EnergyBarLesson {
 
 /// A silent, standalone visual lesson. Never starts or changes session audio.
 class EnergyBarLabsPage extends StatefulWidget {
-  const EnergyBarLabsPage({super.key, this.audio});
+  const EnergyBarLabsPage({super.key, this.audio, this.root});
+  final Directory? root;
   final EnergyBarAudioAccess? audio;
   @override
   State<EnergyBarLabsPage> createState() => _EnergyBarLabsPageState();
@@ -93,6 +97,9 @@ class EnergyBarLabsPage extends StatefulWidget {
 class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     with WidgetsBindingObserver {
   final lesson = EnergyBarLesson();
+  GuidedPracticePacing _pacing = const GuidedPracticePacing();
+  bool _pacingLoaded = false, _full = false;
+  double _silentOrigin = 0;
   MethodChannel? _channel;
   Timer? _timer, _audioTimer;
   EnergyBarAudioPreferences _audioSettings = const EnergyBarAudioPreferences();
@@ -120,6 +127,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_loadAudio());
+    unawaited(_loadPacing());
   }
 
   @override
@@ -130,6 +138,50 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
       _systemStill = still;
       if (still) _still = true;
       unawaited(_send('lessonReducedMotion', still));
+    }
+  }
+
+
+  GuidedPracticePacingStore? get _pacingStore {
+    final root = widget.root ?? widget.audio?.library.root;
+    return root == null ? null : GuidedPracticePacingStore(root, GuidedPracticeScene.energyBar);
+  }
+
+  Future<void> _loadPacing() async {
+    try {
+      final loaded = await _pacingStore?.load() ?? const GuidedPracticePacing();
+      final p = loaded.seconds < 120 ? loaded.copyWith(seconds: 120) : loaded;
+      if (!mounted) return;
+      lesson.retime(p.seconds.toDouble());
+      setState(() => _pacing = p);
+      await _send('lessonTiming', jsonEncode(lesson.timing));
+    } catch (_) {} finally {
+      if (mounted) setState(() => _pacingLoaded = true);
+    }
+  }
+
+  Future<void> _editPacing() async {
+    _stop();
+    if (mounted) setState(() {});
+    final p = await showPracticePacing(context, _pacing, minMinutes: 2);
+    if (p == null || !mounted) return;
+    try {
+      await _pacingStore?.save(p);
+      if (!mounted) return;
+      final fraction = _position / lesson.duration;
+      lesson.retime(p.seconds.toDouble());
+      setState(() {
+        _pacing = p;
+        _position = fraction * lesson.duration;
+      });
+      if (_ready && await _send('lessonTiming', jsonEncode(lesson.timing)) != true) {
+        await _fallback(true);
+      }
+      _lastHostFrame = null;
+      _queueHostFrame();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(pacingCopy(context, 'Practice pacing was not saved', 'No se guardó el ritmo', 'O ritmo não foi salvo', 'Le rythme n’a pas été enregistré', '未保存练习节奏'))));
     }
   }
 
@@ -186,14 +238,14 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         await access.library.list(),
         access.acceptedTakeKeys,
       );
-      final duration = energyBarDuration(resolved.narration);
+      final duration = math.max(_pacing.seconds.toDouble(), resolved.narration?.seconds ?? 0.0);
       lesson.retime(duration);
       if (!await access.start(
         _audioSettings,
         duration,
         VisualAudioScene.energyBar,
       )) {
-        lesson.retime(80);
+        lesson.retime(_pacing.seconds.toDouble());
         return;
       }
       if (!mounted) {
@@ -208,8 +260,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         access.changed();
       }
       _position = 0;
-      await _send('lessonTiming', jsonEncode(lesson.timing));
-      await _send('lessonGuided', true);
+      if (_ready && (await _send('lessonTiming', jsonEncode(lesson.timing)) != true || await _send('lessonGuided', true) != true)) await _fallback(true);
       _startAudioPoll();
     } catch (_) {
       if (_audioActive) {
@@ -219,7 +270,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         } catch (_) {}
       }
       _audioActive = false;
-      lesson.retime(80);
+      lesson.retime(_pacing.seconds.toDouble());
       if (mounted) setState(() => _audioError = true);
     } finally {
       if (mounted) setState(() => _audioStarting = false);
@@ -276,7 +327,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
   }
 
   void _queueHostFrame() {
-    if (!_ready || _simple || !_audioActive) return;
+    if (!_ready || _simple) return;
     final frame = (_position * 1000).round();
     if (_lastHostFrame == frame) return;
     _lastHostFrame = frame;
@@ -290,15 +341,17 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     try {
       while (mounted &&
           generation == _generation &&
-          _audioActive &&
           _pendingFrame != null) {
         final pos = _pendingFrame!;
         _pendingFrame = null;
-        await _send('lessonPosition', pos);
+        if (await _send('lessonPosition', pos) != true && mounted && generation == _generation) {
+          await _fallback(true);
+          break;
+        }
       }
     } finally {
       _frameSending = false;
-      if (mounted && _pendingFrame != null && _audioActive && _ready)
+      if (mounted && _pendingFrame != null && _ready)
         unawaited(_drainHostFrames());
     }
   }
@@ -337,10 +390,10 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     _lastHostFrame = null;
     // Keep the same step/proportion when leaving an extended guided run.
     final fraction = _position / lesson.duration;
-    lesson.retime(80);
-    _position = (fraction * 80).clamp(0, 80).toDouble();
+    lesson.retime(_pacing.seconds.toDouble());
+    _position = (fraction * lesson.duration).clamp(0, lesson.duration).toDouble();
     await _send('lessonTiming', jsonEncode(lesson.timing));
-    await _send('lessonGuided', false);
+    await _send('lessonGuided', true);
     await _send('lessonPosition', (_position * 1000).round());
     if (mounted) setState(() {});
   }
@@ -381,11 +434,6 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     if (raw is! String) return;
     try {
       final status = jsonDecode(raw) as Map<String, dynamic>;
-      if (!_audioActive)
-        _position = (status['clock'] as num)
-            .toDouble()
-            .clamp(0, lesson.duration)
-            .toDouble();
       _pose = status['pose'] as String;
       _left = status['hand'] == 'left';
       _still = _systemStill || status['reducedMotion'] == true;
@@ -408,11 +456,15 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     for (var i = 0; i < 70; i++) {
       if (!mounted || generation != _generation) return;
       if (await _send('ready') == true) {
+        await _send('presentationFullscreen', _full);
         await _send('lessonReducedMotion', _systemStill);
         await _options();
-        await _send('lessonTiming', jsonEncode(lesson.timing));
-        await _send('lessonGuided', _audioActive);
-        await _send('lessonPosition', (_position * 1000).round());
+        if (await _send('lessonTiming', jsonEncode(lesson.timing)) != true ||
+            await _send('lessonGuided', true) != true ||
+            await _send('lessonPosition', (_position * 1000).round()) != true) {
+          await _fallback(true);
+          return;
+        }
         await _send(
           'appearance',
           jsonEncode({
@@ -466,6 +518,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     }
     _stop();
     setState(() => _position = value.clamp(0, lesson.duration).toDouble());
+    _queueHostFrame();
   }
 
   void _play() {
@@ -479,12 +532,14 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
       return;
     }
     if (_position >= lesson.duration) _position = 0;
-    _timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+    _silentOrigin = _position;
+    _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
       if (!mounted) return;
-      setState(
-        () => _position = (_position + .1).clamp(0, lesson.duration).toDouble(),
-      );
-      if (_position >= lesson.duration) {
+      final elapsed = _silentOrigin + timer.tick * .05;
+      final ended = !_pacing.loop && elapsed >= lesson.duration;
+      setState(() => _position = ended ? lesson.duration : visualCyclePosition(elapsed, _pacing));
+      _queueHostFrame();
+      if (ended) {
         _stop();
         setState(() {});
       }
@@ -549,6 +604,11 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         ),
         actions: [
           IconButton(
+            tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'),
+            onPressed: () { setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); },
+            icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen),
+          ),
+          IconButton(
             tooltip: t(
               'Hide / show imagery',
               'Ocultar / mostrar imágenes',
@@ -579,7 +639,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
+            if (!_full) Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
                 t(
@@ -590,7 +650,8 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                 ),
               ),
             ),
-            if (widget.audio != null)
+            if (!_full) PracticePacingButton(pacing: _pacing, onPressed: _pacingLoaded && !_audioStarting && !_audioActive ? _editPacing : null),
+            if (!_full && widget.audio != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Column(
@@ -688,6 +749,24 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                   ],
                 ),
               ),
+            if (_full && _audioActive)
+              Wrap(spacing: 8, children: [
+                FilledButton(onPressed: _toggleAudio, child: Text(_guidedState == PlaybackState.playing ? t('Pause','Pausa','Pausa','Pause') : t('Resume / replay','Reanudar / repetir','Retomar / repetir','Reprendre / rejouer'))),
+                OutlinedButton(onPressed: _stopAudio, child: Text(t('Stop audio','Detener audio','Parar áudio','Arrêter le son'))),
+              ]),
+            if (!_simple && !_audioActive)
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('${practiceClock(_position)} / ${practiceClock(lesson.duration)} · ${lesson.caption(lesson.cueIndex(_position), base.language, 0)}'),
+                Slider(key: const Key('energy-bar-position'), min: 0,
+                  max: lesson.duration, value: _position.clamp(0, lesson.duration).toDouble(), onChanged: _seek),
+                Wrap(spacing: 4, children: [
+                  if (!_full) PopupMenuButton<int>(tooltip: pacingCopy(context, 'Choose a step', 'Elegir un paso', 'Escolher uma etapa', 'Choisir une étape', '选择步骤'), icon: const Icon(Icons.list), onSelected: (i) => _seek(lesson.step(i)), itemBuilder: (_) => [for (var i=0;i<lesson.cues.length;i++) PopupMenuItem(value:i, child:Text(lesson.caption(i,base.language,0)))]),
+                  IconButton(tooltip: t('Previous', 'Anterior', 'Anterior', 'Précédent'), icon: const Icon(Icons.skip_previous), onPressed: lesson.cueIndex(_position) == 0 ? null : () => _seek(lesson.step(lesson.cueIndex(_position)-1))),
+                  FilledButton(key: const Key('energy-bar-practice-play'), onPressed: _ready && _pacingLoaded ? _play : null, child: Text(_running ? t('Pause','Pausa','Pausa','Pause') : t('Play','Iniciar','Iniciar','Démarrer'))),
+                  IconButton(tooltip: t('Next', 'Siguiente', 'Próxima', 'Suivant'), icon: const Icon(Icons.skip_next), onPressed: lesson.cueIndex(_position) == lesson.cues.length-1 ? null : () => _seek(lesson.step(lesson.cueIndex(_position)+1))),
+                  IconButton(tooltip: t('Restart','Reiniciar','Reiniciar','Recommencer'), icon: const Icon(Icons.restart_alt), onPressed: () => _seek(0)),
+                ]),
+              ]),
             if (_simple)
               Expanded(
                 child: ListView(
@@ -698,14 +777,14 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                         height: 140,
                         child: Center(
                           child: Container(
-                            width: _position < 3
+                            width: _position / lesson.duration * 80 < 3
                                 ? 0
-                                : _position < 7
+                                : _position / lesson.duration * 80 < 7
                                 ? 12
-                                : _position < 11
+                                : _position / lesson.duration * 80 < 11
                                 ? 120
                                 : 180,
-                            height: _position < 11 ? 10 : 20,
+                            height: _position / lesson.duration * 80 < 11 ? 10 : 20,
                             decoration: BoxDecoration(
                               color: lesson.color(_position),
                               borderRadius: BorderRadius.circular(20),
@@ -785,7 +864,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                         ),
                       ],
                     ),
-                    DropdownButton<int>(
+                    if (!_full) DropdownButton<int>(
                       value: lesson.cueIndex(_position),
                       isExpanded: true,
                       items: [
@@ -799,7 +878,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                         if (i != null) _seek(lesson.step(i));
                       },
                     ),
-                    Text(
+                    if (!_full) Text(
                       t(
                         'Lightweight view: static bar and all lesson steps. Switch back to 3D for pose, hand and close-up controls.',
                         'Vista sencilla: barra estática y todos los pasos. Vuelve a 3D para controles de postura, mano y primer plano.',

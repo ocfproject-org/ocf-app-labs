@@ -224,7 +224,7 @@ void main() {
       expect(find.text('Ready'), findsOneWidget);
       await tester.tap(play);
       await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 100));
       expect(find.text('Expanding around whole body'), findsOneWidget);
       await tester.tap(play);
       await tester.pump();
@@ -233,7 +233,7 @@ void main() {
       expect(find.text('Paused — visual held'), findsOneWidget);
       await tester.tap(play);
       await tester.pump();
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 160));
       expect(find.text('Turning — sphere established'), findsOneWidget);
       expect(find.text('Same sphere kept established'), findsOneWidget);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -287,7 +287,7 @@ void main() {
       expect(hint(), 'Next: Play to expand the sphere');
       await tester.tap(play);
       await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 100));
       expect(hint(), 'Expansion in progress. Pause to hold it.');
       await tester.tap(play);
       await tester.pump();
@@ -295,7 +295,7 @@ void main() {
       expect(hint(), 'Play to resume expansion');
       await tester.tap(play);
       await tester.pump();
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 160));
       expect(
         hint(),
         'Pause or Keep to hold the sphere; withdrawal is optional.',

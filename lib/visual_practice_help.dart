@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'visual_practice_labs.dart';
+import 'visual_guided_pacing.dart';
 
 /// Offline visual-study instructions, shown only in the admitted 3D Labs
 /// selector. Reading this guide does not open a renderer or start audio.
@@ -52,10 +53,10 @@ class VisualPracticeGuideButton extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 t(
-                  'Try timed visual cues for the optional 26-second demonstration. Seek or reset and return to the manual viewer when you want. If optional audio is playing, the cue sample follows its absolute elapsed time for the first 26 seconds; the audio can continue independently.',
-                  'Prueba las señales visuales temporizadas para la demostración opcional de 26 segundos. Cambia de posición o restablece y vuelve al visor manual cuando quieras. Si se reproduce audio opcional, las señales siguen el tiempo total durante los primeros 26 segundos; después el audio puede continuar de forma independiente.',
-                  'Experimente os sinais visuais temporizados na demonstração opcional de 26 segundos. Avance, volte ou redefina e retorne ao visor manual quando quiser. Se o áudio opcional estiver tocando, os sinais seguem o tempo total nos primeiros 26 segundos; depois o áudio pode continuar de forma independente.',
-                  'Essayez les repères visuels minutés pour l’exemple facultatif de 26 secondes. Déplacez-vous dans la chronologie ou réinitialisez-la, puis revenez à la vue manuelle à votre guise. Si un son facultatif est en cours, les repères suivent son temps écoulé pendant les 26 premières secondes ; le son peut ensuite continuer indépendamment.',
+                  'Try timed visual cues. Pick Practice pacing for the duration of the entire cycle and whether to repeat it. Optional audio uses its absolute session clock, but is not matched to a recording; audio continues independently.',
+                  'Prueba las señales visuales temporizadas. Elige el ritmo y si quieres repetir el ciclo. El audio opcional usa el reloj total de la sesión, pero no está sincronizado con una grabación; el audio continúa independientemente.',
+                  'Experimente os sinais visuais temporizados. Escolha o ritmo e se quer repetir o ciclo. O áudio opcional usa o tempo total da sessão, mas não está sincronizado com uma gravação; o áudio continua independentemente.',
+                  'Essayez les repères visuels minutés. Choisissez le rythme et la répétition du cycle. Le son facultatif suit l’horloge totale de la séance, sans correspondance avec un enregistrement ; il continue indépendamment.',
                 ),
               ),
               const SizedBox(height: 16),
@@ -70,10 +71,10 @@ class VisualPracticeGuideButton extends StatelessWidget {
               ),
               Text(
                 t(
-                  'The original 80-second lesson has 16 selectable steps and captions. Choose a hand, posture or Close-up, then play, pause or use the position slider and step controls. The colors orange, yellow, green, blue and red each return to white. The current speeds up without a rapid-flashing demonstration.',
-                  'La lección original de 80 segundos tiene 16 pasos seleccionables y textos. Elige una mano, postura o primer plano e inicia, pausa o usa el control de posición y los pasos. Los colores naranja, amarillo, verde, azul y rojo vuelven al blanco cada vez. La corriente se acelera sin una demostración de destellos rápidos.',
-                  'A lição original de 80 segundos tem 16 etapas selecionáveis e legendas. Escolha uma mão, postura ou close e inicie, pause ou use o controle de posição e as etapas. As cores laranja, amarelo, verde, azul e vermelho voltam ao branco a cada vez. A corrente se acelera sem uma demonstração de flashes rápidos.',
-                  'La leçon originale de 80 secondes comporte 16 étapes sélectionnables et des sous-titres. Choisissez une main, une posture ou le gros plan, puis lancez, mettez en pause ou utilisez le curseur et les étapes. L’orange, le jaune, le vert, le bleu et le rouge reviennent chaque fois au blanc. Le courant accélère sans démonstration de clignotements rapides.',
+                  'The original lesson has 16 selectable steps and captions. Choose its pace before playing. Choose a hand, posture or Close-up, then play, pause or use the position slider and step controls. The colors orange, yellow, green, blue and red each return to white. The current speeds up without a rapid-flashing demonstration.',
+                  'La lección original tiene 16 pasos seleccionables y textos. Elige su ritmo antes de reproducir. Elige una mano, postura o primer plano e inicia, pausa o usa el control de posición y los pasos. Los colores naranja, amarillo, verde, azul y rojo vuelven al blanco cada vez. La corriente se acelera sin una demostración de destellos rápidos.',
+                  'A lição original tem 16 etapas selecionáveis e legendas. Escolha seu ritmo antes de reproduzir. Escolha uma mão, postura ou close e inicie, pause ou use o controle de posição e as etapas. As cores laranja, amarelo, verde, azul e vermelho voltam ao branco a cada vez. A corrente se acelera sem uma demonstração de flashes rápidos.',
+                  'La leçon originale comporte 16 étapes sélectionnables et des sous-titres. Choisissez une main, une posture ou le gros plan, puis lancez, mettez en pause ou utilisez le curseur et les étapes. L’orange, le jaune, le vert, le bleu et le rouge reviennent chaque fois au blanc. Le courant accélère sans démonstration de clignotements rapides.',
                 ),
               ),
               const SizedBox(height: 16),
@@ -95,6 +96,12 @@ class VisualPracticeGuideButton extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
+              Text(pacingCopy(context,
+                'Practice pacing: choose 5–30 minute presets or custom 1–60 minutes (Energy Bar 2–60). Repeat is on initially; turn it off for one cycle. Fullscreen hides setup; pause, reset and restore controls remain available. Audio is never started or repeated automatically.',
+                'Ritmo: elige 5–30 minutos o 1–60 personalizados (barra 2–60). Repetir está activo al inicio; desactívalo para un ciclo. Pantalla completa oculta ajustes; pausa, reinicio y restauración permanecen disponibles. El audio no se inicia ni repite automáticamente.',
+                'Ritmo: escolha 5–30 minutos ou 1–60 personalizados (barra 2–60). Repetir está ativo inicialmente; desative para um ciclo. Tela cheia oculta ajustes; pausar, reiniciar e restaurar ficam disponíveis. O áudio não inicia nem repete automaticamente.',
+                'Rythme : choisissez 5–30 minutes ou 1–60 personnalisées (barre 2–60). Répéter est actif au départ ; désactivez pour un cycle. Plein écran masque les réglages ; pause, réinitialisation et retour restent disponibles. Le son ne démarre ni ne se répète automatiquement.',
+                '练习节奏：选择 5–30 分钟预设或自定义 1–60 分钟（能量棒 2–60）。默认重复，可关闭以完成一次循环。全屏隐藏设置；暂停、重置和恢复控件仍可使用。音频不会自动启动或重复。')),
               Text(
                 t(
                   'Use the eye icon to hide imagery or the layers icon for a lightweight view. Reduced motion is optional. Visuals are symbolic, silent by default and offline after installation; selected audio must already be available. Going to the background pauses audio; resume explicitly on return. Use regular Preview for ordinary practice.',

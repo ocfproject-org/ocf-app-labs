@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#091b22">
+<title>Paths · OCF Labs</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Animated landscape. Drag to look around and tap to show or hide the controls."></canvas>
+<canvas id="veil" hidden></canvas>
+<div id="ui">
+  <header>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20"/>
+      <path d="M4 25Q12 14 21 24T40 22M8 31Q14 24 21 30T36 30M13 18a9 9 0 0 1 18 0"/></svg>
+      <span>OCF <i>/</i> PATHS</span></div>
+    <div class="pick"><select id="cue" aria-label="Choose preparation or Focus level"></select></div>
+    <div class="tools">
+      <button id="center" class="round wide" aria-label="Center the view" title="Center the view"></button>
+      <button id="hide" class="round" aria-label="Hide controls" title="Hide controls"></button>
+      <button id="full" class="round" aria-label="Full screen" title="Full screen"></button>
+    </div>
+  </header>
+  <footer>
+    <div class="info">
+      <div class="caption">
+        <div id="kicker"></div>
+        <h1 id="title"></h1>
+        <p id="prompt"></p>
+      </div>
+      <div id="scenes" role="group" aria-label="Background choices"></div>
+    </div>
+    <div class="rail">
+      <button id="play" class="round primary" aria-label="Play"></button>
+      <button class="round wide" id="restart" aria-label="Restart" title="Restart"></button>
+      <span id="elapsed">0:00</span>
+      <input id="seek" min="0" max="1200" step=".01" value="0" type="range" aria-label="Preview position">
+      <button id="length" title="Change duration" aria-label="Change duration">20:00</button>
+      <button id="loop" class="round" aria-label="Loop" title="Loop"></button>
+      <button id="edit" aria-label="Customize background" aria-controls="panel"><span id="editIcon"></span><span class="word">Customize</span></button>
+    </div>
+  </footer>
+</div>
+<div id="notice" role="status" hidden></div>
+<dialog id="panel">
+  <div class="head">
+    <div class="row"><h2>Customize</h2><button id="done" class="primary">Done</button></div>
+    <div class="tabs">
+      <button data-page="view">Scene</button>
+      <button data-page="pace">Timing</button>
+      <button data-page="map">My map</button>
+    </div>
+  </div>
+  <div id="scroll">
+    <section id="view">
+      <h3 id="scope"></h3>
+      <div id="tiles" class="grid" role="group" aria-label="Pick a scene"></div>
+      <div class="row"><h3 id="lightTitle">Light</h3><span id="lightValue"></span></div>
+      <div class="lightModes">
+        <button id="natural">Natural</button><button id="rainbow">Rainbow</button><button id="follow">Follow Focus</button>
+      </div>
+      <div id="swatches"></div>
+      <div class="row"><label for="custom">Custom color</label><span class="row"><label for="hex" class="sr">Color code</label><input id="hex" type="text" pattern="#[a-fA-F0-9]{6}" maxlength="7" spellcheck="false"><input type="color" id="custom" value="#00cfa5"></span></div>
+      <div id="walking">
+        <div class="row"><label for="speed">Walking speed</label><output for="speed" id="speedText"></output></div>
+        <input type="range" id="speed" min="0" max="1.6" step=".05" value=".7">
+        <div class="row"><button id="stand">Stand still</button><button id="walk">Start walking</button></div>
+      </div>
+      <div class="row"><label for="flow">Water &amp; wind speed</label><output for="flow" id="flowText"></output></div>
+      <input type="range" id="flow" min="0" max="1.5" step=".05" value="1">
+      <button class="line" id="applyPrep">Use this view for all six prep steps</button>
+      <button class="line" id="homeView">Center the view</button>
+      <button class="line" id="undo">Restore this background</button>
+    </section>
+    <section id="pace" hidden>
+      <h3>Preview length</h3>
+      <div id="times" class="grid"></div>
+      <div class="row"><label for="mins">Custom minutes</label><input id="mins" type="number" min=".25" max="180" step=".25" inputmode="decimal"></div>
+      <label class="row">Loop continuously<input id="repeat" type="checkbox"></label>
+      <label class="row">Gentle walking sway<input id="sway" type="checkbox"></label>
+      <label class="row">Reduce motion<input id="reduced" type="checkbox"></label>
+      <small>Reduced motion holds the view still. The timer and cue changes continue.</small>
+      <label class="row">Show guidance<input id="guide" type="checkbox"></label>
+      <label class="row">Render quality<select id="resolution"><option value="eco">Low power</option><option value="normal">Balanced</option><option value="high">High</option></select></label>
+      <h3>Preparation timing</h3>
+      <small>Set the relative length of each step. These weights divide the full preview time.</small>
+      <div id="weights"></div>
+      <button class="line" id="resetTiming">Reset timing</button>
+      <button class="line" id="startOver">Restart preview</button>
+    </section>
+    <section id="map" hidden>
+      <h3>Play a sequence</h3>
+      <button class="line featured" id="runPrep">Full preparation</button>
+      <button class="line" id="runFocus">Focus 15 → 21</button>
+      <small>These silent previews use the timing you choose here. In a guided session the host can follow actual audio cues.</small>
+      <h3>Keep one view</h3>
+      <label class="row">Throughout preparation<input type="checkbox" id="pinPrep"></label>
+      <label class="row">Across Focus levels<input type="checkbox" id="pinFocus"></label>
+      <small>Pin the current background without losing individual choices. Unpin to return to them.</small>
+      <h3>Choose a step or level</h3>
+      <select id="mapCue" aria-label="Choose background assignment"></select>
+      <div id="assignments"></div>
+      <small id="saved"></small>
+      <div class="row"><button id="save">Export map</button><button id="load">Import map</button></div>
+      <input type="file" accept=".json,application/json" hidden id="file">
+    </section>
+    <p id="feedback" role="status"></p>
+    <small>Drag the landscape to look around. Tap it to hide or restore the controls.</small>
+  </div>
+</dialog>
+<div hidden id="problem" role="alert">Paths needs WebGL 2. Try opening this file in Chrome with graphics acceleration enabled.</div>
+<script>/*SCRIPTS*/</script>
+</body>
+</html>

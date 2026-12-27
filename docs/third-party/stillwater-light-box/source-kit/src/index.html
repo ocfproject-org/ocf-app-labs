@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111c">
+<title>Stillwater · Light and Box</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<div id="problem" hidden>This 3D player needs WebGL 2. Open the file in a WebGL 2 browser or use the two MP4 previews.</div>
+<header>
+  <div class="brand"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="17"/><ellipse cx="21" cy="21" rx="9" ry="17" transform="rotate(50 21 21)"/><path d="M21 6Q22 20 34 21Q22 22 21 36Q20 22 8 21Q20 20 21 6Z" fill="currentColor"/></svg><span>OCF <i>/</i> Stillwater</span></div>
+  <nav aria-label="Scene"><button id="trip" aria-pressed="true">Focus 15 → 21</button><button id="coffer" aria-pressed="false">Conversion Box</button></nav>
+  <div class="row">
+    <button class="icon" id="tune" title="Playback settings" aria-label="Playback settings"><svg viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg></button>
+    <button class="icon" id="wide" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+  </div>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="scene" aria-label="Interactive 3D visual. Drag to move, double tap to reset."></canvas>
+    <div id="tag" class="boxOnly"><span class="cap">Energy Conversion Box</span><div id="boxCaption"></div></div>
+    <button id="home" aria-label="Reset camera" class="boxOnly icon" title="Reset camera"><svg viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 .2 7M4 3v6h6"/></svg></button>
+    <div class="tripOnly" id="travelInfo"><div class="cap" id="which"></div><h1 id="tone"></h1><p id="prompt"></p></div>
+    <div id="immersion" hidden>Tap to show controls</div>
+  </section>
+  <aside class="boxOnly">
+    <div class="toolbar"><button id="lid" class="hot">Close lid</button><button id="clear">Empty</button><span id="count" class="quiet"></span></div>
+    <div id="tabs" class="row"><button aria-pressed="true" data-tab="symbols">Symbols</button><button aria-pressed="false" data-tab="materials">Finishes</button><button aria-pressed="false" data-tab="custom">Personalize</button></div>
+    <div id="scroll">
+      <div id="symbols">
+        <p class="hint">Tap a symbol to place it. Tap again to take it out.</p>
+        <div id="gallery" class="tiles"></div>
+        <p class="hint">Press Play to practice with your selection. An empty box plays a sample.</p>
+      </div>
+      <div id="materials" hidden>
+        <p class="hint">Pick a finish, then adjust the colors.</p>
+        <div id="swatches"></div>
+        <div class="paints"><label>Shell<input id="shell" type="color"></label><label>Metal<input id="metal" type="color"></label><label>Lining<input id="inside" type="color"></label></div>
+        <label class="block">Surface<select id="surface"><option value="lapis">Mineral</option><option value="wood">Wood grain</option><option value="marble">Marble</option><option value="custom" disabled>Personal texture</option></select></label>
+        <button class="fill" id="chooseSkin">Use a local image as texture</button><input hidden type="file" id="skinUpload" accept="image/png,image/jpeg,image/webp">
+      </div>
+      <div id="custom" hidden>
+        <label class="block">Symbol<select id="object"></select></label>
+        <label class="block">Personal label<input id="label" maxlength="32" type="text" placeholder="What are you setting aside?"></label>
+        <div class="row between"><label class="row"><input id="recolor" type="checkbox"> Tint this symbol</label><input id="tint" type="color" value="#33bba9" aria-label="Symbol color"></div>
+        <div id="coin">
+          <label class="block">Medallion mark<input id="glyph" type="text" maxlength="4" placeholder="✦"></label>
+          <div class="row"><button id="choosePicture">Choose a local picture</button><button id="noPicture" hidden>Remove</button><img id="sample" hidden alt="Chosen picture"></div>
+          <input type="file" hidden id="picture" accept="image/png,image/jpeg,image/webp">
+        </div>
+        <div class="row"><button id="make" class="hot">Add medallion</button><button id="remove">Remove</button></div>
+        <p class="hint">Save a design to keep your colors, labels, pictures and selection. Nothing is uploaded. The file contains your personal choices.</p>
+        <div class="row"><button id="save">Save design</button><button id="load">Load design</button></div>
+        <input id="loadFile" hidden type="file" accept=".json,application/json">
+      </div>
+    </div>
+  </aside>
+</main>
+<footer>
+  <div id="levels" class="tripOnly" aria-label="Go to color"></div>
+  <div class="timeline"><time id="elapsed">0:00</time><input type="range" aria-label="Progress" id="scrub" min="0" max="10000" step="1" value="0"><time id="total"></time></div>
+  <div id="transport">
+    <button id="pace" title="Change duration"></button>
+    <div class="row">
+      <button class="icon" id="prev" aria-label="Previous step" title="Previous step"><svg viewBox="0 0 24 24"><path d="M5 5v14M18 5 8 12l10 7Z"/></svg></button>
+      <button id="play" class="hot icon" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playPath" fill="currentColor" d="M7 4 20 12 7 20Z"/></svg></button>
+      <button class="icon" id="next" title="Next step" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M19 5v14M6 5l10 7-10 7Z"/></svg></button>
+    </div>
+    <button class="icon" id="loop" aria-label="Loop scene" aria-pressed="false" title="Loop"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M21 6H7a4 4 0 0 0-4 4v2m4 10-4-4 4-4m-4 4h14a4 4 0 0 0 4-4v-2"/></svg></button>
+  </div>
+</footer>
+<dialog id="settings">
+  <div class="row between"><h2>Playback</h2><button id="done" class="icon" aria-label="Close settings">×</button></div>
+  <label class="block">Scene duration<select id="length"></select></label>
+  <label class="block" hidden id="manual">Minutes, from 0.25 to 60<input id="mins" required type="number" min=".25" max="60" step=".25" value="5"></label>
+  <label class="setting">Repeat this scene<input id="repeat" type="checkbox"></label>
+  <label class="setting">Reduce motion<input id="reduce" type="checkbox"></label>
+  <label class="setting">Show prompts<input id="words" checked type="checkbox"></label>
+  <p class="hint">Full screen hides controls. Tap the scene to bring them back. Drag to look around. Pinch to zoom the box.</p>
+  <button class="hot fill" id="apply">Return to scene</button>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script>/*SCRIPTS*/</script>
+</body></html>

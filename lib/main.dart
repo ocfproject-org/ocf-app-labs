@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_identity.dart';
 import 'visual_practice_labs.dart';
+import 'visual_guided_pacing.dart';
 import 'visual_practice_modules.dart';
 import 'energy_bar_audio.dart';
 import 'stillwater_labs.dart' show stillwaterLabsBuild;
@@ -1856,11 +1857,11 @@ class _ListeningPageState extends State<ListeningPage>
       );
       if (!mounted || !await playbackEffects.allow(context) || !mounted ||
           _hasPlayback(engine.state)) return false;
-      final title = scene==VisualAudioScene.stillwater?'Stillwater 3D':VisualPracticeCopy.of(context).t(
+      final title = switch (scene) { VisualAudioScene.stillwater => 'Stillwater 3D', VisualAudioScene.focusFlight => 'Focus 15 → 21', VisualAudioScene.paths => pacingCopy(context,'Paths · Guided backgrounds','Caminos · Fondos guiados','Caminhos · Fundos guiados','Chemins · Arrière-plans guidés','路径 · 引导背景'), VisualAudioScene.conversionBox3D => pacingCopy(context,'Energy Conversion Box · 3D', 'Caja de conversión de energía · 3D', 'Caixa de conversão de energia · 3D', 'Boîte de conversion d’énergie · 3D','能量转换盒 · 3D'), VisualAudioScene.energyBar => VisualPracticeCopy.of(context).t(
         'Learn Energy Bar Tool', 'Aprende la barra de energía',
         'Aprenda a barra de energia', 'Apprendre la barre d’énergie',
-      );
-      await preparePlayback(title: title, subtitle: scene==VisualAudioScene.stillwater?'Visual practice · Labs':'Focus 10 · Labs');
+      ) };
+      await preparePlayback(title: title, subtitle: scene!=VisualAudioScene.energyBar?'Visual practice · Labs':'Focus 10 · Labs');
       if (!mounted || _hasPlayback(engine.state)) return false;
       _collectPractice(engine);
       _collectPersonalFunction(engine);
@@ -1870,7 +1871,7 @@ class _ListeningPageState extends State<ListeningPage>
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = title;
-      _playingMode = scene==VisualAudioScene.stillwater?'Visual practice · Labs':'Focus 10 · Labs';
+      _playingMode = scene!=VisualAudioScene.energyBar?'Visual practice · Labs':'Focus 10 · Labs';
       setState(() => _media = media);
       _read();
       return true;

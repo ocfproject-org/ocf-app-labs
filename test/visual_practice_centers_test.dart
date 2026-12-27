@@ -180,7 +180,7 @@ void main() {
       expect(_painter(t).center, SymbolicCenter.root);
       expect(_painter(t).clock.value, 0);
       expect(_painter(t).appearance.color, CenterColor.traditional);
-      await _choice(t, 'All seven (manual steps)');
+      await _choice(t, 'All seven (timed or manual)');
       await _choice(t, 'Red');
       await _choice(t, 'Translucent');
       await _choice(t, 'Subtle rays');
@@ -222,7 +222,7 @@ void main() {
       expect(_painter(t).appearance.color, CenterColor.red);
       for (final center in SymbolicCenter.values.skip(1)) {
         await t.tap(find.byKey(const Key('center-next')));
-        await t.pumpAndSettle();
+        await t.pump();
         expect(_painter(t).center, center);
       }
       expect(
@@ -346,7 +346,7 @@ void main() {
       expect(_painter(t).clock.value, 0);
       expect(find.textContaining('Static practice'), findsOneWidget);
       await t.tap(find.byKey(const Key('center-next')));
-      await t.pumpAndSettle();
+      await t.pump();
       expect(_painter(t).center, SymbolicCenter.sacral);
       expect(t.takeException(), isNull);
     },
@@ -408,10 +408,10 @@ void main() {
           expect(r.bottom, lessThanOrEqualTo(592));
         }
         await t.tap(find.byKey(const Key('center-toggle')));
-        await t.pumpAndSettle();
+        await t.pump();
         expect(find.textContaining(c.staticActive), findsOneWidget);
         await t.tap(find.byKey(const Key('center-next')));
-        await t.pumpAndSettle();
+        await t.pump();
         expect(
           find.text(
             '${c.centerName(SymbolicCenter.sacral)} — ${c.centerReference(SymbolicCenter.sacral)}',

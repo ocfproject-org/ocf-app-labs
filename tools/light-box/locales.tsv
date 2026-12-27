@@ -1,0 +1,132 @@
+# Stable visual text IDs. User-entered labels are never translated.
+problem|3D graphics are unavailable. Return to the app to use the lightweight option.|Los gráficos 3D no están disponibles. Vuelve a la aplicación para usar la opción ligera.|Os gráficos 3D não estão disponíveis. Volte ao aplicativo para usar a opção leve.|Les graphismes 3D ne sont pas disponibles. Revenez à l’application pour utiliser l’option légère.|3D 图形不可用。返回应用以使用轻量选项。
+scene|Scene|Escena|Cena|Scène|场景
+trip|Focus 15 → 21|Focus 15 → 21|Focus 15 → 21|Focus 15 → 21|Focus 15 → 21
+coffer|Conversion Box|Caja de conversión|Caixa de conversão|Boîte de conversion|转换盒
+playback_settings|Playback settings|Ajustes de reproducción|Configurações de reprodução|Paramètres de lecture|播放设置
+fullscreen|Full screen|Pantalla completa|Tela cheia|Plein écran|全屏
+visual_description|Interactive 3D visual. Drag to move, double tap to reset.|Visual 3D interactivo. Arrastra para mover y toca dos veces para restablecer.|Visual 3D interativo. Arraste para mover e toque duas vezes para redefinir.|Visuel 3D interactif. Faites glisser pour déplacer, touchez deux fois pour réinitialiser.|交互式 3D 画面。拖动移动，双击重置。
+energy_conversion_box|Energy Conversion Box|Caja de conversión de energía|Caixa de conversão de energia|Boîte de conversion d’énergie|能量转换盒
+reset_camera|Reset camera|Restablecer cámara|Redefinir câmera|Réinitialiser la caméra|重置视角
+show_controls|Tap to show controls|Toca para mostrar controles|Toque para mostrar os controles|Touchez pour afficher les commandes|点按显示控件
+close_lid|Close lid|Cerrar tapa|Fechar tampa|Fermer le couvercle|关闭盒盖
+open_lid|Open lid|Abrir tapa|Abrir tampa|Ouvrir le couvercle|打开盒盖
+empty|Empty|Vaciar|Esvaziar|Vider|清空
+symbols|Symbols|Símbolos|Símbolos|Symboles|象征物
+finishes|Finishes|Acabados|Acabamentos|Finitions|饰面
+personalize|Personalize|Personalizar|Personalizar|Personnaliser|个性化
+symbol_hint|Tap a symbol to place it. Tap again to take it out.|Toca un símbolo para colocarlo. Toca de nuevo para retirarlo.|Toque em um símbolo para colocá-lo. Toque novamente para retirá-lo.|Touchez un symbole pour le placer. Touchez à nouveau pour le retirer.|点按象征物放入盒中，再次点按将其取出。
+practice_hint|Press Play to practice with your selection. An empty box plays a sample.|Pulsa Reproducir para practicar con tu selección. Una caja vacía muestra un ejemplo.|Toque em Reproduzir para praticar com sua seleção. Uma caixa vazia mostra um exemplo.|Appuyez sur Lecture pour pratiquer avec votre sélection. Une boîte vide affiche un exemple.|点击播放以使用所选项目练习。空盒将播放示例。
+finish_hint|Pick a finish, then adjust the colors.|Elige un acabado y ajusta los colores.|Escolha um acabamento e ajuste as cores.|Choisissez une finition, puis ajustez les couleurs.|选择饰面，然后调整颜色。
+shell|Shell|Exterior|Exterior|Coque|外壳
+metal|Metal|Metal|Metal|Métal|金属
+lining|Lining|Forro|Forro|Doublure|内衬
+surface|Surface|Superficie|Superfície|Surface|表面
+mineral|Mineral|Mineral|Mineral|Minéral|矿物纹理
+wood|Wood grain|Veta de madera|Veios da madeira|Grain du bois|木纹
+marble|Marble|Mármol|Mármore|Marbre|大理石
+texture|Personal texture|Textura personal|Textura pessoal|Texture personnelle|个人纹理
+choose_texture|Use a local image as texture|Usar una imagen local como textura|Usar uma imagem local como textura|Utiliser une image locale comme texture|使用本地图片作为纹理
+symbol|Symbol|Símbolo|Símbolo|Symbole|象征物
+label|Personal label|Etiqueta personal|Rótulo pessoal|Libellé personnel|个人标签
+label_hint|What are you setting aside?|¿Qué estás dejando de lado?|O que você está deixando de lado?|Que mettez-vous de côté ?|你想暂时放下什么？
+tint|Tint this symbol|Colorear este símbolo|Colorir este símbolo|Teinter ce symbole|为此象征物着色
+symbol_color|Symbol color|Color del símbolo|Cor do símbolo|Couleur du symbole|象征物颜色
+mark|Medallion mark|Marca del medallón|Marca do medalhão|Marque du médaillon|徽章标记
+choose_picture|Choose a local picture|Elegir una imagen local|Escolher uma imagem local|Choisir une image locale|选择本地图片
+remove|Remove|Eliminar|Remover|Supprimer|移除
+picture|Chosen picture|Imagen elegida|Imagem escolhida|Image choisie|已选图片
+add_medallion|Add medallion|Añadir medallón|Adicionar medalhão|Ajouter un médaillon|添加徽章
+save_symbol|Save symbol|Guardar símbolo|Salvar símbolo|Enregistrer le symbole|保存象征物
+reset|Reset|Restablecer|Redefinir|Réinitialiser|重置
+new_medallion|New medallion|Nuevo medallón|Novo medalhão|Nouveau médaillon|新徽章
+personal_number|Personal|Personal|Pessoal|Personnel|个人
+save_hint|Save a design to keep your colors, labels, pictures and selection. Nothing is uploaded. The file contains your personal choices.|Guarda un diseño para conservar colores, etiquetas, imágenes y selección. No se sube nada. El archivo contiene tus elecciones personales.|Salve um design para manter cores, rótulos, imagens e seleção. Nada é enviado. O arquivo contém suas escolhas pessoais.|Enregistrez un modèle pour conserver les couleurs, libellés, images et sélections. Rien n’est téléversé. Le fichier contient vos choix personnels.|保存设计以保留颜色、标签、图片和选项。不会上传任何内容。文件包含你的个人选择。
+save_private|Save private design|Guardar diseño privado|Salvar design privado|Enregistrer le modèle privé|保存私人设计
+restore_private|Restore private design|Restaurar diseño privado|Restaurar design privado|Restaurer le modèle privé|恢复私人设计
+export|Export design…|Exportar diseño…|Exportar design…|Exporter le modèle…|导出设计…
+import|Import design…|Importar diseño…|Importar design…|Importer le modèle…|导入设计…
+go_to_color|Go to color|Ir al color|Ir para a cor|Aller à la couleur|跳转到颜色
+progress|Progress|Progreso|Progresso|Progression|进度
+change_duration|Change duration|Cambiar duración|Alterar duração|Modifier la durée|更改时长
+previous|Previous step|Paso anterior|Etapa anterior|Étape précédente|上一步
+play|Play|Reproducir|Reproduzir|Lecture|播放
+pause|Pause|Pausa|Pausar|Pause|暂停
+replay|Replay|Repetir|Repetir|Relire|重新播放
+next|Next step|Paso siguiente|Próxima etapa|Étape suivante|下一步
+loop|Loop|Bucle|Repetir|Boucle|循环
+loop_scene|Loop scene|Repetir escena|Repetir cena|Répéter la scène|循环场景
+playback|Playback|Reproducción|Reprodução|Lecture|播放
+close_settings|Close settings|Cerrar ajustes|Fechar configurações|Fermer les paramètres|关闭设置
+duration|Scene duration|Duración de la escena|Duração da cena|Durée de la scène|场景时长
+minutes_range|Minutes, from 0.25 to 60|Minutos, de 0,25 a 60|Minutos, de 0,25 a 60|Minutes, de 0,25 à 60|分钟，0.25 至 60
+repeat|Repeat this scene|Repetir esta escena|Repetir esta cena|Répéter cette scène|循环此场景
+reduced|Reduce motion|Reducir movimiento|Reduzir movimento|Réduire les animations|减少动态效果
+prompts|Show prompts|Mostrar indicaciones|Mostrar instruções|Afficher les indications|显示提示
+fullscreen_hint|Full screen hides controls. Tap the scene to bring them back. Drag to look around. Pinch to zoom the box.|La pantalla completa oculta controles. Toca la escena para recuperarlos. Arrastra para mirar y pellizca para acercar la caja.|A tela cheia oculta os controles. Toque na cena para exibi-los. Arraste para olhar e use pinça para ampliar a caixa.|Le plein écran masque les commandes. Touchez la scène pour les afficher. Faites glisser pour regarder et pincez pour zoomer sur la boîte.|全屏隐藏控件。点按场景恢复控件。拖动环视，捏合缩放盒子。
+return_scene|Return to scene|Volver a la escena|Voltar à cena|Revenir à la scène|返回场景
+focus|Focus|Focus|Focus|Focus|Focus
+color_15|Blue|Azul|Azul|Bleu|蓝色
+color_16|Red|Rojo|Vermelho|Rouge|红色
+color_17|Yellow|Amarillo|Amarelo|Jaune|黄色
+color_18|Rose|Rosa|Rosa|Rose|玫瑰粉
+color_19|Green|Verde|Verde|Vert|绿色
+color_20|Purple|Morado|Roxo|Violet|紫色
+color_21|White|Blanco|Branco|Blanc|白色
+cue_15|Let the blue open out in front of you.|Deja que el azul se abra ante ti.|Deixe o azul se abrir diante de você.|Laissez le bleu s’ouvrir devant vous.|让蓝色在你面前展开。
+cue_16|Move gently through the red light.|Avanza suavemente a través de la luz roja.|Mova-se suavemente pela luz vermelha.|Avancez doucement à travers la lumière rouge.|轻柔地穿过红色光芒。
+cue_17|Pass through a field of bright yellow.|Atraviesa un campo de amarillo brillante.|Passe por um campo de amarelo brilhante.|Traversez un champ de jaune lumineux.|穿过一片明亮的黄色光域。
+cue_18|Let the rose light surround you.|Deja que la luz rosa te rodee.|Deixe a luz rosa envolver você.|Laissez la lumière rose vous entourer.|让玫瑰色光芒环绕你。
+cue_19|Drift through the green.|Déjate llevar a través del verde.|Flutue pelo verde.|Flottez à travers le vert.|悠然穿过绿色光芒。
+cue_20|Go through the deep purple light.|Atraviesa la luz púrpura intensa.|Passe pela luz roxa profunda.|Traversez la lumière violette profonde.|穿过深紫色光芒。
+cue_21|Rest in the white light. Take your time here.|Descansa en la luz blanca. Tómate tu tiempo aquí.|Descanse na luz branca. Fique aqui pelo tempo que desejar.|Reposez-vous dans la lumière blanche. Prenez votre temps ici.|在白色光芒中休息。无需着急。
+skin_0|Celestial|Celestial|Celestial|Céleste|天穹
+skin_1|Walnut|Nogal|Nogueira|Noyer|胡桃木
+skin_2|Moonstone|Piedra lunar|Pedra da lua|Pierre de lune|月光石
+skin_3|Jade|Jade|Jade|Jade|翡翠
+skin_4|Obsidian|Obsidiana|Obsidiana|Obsidienne|黑曜石
+skin_5|Rosewood|Palo de rosa|Pau-rosa|Bois de rose|玫瑰木
+symbol_thought|Thoughts|Pensamientos|Pensamentos|Pensées|思绪
+symbol_concern|Concerns|Preocupaciones|Preocupações|Inquiétudes|忧虑
+symbol_distraction|Distractions|Distracciones|Distrações|Distractions|干扰
+symbol_pain|Pain|Dolor|Dor|Douleur|疼痛
+symbol_physical|Physical matter|Materia física|Matéria física|Matière physique|物质
+symbol_money|Money|Dinero|Dinheiro|Argent|金钱
+symbol_work|Job|Trabajo|Trabalho|Travail|工作
+symbol_stress|Stress|Estrés|Estresse|Stress|压力
+symbol_fear|Bogeyman|Monstruo del miedo|Bicho-papão|Croquemitaine|恐惧怪兽
+symbol_time|Time|Tiempo|Tempo|Temps|时间
+symbol_relationship|Relationships|Relaciones|Relacionamentos|Relations|人际关系
+symbol_memory|Memories|Recuerdos|Memórias|Souvenirs|回忆
+open_the_lid|Open the lid|Abre la tapa|Abra a tampa|Ouvrez le couvercle|打开盒盖
+close_the_lid|Close the lid|Cierra la tapa|Feche a tampa|Fermez le couvercle|关闭盒盖
+leave_here|Leave it here|Déjalo aquí|Deixe aqui|Laissez-le ici|将它留在这里
+choose_aside|Choose what to set aside|Elige qué dejar de lado|Escolha o que deixar de lado|Choisissez ce que vous mettez de côté|选择要暂时放下的事物
+opening|Opening|Abriendo|Abrindo|Ouverture|正在打开
+closing|Closing|Cerrando|Fechando|Fermeture|正在关闭
+tray_full|The tray holds 12 symbols. Tap one to remove it.|La bandeja admite 12 símbolos. Toca uno para quitarlo.|A bandeja comporta 12 símbolos. Toque em um para removê-lo.|Le plateau contient 12 symboles. Touchez-en un pour le retirer.|托盘最多容纳 12 个象征物。点按一个即可移除。
+max_medallions|Remove a personal medallion to add another.|Elimina un medallón personal para añadir otro.|Remova um medalhão pessoal para adicionar outro.|Supprimez un médaillon personnel pour en ajouter un autre.|移除一个个人徽章以添加新的。
+symbol_saved|Symbol saved. Tap it to use it in the box.|Símbolo guardado. Tócalo para usarlo en la caja.|Símbolo salvo. Toque nele para usá-lo na caixa.|Symbole enregistré. Touchez-le pour l’utiliser dans la boîte.|象征物已保存。点按即可放入盒中。
+symbols_updated|Symbol list updated.|Lista de símbolos actualizada.|Lista de símbolos atualizada.|Liste des symboles mise à jour.|象征物列表已更新。
+design_loaded|Design loaded.|Diseño cargado.|Design carregado.|Modèle chargé.|设计已加载。
+graphics_paused|Graphics paused. Reload the viewer to restart.|Gráficos en pausa. Vuelve a abrir el visor para reiniciar.|Gráficos pausados. Reabra o visualizador para reiniciar.|Graphismes en pause. Rouvrez la visionneuse pour redémarrer.|图形已暂停。重新打开查看器以恢复。
+local_load_failed|That local picture or design could not be opened.|No se pudo abrir esa imagen o diseño local.|Não foi possível abrir essa imagem ou design local.|Impossible d’ouvrir cette image ou ce modèle local.|无法打开该本地图片或设计。
+design_save_failed|Design could not be saved.|No se pudo guardar el diseño.|Não foi possível salvar o design.|Impossible d’enregistrer le modèle.|无法保存设计。
+design_unsupported|Design is too large or unsupported.|El diseño es demasiado grande o no compatible.|O design é grande demais ou incompatível.|Le modèle est trop volumineux ou non pris en charge.|设计过大或不受支持。
+no_private_design|No saved private design is available.|No hay ningún diseño privado guardado.|Não há um design privado salvo.|Aucun modèle privé enregistré n’est disponible.|没有已保存的私人设计。
+private_restored|Private design restored.|Diseño privado restaurado.|Design privado restaurado.|Modèle privé restauré.|私人设计已恢复。
+unsupported_operation|Unsupported operation.|Operación no compatible.|Operação não suportada.|Opération non prise en charge.|不支持此操作。
+no_file|No file selected.|No se seleccionó un archivo.|Nenhum arquivo selecionado.|Aucun fichier sélectionné.|未选择文件。
+choose_supported|Choose a supported local picture or design.|Elige una imagen o diseño local compatible.|Escolha uma imagem ou design local compatível.|Choisissez une image ou un modèle local compatible.|请选择受支持的本地图片或设计。
+picture_loaded|Local picture loaded.|Imagen local cargada.|Imagem local carregada.|Image locale chargée.|本地图片已加载。
+design_imported|Design imported.|Diseño importado.|Design importado.|Modèle importé.|设计已导入。
+picker_failed|Android document picker could not open.|No se pudo abrir el selector de documentos de Android.|Não foi possível abrir o seletor de documentos do Android.|Impossible d’ouvrir le sélecteur de documents Android.|无法打开 Android 文档选择器。
+private_saved|Saved privately on this device.|Guardado de forma privada en este dispositivo.|Salvo de forma privada neste dispositivo.|Enregistré en privé sur cet appareil.|已私密保存在此设备上。
+no_export|No export destination selected.|No se seleccionó un destino de exportación.|Nenhum destino de exportação selecionado.|Aucune destination d’exportation sélectionnée.|未选择导出位置。
+exported|Design exported to your selected file.|Diseño exportado al archivo elegido.|Design exportado para o arquivo escolhido.|Modèle exporté vers le fichier sélectionné.|设计已导出至所选文件。
+export_failed|Export failed.|La exportación falló.|Falha na exportação.|Échec de l’exportation.|导出失败。
+load_failed|Could not load the local data.|No se pudieron cargar los datos locales.|Não foi possível carregar os dados locais.|Impossible de charger les données locales.|无法加载本地数据。
+load_timeout|Local image or design took too long to open.|La imagen o diseño local tardó demasiado en abrirse.|A imagem ou design local demorou demais para abrir.|L’image ou le modèle local a mis trop de temps à s’ouvrir.|打开本地图片或设计耗时过长。
+hex_label|hexadecimal color|color hexadecimal|cor hexadecimal|couleur hexadécimale|十六进制颜色
+custom|Custom|Personalizado|Personalizado|Personnalisé|自定义
+saved_design|Saved design|Diseño guardado|Design salvo|Modèle enregistré|已保存设计

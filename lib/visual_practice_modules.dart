@@ -7,10 +7,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
+import 'visual_guided_pacing.dart';
 import 'visual_practice_help.dart';
 import 'stillwater_labs.dart';
 import 'energy_bar_labs.dart';
 import 'energy_bar_audio.dart';
+import 'light_box_labs.dart';
+import 'paths_labs.dart';
+import 'paths_copy.dart';
+import 'paths_foreground.dart';
 import 'visual_energy_scene.dart';
 import 'visual_energy_scene_settings.dart';
 import 'visual_practice_centers.dart';
@@ -721,7 +726,7 @@ class VisualPracticeModulesHome extends StatelessWidget {
                           key: const Key('energy-bar-entry'),
                           onPressed: () => open(
                             'play/visual-practice-labs/energy-bar-tool',
-                            EnergyBarLabsPage(audio: energyBarAudio),
+                            EnergyBarLabsPage(audio: energyBarAudio, root: root),
                           ),
                           icon: const Icon(Icons.light_mode_outlined),
                           label: Text(
@@ -732,6 +737,23 @@ class VisualPracticeModulesHome extends StatelessWidget {
                               'Apprendre la barre d’énergie · Focus 10',
                             ),
                           ),
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton.icon(
+                          key: const Key('focus-flight-entry'),
+                          onPressed: () => open(
+                            'play/visual-practice-labs/focus-flight',
+                            LightBoxLabsPage(root: root, scene: LightBoxScene.trip, audio: energyBarAudio),
+                          ),
+                          icon: const Icon(Icons.auto_awesome),
+                          label: const Text('Focus 15 → 21'),
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton.icon(
+                          key: const Key('paths-entry'),
+                          onPressed: () => open('play/visual-practice-labs/paths', PathsLabsPage(root: root, audio: energyBarAudio)),
+                          icon: const Icon(Icons.landscape),
+                          label: Text(pathsCopy(context,'title')),
                         ),
                         const SizedBox(height: 8),
                         const VisualPracticeGuideButton(),
@@ -760,7 +782,11 @@ class VisualPracticeModulesHome extends StatelessWidget {
           OutlinedButton(
             onPressed: () => open(
               'play/visual-practice-labs/box',
-              VisualBoxPage(store: store),
+              VisualBoxPage(store: store,
+                advancedBuilder: stillwaterLabsBuild && Platform.isAndroid
+                  ? (_) => LightBoxLabsPage(root: root, scene: LightBoxScene.box,
+                    audio: energyBarAudio, lightweightBuilder: (_) => VisualBoxPage(store: store))
+                  : null),
             ),
             child: Text(c.box),
           ),
@@ -884,19 +910,24 @@ Widget _choices<T>(
 );
 
 class VisualBoxPage extends StatefulWidget {
-  const VisualBoxPage({super.key, required this.store});
+  const VisualBoxPage({super.key, required this.store, this.advancedBuilder});
   final LocalModulePreferences store;
+  final WidgetBuilder? advancedBuilder;
   @override
   State<VisualBoxPage> createState() => _VisualBoxPageState();
 }
 
 class _VisualBoxPageState extends State<VisualBoxPage>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _action = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
     value: 1,
   );
+  GuidedPracticePacing _pacing = const GuidedPracticePacing();
+  late final _pacingStore = GuidedPracticePacingStore(widget.store.root, GuidedPracticeScene.conversionBox);
+  late final _cycle = AnimationController(vsync: this, duration: const Duration(minutes: 10), animationBehavior: AnimationBehavior.preserve);
+  bool _pacingLoaded = false, _guided = false, _running = false, _full = false;
   BoxChoices _prefs = const BoxChoices();
   BoxStage _stage = BoxStage.ready;
   bool _loading = true,
@@ -905,12 +936,19 @@ class _VisualBoxPageState extends State<VisualBoxPage>
       _error = false,
       _systemStill = false,
       _foreground = true;
-  bool get _configurable => _stage == BoxStage.ready && !_saving;
+  bool get _configurable => _stage == BoxStage.ready && !_saving && !_guided;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
+    _loadPacing();
+    _cycle.addListener(_guidedFrame);
+    _cycle.addStatusListener((status) {
+      if (status != AnimationStatus.completed || !_running || !mounted) return;
+      if (_pacing.loop && _foreground) _cycle.forward(from: 0);
+      else setState(() => _running = false);
+    });
   }
 
   Future<void> _load() async {
@@ -930,13 +968,56 @@ class _VisualBoxPageState extends State<VisualBoxPage>
     }
   }
 
+  Future<void> _loadPacing() async {
+    try {
+      final p = await _pacingStore.load();
+      if (!mounted) return;
+      setState(() { _pacing = p; _cycle.duration = Duration(seconds: p.seconds); });
+    } catch (_) {} finally { if (mounted) setState(() => _pacingLoaded = true); }
+  }
+  Future<void> _editPacing() async {
+    _cycle.stop();
+    setState(() => _running = false);
+    final p = await showPracticePacing(context, _pacing);
+    if (p == null || !mounted) return;
+    try {
+      await _pacingStore.save(p);
+      if (!mounted) return;
+      setState(() { _pacing = p; _cycle.duration = Duration(seconds: p.seconds); });
+    } catch (_) { if (mounted) setState(() => _error = true); }
+  }
+
+  void _guidedFrame() {
+    if (!_guided || !mounted) return;
+    final t = _cycle.value;
+    final stage = t < .1 ? BoxStage.ready : t < .32 ? BoxStage.opened :
+        t < .70 ? BoxStage.placed : t < .85 ? BoxStage.closed : BoxStage.away;
+    final (start, end) = switch (stage) {
+      BoxStage.ready => (0.0, .1), BoxStage.opened => (.1, .32),
+      BoxStage.placed => (.32, .70), BoxStage.closed => (.70, .85), BoxStage.away => (.85, 1.0),
+    };
+    // Hold the offered place phase for practice; the same box remains visible.
+    final movement = ((t - start) / (end - start)).clamp(0.0, 1.0).toDouble();
+    _action.value = _systemStill || !_prefs.motion || _prefs.representation == Representation.none ? 1 : movement;
+    if (_stage != stage) setState(() => _stage = stage);
+  }
+
+  void _toggleGuided() {
+    if (_running) { _cycle.stop(); setState(() => _running = false); return; }
+    _action.stop();
+    if (!_guided) { _cycle.value = 0; _guided = true; }
+    setState(() => _running = true);
+    _cycle.forward(from: _cycle.isCompleted ? 0 : _cycle.value);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _systemStill = MediaQuery.of(context).disableAnimations;
     if (_systemStill) {
       _action.stop();
-      _action.value = 1;
+      if (!_guided) _action.value = 1;
+      else _guidedFrame();
     }
   }
 
@@ -945,7 +1026,9 @@ class _VisualBoxPageState extends State<VisualBoxPage>
     _foreground = state == AppLifecycleState.resumed;
     if (!_foreground) {
       _action.stop();
-      _action.value = 1;
+      _cycle.stop();
+      if (mounted) setState(() => _running = false);
+      if (!_guided) _action.value = 1;
     }
   }
 
@@ -974,7 +1057,8 @@ class _VisualBoxPageState extends State<VisualBoxPage>
   }
 
   void _step() {
-    if (_action.isAnimating) return;
+    if (_action.isAnimating || _running) return;
+    if (_guided) { _guided = false; _cycle.stop(); }
     setState(
       () => _stage = _stage == BoxStage.away
           ? BoxStage.ready
@@ -993,6 +1077,10 @@ class _VisualBoxPageState extends State<VisualBoxPage>
 
   void _reset() {
     _action.stop();
+    _cycle.stop();
+    _guided = false;
+    _running = false;
+    _cycle.value = 0;
     _action.value = 1;
     setState(() => _stage = BoxStage.ready);
   }
@@ -1000,6 +1088,7 @@ class _VisualBoxPageState extends State<VisualBoxPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _cycle.dispose();
     _action.dispose();
     super.dispose();
   }
@@ -1018,6 +1107,8 @@ class _VisualBoxPageState extends State<VisualBoxPage>
       appBar: AppBar(
         title: Text(c.box),
         actions: [
+          if (!_full) PracticePacingIcon(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),
+          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () => setState(() => _full = !_full), icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
           IconButton(
             tooltip: base.save,
             onPressed: _loading || _saving ? null : _save,
@@ -1060,10 +1151,12 @@ class _VisualBoxPageState extends State<VisualBoxPage>
                         AnimatedBuilder(
                           animation: _action,
                           builder: (_, __) => FilledButton(
-                            onPressed: _action.isAnimating ? null : _step,
+                            onPressed: _action.isAnimating || _running ? null : _step,
                             child: Text(c.boxNext(_stage)),
                           ),
                         ),
+                        FilledButton(key: const Key('box-guided-play'), onPressed: !_foreground || !_pacingLoaded ? null : _toggleGuided,
+                          child: Text(_running ? base.pause : pacingCopy(context, 'Play guided cycle', 'Iniciar ciclo guiado', 'Iniciar ciclo guiado', 'Lancer le cycle guidé', '播放引导循环'))),
                         OutlinedButton(
                           onPressed: _reset,
                           child: Text(base.reset),
@@ -1087,17 +1180,37 @@ class _VisualBoxPageState extends State<VisualBoxPage>
                       label: c.boxStatus(_stage),
                       image: true,
                       child: SizedBox(
-                        height: (constraints.maxHeight * .35)
-                            .clamp(100.0, 220.0)
+                        height: (constraints.maxHeight * (_full ? .88 : .35))
+                            .clamp(100.0, _full ? 1200.0 : 220.0)
                             .toDouble(),
-                        child: RepaintBoundary(
-                          child: CustomPaint(
-                            key: const Key('visual-box-canvas'),
-                            painter: _BoxPainter(_prefs, _stage, _action),
+                        child: PathsForegroundFrame(
+                          root: widget.store.root, slot: 'part.preparation', running: _running,
+                          fullscreen: _full, position: _guided ? () => _cycle.value * _pacing.seconds : null,
+                          duration: _pacing.seconds.toDouble(), loop: _pacing.loop, manualMotion: !_guided,
+                          builder: (transparent) => RepaintBoundary(
+                            child: CustomPaint(key: const Key('visual-box-canvas'),
+                              painter: _BoxPainter(_prefs,_stage,_action,transparentBackground:transparent)),
                           ),
                         ),
                       ),
                     ),
+                    if (_guided) AnimatedBuilder(animation: _cycle, builder: (_, _) => Text('${practiceClock(_cycle.value * _pacing.seconds)} / ${practiceClock(_pacing.seconds.toDouble())}')),
+                    if (!_full) ...[
+                    if (widget.advancedBuilder != null)
+                      OutlinedButton.icon(
+                        key: const Key('box-stillwater-style'),
+                        onPressed: _configurable ? () {
+                          _cycle.stop();
+                          setState(() => _running = false);
+                          Navigator.of(context).push<void>(MaterialPageRoute<void>(
+                            settings: const RouteSettings(name:'play/visual-practice-labs/box-3d'),
+                            builder:widget.advancedBuilder!,
+                          ));
+                        } : null,
+                        icon: const Icon(Icons.view_in_ar),
+                        label: Text(pacingCopy(context, 'Stillwater 3D style', 'Estilo Stillwater 3D',
+                          'Estilo Stillwater 3D', 'Style Stillwater 3D', 'Stillwater 3D 样式')),
+                      ),
                     ExpansionTile(
                       title: Text(base.about),
                       children: [
@@ -1166,6 +1279,7 @@ class _VisualBoxPageState extends State<VisualBoxPage>
                       onPressed: _saving ? null : _save,
                       child: Text(base.save),
                     ),
+                    ],
                   ],
                 ),
               ),
@@ -1188,6 +1302,9 @@ class _VisualRebalPageState extends State<VisualRebalPage>
     duration: const Duration(seconds: 12),
   );
   RebalChoices _prefs = const RebalChoices();
+  GuidedPracticePacing _pacing = const GuidedPracticePacing();
+  late final _pacingStore = GuidedPracticePacingStore(widget.store.root, GuidedPracticeScene.rebal);
+  bool _pacingLoaded = false, _full = false;
   final _renderer = EnergySceneRenderer();
   bool _loading = true,
       _saving = false,
@@ -1206,6 +1323,12 @@ class _VisualRebalPageState extends State<VisualRebalPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
+    _loadPacing();
+    _flow.addStatusListener((status) {
+      if (status != AnimationStatus.completed || !_running || !mounted) return;
+      if (_pacing.loop && _canRun) _flow.forward(from: 0);
+      else setState(() => _running = false);
+    });
   }
 
   Future<void> _load() async {
@@ -1222,6 +1345,34 @@ class _VisualRebalPageState extends State<VisualRebalPage>
           _loading = false;
           _error = true;
         });
+    }
+  }
+
+  Future<void> _loadPacing() async {
+    try {
+      final p = await _pacingStore.load();
+      if (!mounted) return;
+      _flow.duration = Duration(seconds: p.seconds);
+      setState(() => _pacing = p);
+    } catch (_) {} finally {
+      if (mounted) setState(() => _pacingLoaded = true);
+    }
+  }
+
+  Future<void> _editPacing() async {
+    _flow.stop();
+    setState(() => _running = false);
+    final p = await showPracticePacing(context, _pacing);
+    if (p == null || !mounted) return;
+    try {
+      await _pacingStore.save(p);
+      if (!mounted) return;
+      setState(() {
+        _pacing = p;
+        _flow.duration = Duration(seconds: p.seconds);
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = true);
     }
   }
 
@@ -1246,7 +1397,6 @@ class _VisualRebalPageState extends State<VisualRebalPage>
   }
 
   void _select(RebalChoices p) {
-    final speedChanged = p.scene.speed != _prefs.scene.speed;
     if (!p.motion || p.representation == Representation.none) {
       _flow.stop();
       _flow.value = 0;
@@ -1257,11 +1407,6 @@ class _VisualRebalPageState extends State<VisualRebalPage>
       _saved = false;
       _error = false;
     });
-    if (speedChanged && _running && _canRun) {
-      _flow.repeat(
-        period: Duration(milliseconds: (12000 / _prefs.scene.speed).round()),
-      );
-    }
   }
 
   void _toggle() {
@@ -1269,10 +1414,8 @@ class _VisualRebalPageState extends State<VisualRebalPage>
       _flow.stop();
       setState(() => _running = false);
     } else if (_canRun) {
-      _flow.repeat(
-        period: Duration(milliseconds: (12000 / _prefs.scene.speed).round()),
-      );
       setState(() => _running = true);
+      _flow.forward(from: _flow.isCompleted ? 0 : _flow.value);
     }
   }
 
@@ -1315,6 +1458,8 @@ class _VisualRebalPageState extends State<VisualRebalPage>
       appBar: AppBar(
         title: Text(c.rebal),
         actions: [
+          if (!_full) PracticePacingIcon(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),
+          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () => setState(() => _full = !_full), icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
           IconButton(
             tooltip: base.save,
             onPressed: _loading || _saving ? null : _save,
@@ -1347,10 +1492,14 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    AnimatedBuilder(animation: _flow, builder: (_, _) => Text('${practiceClock(_flow.value * _pacing.seconds)} / ${practiceClock(_pacing.seconds.toDouble())}')),
+                    Wrap(spacing: 4, children: [
                     FilledButton(
-                      onPressed: _canRun ? _toggle : null,
-                      child: Text(_running ? c.stop : c.start),
+                      onPressed: _canRun && _pacingLoaded ? _toggle : null,
+                      child: Text(_running ? base.pause : c.start),
                     ),
+                    IconButton(tooltip: base.reset, icon: const Icon(Icons.restart_alt), onPressed: () { _flow.stop(); _flow.value = 0; setState(() => _running = false); }),
+                    ]),
                   ],
                 ),
               ),
@@ -1372,27 +1521,25 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                         running: _running,
                         t: base.t,
                         builder: (advanced, failed) => SizedBox(
-                          height: (constraints.maxHeight * .56).clamp(
+                          height: (constraints.maxHeight * (_full ? .90 : .56)).clamp(
                             100.0,
-                            420.0,
+                            _full ? 1200.0 : 420.0,
                           ),
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                              key: const Key('visual-rebal-canvas'),
-                              painter: _RebalPainter(
-                                _prefs,
-                                _flow,
-                                _running,
-                                renderer: _renderer,
-                                advanced: advanced,
-                                onFailure: failed,
-                              ),
+                          child: PathsForegroundFrame(
+                            root: widget.store.root, slot: 'focus.10', running: _running,
+                            fullscreen: _full, position: () => _flow.value * _pacing.seconds,
+                            duration: _pacing.seconds.toDouble(), loop: _pacing.loop,
+                            builder: (transparent) => RepaintBoundary(
+                              child: CustomPaint(key: const Key('visual-rebal-canvas'),
+                                painter: _RebalPainter(_prefs,_flow,_running,renderer:_renderer,
+                                  advanced:advanced,onFailure:failed,transparentBackground:transparent)),
                             ),
                           ),
                         ),
                       ),
                     ),
                     if (!_canRun) Text(c.rebalStaticHint),
+                    if (!_full) ...[
                     ExpansionTile(
                       title: Text(base.about),
                       children: [
@@ -1449,6 +1596,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                     ),
                     if (_prefs.representation == Representation.illustrated)
                       EnergySceneControls(
+                        showSpeed: false,
                         settings: _prefs.scene,
                         t: base.t,
                         onChange: _saving
@@ -1466,6 +1614,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                       onPressed: _saving ? null : _save,
                       child: Text(base.save),
                     ),
+                    ],
                   ],
                 ),
               ),
@@ -1493,13 +1642,14 @@ Color _shade(Color c, double t) =>
     Color.lerp(c, t >= 0 ? Colors.white : Colors.black, t.abs())!;
 
 class _BoxPainter extends CustomPainter {
-  _BoxPainter(this.prefs, this.stage, this.action) : super(repaint: action);
+  _BoxPainter(this.prefs, this.stage, this.action,{this.transparentBackground=false}) : super(repaint: action);
   final BoxChoices prefs;
   final BoxStage stage;
   final Animation<double> action;
+  final bool transparentBackground;
   @override
   void paint(Canvas canvas, Size size) {
-    _backdrop(canvas, size);
+    if (!transparentBackground) _backdrop(canvas, size);
     if (prefs.representation == Representation.none) return;
     final u = math.min(size.width, size.height),
         p = Curves.easeInOut.transform(action.value),
@@ -1709,6 +1859,7 @@ class _BoxPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BoxPainter old) =>
+      transparentBackground != old.transparentBackground ||
       old.prefs != prefs || old.stage != stage;
 }
 
@@ -1720,6 +1871,7 @@ class _RebalPainter extends CustomPainter {
     this.renderer,
     this.advanced = false,
     this.onFailure,
+    this.transparentBackground=false,
   }) : super(repaint: flow);
   final RebalChoices prefs;
   final Animation<double> flow;
@@ -1727,6 +1879,7 @@ class _RebalPainter extends CustomPainter {
   final EnergySceneRenderer? renderer;
   final bool advanced;
   final VoidCallback? onFailure;
+  final bool transparentBackground;
   @override
   void paint(Canvas canvas, Size size) {
     if (renderer != null &&
@@ -1743,6 +1896,7 @@ class _RebalPainter extends CustomPainter {
             clockwise: prefs.direction == RebalDirection.leftToRight,
             extent: prefs.size.extent,
             vortices: const [],
+            transparentBackground: transparentBackground,
           );
           return;
         } catch (_) {
@@ -1759,10 +1913,11 @@ class _RebalPainter extends CustomPainter {
         clockwise: prefs.direction == RebalDirection.leftToRight,
         extent: prefs.size.extent,
         vortices: const [],
+            transparentBackground: transparentBackground,
       );
       return;
     }
-    _backdrop(canvas, size);
+    if (!transparentBackground) _backdrop(canvas, size);
     if (prefs.representation == Representation.none) return;
     final unit = math.min(size.width, size.height),
         center = size.center(Offset.zero),
@@ -1845,5 +2000,6 @@ class _RebalPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RebalPainter old) =>
+      transparentBackground != old.transparentBackground ||
       old.prefs != prefs || old.running != running || old.advanced != advanced;
 }

@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
+import 'visual_guided_pacing.dart';
 import 'visual_scene_cues.dart';
 import 'energy_bar_audio.dart';
 import 'engine.dart';
@@ -280,7 +281,11 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   late final _clock = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: _playback.track.durationMs),
+    animationBehavior: AnimationBehavior.preserve,
   );
+  GuidedPracticePacing _pacing = const GuidedPracticePacing();
+  late final _pacingStore = GuidedPracticePacingStore(widget.root, GuidedPracticeScene.stillwater);
+  bool _pacingLoaded = false, _full = false;
   MethodChannel? _channel;
   bool _ready = false,
       _failed = false,
@@ -307,9 +312,15 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_loadAudio());
+    unawaited(_loadPacing());
     _clock.addListener(_tick);
     _clock.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted && !_audioActive) {
+        if (_running && _pacing.loop) {
+          _playback.reset();
+          _clock.forward(from: 0);
+          return;
+        }
         _running = false;
         _playback.transport(
           positionMs: _playback.track.durationMs,
@@ -319,6 +330,33 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         setState(() {});
       }
     });
+  }
+
+  Future<void> _loadPacing() async {
+    try {
+      final p = await _pacingStore.load();
+      if (!mounted) return;
+      _clock.duration = Duration(seconds: p.seconds);
+      setState(() => _pacing = p);
+    } catch (_) {} finally {
+      if (mounted) setState(() => _pacingLoaded = true);
+    }
+  }
+
+  Future<void> _editPacing() async {
+    _pause();
+    final p = await showPracticePacing(context, _pacing);
+    if (p == null || !mounted) return;
+    try {
+      await _pacingStore.save(p);
+      if (!mounted) return;
+      setState(() {
+        _pacing = p;
+        _clock.duration = Duration(seconds: p.seconds);
+      });
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pacingCopy(context, 'Practice pacing was not saved', 'No se guardó el ritmo', 'O ritmo não foi salvo', 'Le rythme n’a pas été enregistré', '未保存练习节奏'))));
+    }
   }
 
   @override
@@ -491,7 +529,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         _running = false;
         applyStillwaterAudioPosition(
           _playback,
-          _audioPosition,
+          visualCyclePosition(_audioPosition, _pacing) /
+              _pacing.seconds * (_playback.track.durationMs / 1000),
           playing: state == PlaybackState.playing,
         );
         // The native frame keeps full precision. The visible accessibility
@@ -613,6 +652,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
             jsonEncode(prefs.toJson()),
           );
           if (applied != true) continue;
+          await _send('presentationFullscreen', _full);
           if (mounted && generation == _generation)
             setState(() => _ready = true);
           if (_guided) _queue(force: true);
@@ -741,7 +781,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
       _seekAudio(seconds);
       return;
     }
-    final ms = (seconds * 1000).round();
+    final ms = (seconds / _pacing.seconds * _playback.track.durationMs).round();
     _playback.seek(ms);
     _clock.value = ms / _playback.track.durationMs;
     if (_running && !_clock.isCompleted) _clock.forward();
@@ -794,6 +834,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
       appBar: AppBar(
         title: const Text('Stillwater 3D'),
         actions: [
+          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () { setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
           IconButton(
             tooltip: _hidden
                 ? t(
@@ -836,7 +877,12 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
       body: SafeArea(
         child: Column(
           children: [
-            if (widget.audio != null)
+            if (_full && _audioActive)
+              Wrap(spacing: 8, children: [
+                FilledButton(onPressed: _toggleAudio, child: Text(_audioState == PlaybackState.playing ? t('Pause','Pausa','Pausa','Pause') : t('Resume / replay','Reanudar / repetir','Retomar / repetir','Reprendre / rejouer'))),
+                OutlinedButton(onPressed: _stopAudio, child: Text(t('Stop audio','Detener audio','Parar áudio','Arrêter le son'))),
+              ]),
+            if (!_full && widget.audio != null)
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -1035,7 +1081,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_saved)
+                    if (!_full && _saved)
                       Text(
                         t(
                           'Appearance saved',
@@ -1044,7 +1090,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                           'Apparence enregistrée',
                         ),
                       ),
-                    if (_saveFailed)
+                    if (!_full && _saveFailed)
                       Text(
                         t(
                           'Appearance was not saved',
@@ -1053,7 +1099,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                           'Apparence non enregistrée',
                         ),
                       ),
-                    OutlinedButton.icon(
+                    if (!_full) OutlinedButton.icon(
                       key: const Key('stillwater-guide-toggle'),
                       onPressed: _ready && !_hidden ? _toggleGuide : null,
                       icon: const Icon(Icons.timeline),
@@ -1073,6 +1119,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                               ),
                       ),
                     ),
+                    if (_guided && !_full)
+                      PracticePacingButton(pacing: _pacing, onPressed: _pacingLoaded && !_audioActive && !_audioStarting ? _editPacing : null),
                     if (_guided)
                       AnimatedBuilder(
                         animation: _clock,
@@ -1082,18 +1130,18 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                             Slider(
                               key: const Key('stillwater-guide-position'),
                               min: 0,
-                              max: _playback.track.durationMs / 1000,
-                              value: _playback.positionMs / 1000,
-                              onChanged: _seek,
+                              max: _pacing.seconds.toDouble(),
+                              value: (_playback.positionMs / _playback.track.durationMs * _pacing.seconds).clamp(0, _pacing.seconds).toDouble(),
+                              onChanged: _audioActive ? null : _seek,
                               label:
-                                  '${(_playback.positionMs / 1000).toStringAsFixed(1)} s',
+                                  practiceClock(_playback.positionMs / _playback.track.durationMs * _pacing.seconds),
                             ),
                             Wrap(
                               spacing: 8,
                               children: [
                                 FilledButton(
                                   key: const Key('stillwater-guide-play'),
-                                  onPressed: _hidden ? null : _play,
+                                  onPressed: _hidden || !_pacingLoaded ? null : _play,
                                   child: Text(
                                     (_audioActive
                                             ? _audioState ==
@@ -1121,19 +1169,19 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                                 ),
                               ],
                             ),
-                            Text(
+                            if (!_full) Text(
                               t(
                                 _audioActive
-                                    ? 'Timed visual cues follow the absolute audio session position for the first 26 seconds; audio continues independently.'
+                                    ? 'Original visual example follows the chosen practice cycle on the audio session clock. It is not timestamp-matched to a recording; audio continues independently.'
                                     : 'Silent cue demonstration. The session clock is independent of audio and Focus bed.',
                                 _audioActive
-                                    ? 'Las señales visuales siguen la posición total del audio durante 26 segundos; después el audio continúa.'
+                                    ? 'El ejemplo visual sigue el ciclo elegido según el reloj del audio. No está sincronizado con una grabación; el audio continúa de forma independiente.'
                                     : 'Demostración silenciosa. El reloj es independiente del audio y Focus.',
                                 _audioActive
-                                    ? 'Os sinais visuais seguem a posição total do áudio por 26 segundos; depois o áudio continua.'
+                                    ? 'O exemplo visual segue o ciclo escolhido pelo relógio do áudio. Não está sincronizado com uma gravação; o áudio continua independentemente.'
                                     : 'Demonstração silenciosa. O relógio é independente do áudio e Focus.',
                                 _audioActive
-                                    ? 'Les repères visuels suivent la position absolue du son pendant 26 secondes ; le son continue ensuite.'
+                                    ? 'L’exemple visuel suit le cycle choisi selon l’horloge audio. Il ne correspond pas aux repères d’un enregistrement ; le son continue indépendamment.'
                                     : 'Exemple silencieux. La chronologie est indépendante du son et du niveau Focus.',
                               ),
                               style: Theme.of(context).textTheme.bodySmall,

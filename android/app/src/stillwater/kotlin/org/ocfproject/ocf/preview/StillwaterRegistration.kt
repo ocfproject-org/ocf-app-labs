@@ -105,6 +105,8 @@ fun registerStillwaterView(engine: FlutterEngine) {
         !BuildConfig.OCF_DIRECT_GITHUB_LABS)return
     engine.platformViewsController.registry.registerViewFactory(
         VIEW_TYPE, StillwaterFactory(engine.dartExecutor.binaryMessenger))
+    registerLightBoxView(engine)
+    registerPathsView(engine)
 }
 private class StillwaterFactory(private val messenger:BinaryMessenger):
     PlatformViewFactory(StandardMessageCodec.INSTANCE) {
@@ -198,6 +200,14 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
                     web.evaluateJavascript("(()=>{if(!window.OCF||!window.OCF.status().ready)return false;window.OCF.$method(JSON.parse("+JSONObject.quote(json)+"));return true})()"){
                         result.success(it=="true")
                     }
+                }
+                "presentationFullscreen" -> {
+                    val enabled=call.arguments as? Boolean
+                    if(enabled==null){result.error("invalid_stillwater_data",null,null);return@setMethodCallHandler}
+                    if(!loaded){result.success(false);return@setMethodCallHandler}
+                    // Fixed local presentation CSS only; no caller-supplied script or markup.
+                    val script="""(()=>{const id='ocf-native-presentation';let style=document.getElementById(id);if($enabled){if(!style){style=document.createElement('style');style.id=id;style.textContent='header,aside,.toolbar,#ebLesson > :not(#ebCue):not(#ebCaption){display:none!important} main{display:block!important;min-height:100dvh!important} section{height:100dvh!important} #stage{min-height:0!important;flex:1!important} #ebLesson:not([hidden]){padding:8px!important;max-height:30dvh!important;overflow:auto!important}';document.head.appendChild(style);}}else if(style){style.remove()}return true})()"""
+                    web.evaluateJavascript(script){result.success(it=="true")}
                 }
                 "lessonPosition","lessonReducedMotion","lessonTiming","lessonOptions","lessonGuided" -> {
                     if(!energyBar||!loaded){result.success(false);return@setMethodCallHandler}
