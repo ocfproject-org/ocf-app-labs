@@ -1,37 +1,27 @@
-# Android Labs • Stillwater follow-up
+# Stillwater • Expectations update for Android Labs
 
-Integrate these two interactive practices in the experimental OCF Labs app. Preserve work already in flight, the ordinary release channels and the current lightweight fallback. The source archive contains the full offline reference implementation. The short MP4s demonstrate the intended motion. Keep the runtime interactive.
+Add the thirteenth optional symbol to the existing Conversion Box. Keep the first twelve IDs unchanged. Its ID is **expectations** and its editable label is **Expectations**. The question mark is modeled inside a translucent blue orb with a gold foot. Concerns keeps its original freestanding question mark. The separate Focus flight, audio and default guided selection are unchanged.
 
-1. Add **Focus 15 → 21**. Use the procedural flight in src/cosmos.js. The separate flight GLB and Blender scene are available for native experiments. Use blue, red, yellow, rose, green, purple and white in that order for the documented color route. Preserve the other routes and use the existing script markers for supported guided recordings. Map the real audio clock to the cue spans. Keep this visual independent of DSP. In particular purple is a visual transition and does not select a Focus 20 bed.
-2. Add the new **Energy Conversion Box** as a selectable style for the existing prep step. Keep the light option. Include the actual chest, six finishes, tints, local texture, all 12 models, renaming, personal image and glyph medallions, selection order, and saving and restoring a private design. The camera, hinge, motion and placement are in src/chest.js. The glTF axes are Y up and +Z toward the user. Animate Lid_ nodes by up to −105° around X at [0,1.16,−1.01]. The body stays fixed.
-3. Support touch orbit, zoom, full screen, pause/resume, replay, manual steps, loop, reduced motion and user-selected duration. Keep independent audio and script controls. Allow longer practices including 20 and 30 minutes. Preserve the existing translations and localize new strings using stable identifiers. No hard-coded dependency on a particular tape edition.
-4. Use the standalone HTML for standalone testing or adapt src directly. The combined GLBs are already embedded in the HTML. Avoid duplicating assets, bundling source scenes, or including the previews in the APK. Use the app's normal local asset loading and file picker. Only accept user-selected raster files. Keep pictures and design exports private, exclude them from diagnostics, and test saving via Android's document picker. Ensure the WebView handles full screen and deliberate Back navigation. Test a no-WebGL path.
-5. Please report the actual Labs version, APK or Labs release link, and navigation steps when ready. Test offline launch, both rotations, pause, audio continuity, seeking, all seven colors, timing and loop, all twelve symbols, texture and medallion round trip, personalization across an upgrade, and memory behavior on a real device or emulator. Keep unrelated build work moving. Follow the established Labs testing and update path.
+The outer handoff contains an Android source patch and its updated source files. Apply the patch against the matching Labs revision or rebase the changes onto the current integration. Rebuild the admitted HTML and receipt with the supplied inner archive. Keep this Labs-only. Never include the review, movie, GLBs, Blender project or ZIPs in the app assets.
 
-## Host example
+1. The view loads the new geometry from models/tokens.glb. For native inspection the independent version is models/symbols/expectations.glb. Enable alpha blending and emissive materials. The player draws the glass after the opaque scene and projects a soft glow around the luminous question mark.
+2. The selection tray holds 13 at once in rows of four, four and five. It supports 12 additional personal objects in the catalog. With 13 selections the host reports 16 phases, including open, close and rest.
+3. Version 1 designs contain the original 12 required built-ins, then up to 12 custom items. During import the player inserts Expectations at zero-based position 12. Existing selected indices of 12 or higher shift by one. New exports are version 2, with 13 built-ins and up to 12 custom items. The Android validator checks either layout before JS migrates it. Do not migrate twice or overwrite an original file during import. Retain the user's labels, tints, selection order, textures and personal images.
+4. Test preview, manual placement, guided playback, dark and light skins, a full tray, a full catalog and a saved v1 design with a personal image at index 12. Verify the private save, restore, Android picker, process restart, rotation, full screen and background audio. Confirm localized text in English, Spanish, Portuguese, French and Chinese. Check that regular app builds still exclude Labs assets.
+5. Include Text object and the Personalize editor. Test a Card marked Friday deadline with the label Work, duplicate with a second inscription, and save and restore both. Select an optional suggested word, change its shape, and try text over an image. Verify that the soft keyboard leaves the input reachable. Keep all words, pictures and labels local. No analytics or diagnostic logging of personal content.
+6. The ten reusable shapes and fourteen optional phrases ship in the viewer. Additional records go in src/templates.json. Use OCFVisual.templates() to enumerate localized shape IDs and names. Version 2 personal records optionally carry shape and inscription. Keep the original glyph and image fields. A viewer with no matching template renders a card and retains the future ID.
+7. Please report the tested Labs build, installation link and exact navigation path when available. Suggestions at the end of the accompanying review are separate future ideas.
 
-The following example assumes the page is loaded in the active WebView. For native timing, leave the internal player paused and send the current cue progress. A normalized value of one reaches the next boundary. The final endpoint holds white. Use local playback only for standalone practice.
+## Example
 
-```js
-const v = window.OCFVisual;
-v.scene("trip");
-v.duration(1200);
-v.loop(false);
-v.motion(false);
-v.focus(18, 0.5);
-v.pause();
-```
-
-This displays rose at the midpoint of the Focus 18 cue. To drive the example box, the next script supplies the ordered selection and sets the timeline to 50 percent.
+The following call displays Expectations above the open chest in the standalone viewer. The host can seek through its existing cue positions with the same ID.
 
 ```js
-const box = window.OCFVisual;
-box.box(["thought", "concern", "distraction", "money", "work", "fear"], 0.5);
-box.duration(120);
-box.position(60);
-box.pause();
+const player = window.OCFVisual;
+player.motion(false);
+player.box(["expectations"], 0.38);
+player.duration(90);
+player.play();
 ```
 
-Use progress(fraction) for a normalized position, position(seconds) for the configured local duration, and status() to inspect playback. Use play(), pause(), loop(boolean), resetCamera() and motion(reduceMotion). design() returns a plain object and importDesign(object) returns a Promise. Preserve the user's saved selections by using progress() after restoring a design. box(ids, fraction) deliberately replaces the active selection with built-in IDs. Multiple personal medallions need their saved catalog indices.
-
-The player is a working standalone reference. The host app still needs its own localization, WebView integration, Android picker, lifecycle and device validation. The visual assets and source were made for this project. Keep the bundled font notices when using the typefaces.
+Keep host-controlled timing for embedded sessions. For the complete standalone demo, append #expectations to the built viewer URL or name the file OCF-Expectations.html. The glTF shell and emissive center work independently of the HTML. Exact real-time reflections and halo depend on the supplied shader.

@@ -2,6 +2,20 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-labs.24": {
+      "title": "0.1.0-labs.24 — préversion expérimentale publique",
+      "source_sha256": "e881c1bd7c76c0b3340a2130f704af572844ae94b783318c83eb6289d7cb77fe",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Nouveautés",
+        "• La boîte de conversion d’énergie 3D ajoute Attentes : une boule de cristal bleue translucide, des étoiles et un point d’interrogation lumineux. Sélectionnez jusqu’à 13 symboles ; les 12 d’origine restent disponibles.",
+        "• Créez des objets de texte personnels avec dix formes réutilisables et quatorze suggestions modifiables. Prévisualisez le lettrage, la teinte et les images locales, définissez une légende guidée indépendante et dupliquez sans modifier l’original.",
+        "Corrections",
+        "• L’enregistrement, la restauration, l’importation et l’exportation privés acceptent v1 et v2. Images, ordre de sélection, libellés et teintes sont conservés ; les anciens objets personnels changent d’indice une fois pour faire place à Attentes. Le son et le vol Focus 15 → 21 restent indépendants.",
+        "Vérification",
+        "• Les tests de géométrie, de rendu hors ligne dans le navigateur, de validation Kotlin, Flutter et d’admission des ressources ont réussi. L’acceptation Android native et sur téléphone physique reste en attente."
+      ]
+    },
     "0.1.0-alpha.288": {
       "title": "0.1.0-alpha.288 — préversion publique",
       "source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",

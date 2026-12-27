@@ -54,10 +54,15 @@ const {chromium}=require('playwright');
   await ev(()=>OCFLightBox.pause());assert.equal(await ev(()=>OCFLightBox.status().playing),false);
   assert.equal(await ev(()=>gl.getError()),0);
   await ev(()=>OCFLightBox.init('box'));await settle();
-  await page.waitForFunction(()=>document.querySelectorAll('#gallery img').length===12&&[...document.querySelectorAll('#gallery img')].every(x=>x.complete&&x.naturalWidth));
+  await page.waitForFunction(()=>document.querySelectorAll('#gallery img').length===13&&[...document.querySelectorAll('#gallery img')].every(x=>x.complete&&x.naturalWidth));
   assert.equal(await ev(()=>OCFLightBox.duration(1200)),true);
-  for(let i=0;i<12;i++)await page.locator('#gallery button').nth(i).tap();
-  assert.equal(await ev(()=>OCFLightBox.status().chosenCount),12);
+  for(let i=0;i<13;i++)await page.locator('#gallery button').nth(i).tap();
+  assert.equal(await ev(()=>OCFLightBox.status().chosenCount),13);
+  assert.equal(await ev(()=>OCFLightBox.status().phaseCount),16);
+  assert.equal(await ev(()=>OCFLightBox.position(1200*13.5/15.5)),true);
+  await settle();
+  assert.equal(await ev(()=>OCFLightBox.status().phaseLabel),'Expectations');
+  assert.equal(await ev(()=>gl.getError()),0);
   assert.equal(await ev(()=>OCFLightBox.status().manualRevision)>0,true);
   await click('#clear');assert.equal(await ev(()=>OCFLightBox.status().chosenCount),0);
   await click('[data-tab=materials]');
@@ -81,11 +86,11 @@ const {chromium}=require('playwright');
   await click('[data-tab=custom]');
   await page.fill('#label','Car keys');
   await page.fill('#glyph','CK');await click('#make');
-  assert.equal(await ev(()=>OCFVisual.design().catalog[12].glyph),'CK');
+  assert.equal(await ev(()=>OCFVisual.design().catalog[13].glyph),'CK');
   await click('[data-tab=custom]');await page.fill('#label','Photo');
   await click('#choosePicture');assert.equal(await ev(()=>OCFLightBox.takeRequest()),'picture');
   await receive('picture',photo);await click('#make');
-  assert.equal(await ev(()=>OCFVisual.design().catalog[13].label),'Photo');
+  assert.equal(await ev(()=>OCFVisual.design().catalog[14].label),'Photo');
   await click('[data-tab=custom]');await click('#object + details summary');await page.locator('#object + details button').filter({hasText:'Job'}).tap();
   await page.fill('#label','Work project');await page.check('#recolor');await click('#make');
   await click('[data-tab=custom]');await click('#save');assert.equal(await ev(()=>OCFLightBox.takeRequest()),'save');
@@ -93,10 +98,36 @@ const {chromium}=require('playwright');
   let saved='';for(let i=0;i<len;i+=20000)saved+=await page.evaluate(i=>OCFLightBox.designChunk(i,20000),i);
   await ev(()=>{OCFLightBox.clearSnapshot();OCFLightBox.operationDone(true,'')});
   const spec=JSON.parse(saved);assert.equal(spec.catalog[6].label,'Work project');assert.ok(spec.catalog[6].color);
-  assert.ok(spec.catalog[13].image);assert.deepEqual(spec.chosen,[12,13]);
+  assert.equal(spec.version,2);
+  assert.equal(spec.catalog[12].id,'expectations');
+  assert.ok(spec.catalog[14].image);assert.deepEqual(spec.chosen,[13,14]);
   await click('#clear');await click('[data-tab=custom]');await click('#load');
   assert.equal(await ev(()=>OCFLightBox.takeRequest()),'restore');await receive('design',saved);
   assert.equal(await ev(()=>OCFLightBox.status().chosenCount),2);
+  // A legacy personal item at index 12 is never the new built-in. Exercise
+  // the host's actual chunked import, then re-import the upgraded snapshot.
+  const legacy=JSON.parse(saved);
+  legacy.version=1;legacy.catalog.splice(12,1);legacy.chosen=[13,6,12,11];
+  // Real v1 exports predate the optional geometry and lettering fields.
+  for(const item of legacy.catalog.slice(12)){delete item.shape;delete item.inscription;}
+  await receive('design',JSON.stringify(legacy));
+  const upgraded=await ev(()=>OCFVisual.design());
+  assert.equal(upgraded.version,2);
+  assert.deepEqual(upgraded.chosen,[14,6,13,11]);
+  assert.equal(upgraded.catalog[6].label,'Work project');
+  assert.equal(upgraded.catalog[6].customLabel,true);
+  assert.equal(upgraded.catalog[12].id,'expectations');
+  assert.equal(upgraded.catalog[13].glyph,'CK');
+  assert.ok(upgraded.catalog[14].image);
+  upgraded.catalog[12].label='My outcome';
+  upgraded.catalog[12].customLabel=true;
+  upgraded.catalog[12].color='#6d50e8';
+  upgraded.chosen.unshift(12);
+  await receive('design',JSON.stringify(upgraded));
+  const roundTrip=await ev(()=>OCFVisual.design());
+  assert.deepEqual(roundTrip.chosen,[12,14,6,13,11]);
+  assert.deepEqual(roundTrip.catalog[12],upgraded.catalog[12]);
+  assert.equal(roundTrip.catalog.length,15);
   await page.setViewportSize({width:844,height:390});await settle();
   assert.equal(await ev(()=>document.body.scrollWidth<=innerWidth),true);
   await ev(()=>OCFLightBox.presentationFullscreen(true));await settle();
@@ -107,11 +138,15 @@ const {chromium}=require('playwright');
   assert.deepEqual(remote,[]);assert.deepEqual(errors,[]);
   // Each locale gets a new immutable native page; no personal label is translated.
   const copy={
-    en:['Blue','Bogeyman','Finishes','Saved privately on this device.'],
-    es:['Azul','Monstruo del miedo','Acabados','Guardado de forma privada en este dispositivo.'],
-    pt:['Azul','Bicho-papão','Acabamentos','Salvo de forma privada neste dispositivo.'],
-    fr:['Bleu','Croquemitaine','Finitions','Enregistré en privé sur cet appareil.'],
-    zh:['蓝色','恐惧怪兽','饰面','已私密保存在此设备上。']
+    en:['Blue','Bogeyman','Finishes','Saved privately on this device.','Expectations'],
+    es:['Azul','Monstruo del miedo','Acabados','Guardado de forma privada en este dispositivo.','Expectativas'],
+    pt:['Azul','Bicho-papão','Acabamentos','Salvo de forma privada neste dispositivo.','Expectativas'],
+    fr:['Bleu','Croquemitaine','Finitions','Enregistré en privé sur cet appareil.','Attentes'],
+    zh:['蓝色','恐惧怪兽','饰面','已私密保存在此设备上。','期待']
+  };
+  const objectCopy={
+    en:['Card','Plans'],es:['Tarjeta','Planes'],pt:['Cartão','Planos'],
+    fr:['Carte','Projets'],zh:['卡片','计划']
   };
   for(const [locale,expected] of Object.entries(copy)){
     await page.goto(pathToFileURL(target).href);
@@ -121,6 +156,8 @@ const {chromium}=require('playwright');
     assert.equal(await ev(()=>Object.keys(localeCatalog.en).length),await page.evaluate(locale=>Object.keys(localeCatalog[locale]).length,locale));
     await page.evaluate(locale=>OCFLightBox.init('box',locale),locale);await settle();
     assert.equal(await ev(()=>document.querySelectorAll('#gallery button')[8].textContent),expected[1]);
+    assert.equal(await ev(()=>document.querySelectorAll('#gallery button')[12].textContent),expected[4]);
+    assert.ok(await ev(()=>tr('tray_full').includes('13')));
     assert.equal(await ev(()=>document.querySelector('[data-tab=materials]').textContent),expected[2]);
     await ev(()=>OCFLightBox.operationDone(true,'private_saved'));
     assert.equal(await ev(()=>document.querySelector('#toast').textContent),expected[3]);
@@ -129,10 +166,54 @@ const {chromium}=require('playwright');
     await page.evaluate(d=>OCFVisual.importDesign(d),design);await settle();
     assert.equal(await ev(()=>document.querySelectorAll('#gallery button')[8].textContent),'Bogeyman');
     assert.equal(await ev(()=>OCFVisual.design().catalog[8].customLabel),true);
+    // The editor must use the selected language, while personal text stays
+    // literal during editing, duplication and a full Android bridge round trip.
+    const [card,plans]=objectCopy[locale];
+    assert.ok(await ev(()=>$('textObject').textContent.includes(tr('text_object'))));
+    await ev(()=>{$('textObject').click();});await settle();
+    assert.equal(await ev(()=>$('custom').hidden),false);
+    assert.equal(await ev(()=>$('inscription').maxLength),32);
+    assert.ok(await ev(()=>document.querySelectorAll('#shapes [data-shape]').length>=10));
+    assert.equal(await ev(()=>document.querySelector('#shapes [data-shape="card"]').textContent.trim()),card);
+    assert.equal(await ev(()=>document.querySelector('#suggestions button').textContent.trim()),plans);
+    await ev(()=>document.querySelector('#suggestions button').click());
+    assert.equal(await ev(()=>$('inscription').value),plans);
+    await ev(()=>document.querySelector('#shapes [data-shape="card"]').click());
+    await page.fill('#inscription','Expectations & <tomorrow>');
+    await page.fill('#label','Budget');
+    await ev(()=>$('make').click());await settle();
+    assert.equal(await ev(()=>$('symbols').hidden),false);
+    assert.deepEqual(await ev(()=>OCFVisual.design().chosen),[13]);
+    assert.equal(await ev(()=>OCFVisual.design().catalog[13].shape),'card');
+    await ev(()=>{
+      document.querySelector('[data-tab=custom]').click();
+      $('object').value='13';$('object').dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    assert.equal(await ev(()=>$('duplicate').hidden),false);
+    await ev(()=>$('duplicate').click());
+    assert.equal(await ev(()=>$('inscription').value),'Expectations & <tomorrow>');
+    await page.fill('#inscription',plans);
+    await page.fill('#label','Revised budget');
+    await ev(()=>$('make').click());await settle();
+    const payload=await ev(()=>{
+      const length=OCFLightBox.snapshotDesign();
+      const text=OCFLightBox.designChunk(0,length);
+      OCFLightBox.clearSnapshot();return text;
+    });
+    await receive('design',payload);await settle();
+    const after=await ev(()=>OCFVisual.design());
+    assert.equal(after.version,2);
+    assert.deepEqual(after.chosen,[13,14]);
+    assert.deepEqual(after.catalog.slice(13).map(it=>[it.id,it.shape,it.label,it.inscription]),[
+      ['personal','card','Budget','Expectations & <tomorrow>'],
+      ['personal','card','Revised budget',plans]
+    ]);
+    assert.equal(await ev(()=>document.body.scrollWidth<=innerWidth),true);
     assert.equal(await ev(()=>gl.getError()),0);
   }
   assert.deepEqual(remote,[]);assert.deepEqual(errors,[]);
   console.log('PASS locale en/es/pt/fr/zh stable IDs, authored colors and default symbols, UI labels and native messages, exact personalized label retained');
-  console.log('PASS exact embedded browser: seven authored colors, 30/20 minutes, single host clock, 12 symbols, six finishes, local texture, picture and initials, rename/tint, private design snapshot/restore, rotation, fullscreen and no requests');
+  console.log('PASS localized object shapes and suggestions, text overlay, independent duplicate and Android bridge snapshot/restore in all five languages');
+  console.log('PASS exact embedded browser: seven authored colors, 30/20 minutes, single host clock, 13 symbols, six finishes, local texture, picture and initials, rename/tint, v1 migration, v2 snapshot/restore, rotation, fullscreen and no requests');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

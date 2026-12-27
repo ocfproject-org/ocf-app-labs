@@ -69,7 +69,8 @@ void main(){
 const depthProgram=program(modelVS,'void main(){}');
 const modelProgram=program(modelVS,`
 in vec3 wPos,n,local,sh,panelNormal;
-uniform vec3 base,eye,metal,lining,accent;
+uniform mat4 object;
+uniform vec3 base,eye,metal,lining,accent,orbCenter;
 uniform float kind,pattern,inside,useShadows,stamp,seal;
 uniform sampler2D texCloud,texSkin,texShadow,texIcon;
 out vec4 frag;
@@ -136,6 +137,62 @@ void main(){
   float gloss=pow(max(dot(N,normalize(L+V)),0.),63.)*shadowVal;
   vec3 reflection=vec3(.55,.81,1.)*pow(max(dot(R,normalize(vec3(1.,.55,-.7))),0.),14.);
   float strip=smoothstep(.78,.95,cos(7.*R.x+1.3*R.y))*smoothstep(-.5,.52,R.y);
+  // Project the glow onto the glyph plane in token-local coordinates.
+  // This avoids a full-screen postprocessing pass for a single miniature.
+  if(kind==10.||kind==11.){
+    vec3 p=local-orbCenter;
+    vec3 toEye=normalize(V*mat3(object));
+    vec2 q=p.xy+toEye.xy*(.305-p.z)/max(.16,toEye.z);
+    float halo=0.;
+    if(toEye.z>.16&&abs(q.x)<.78&&abs(q.y)<.80){
+      float d=length(q-vec2(-.014,-.278))-.096;
+      vec2 a=vec2(-.245,.343);
+      for(int i=1;i<=12;i++){
+        float h=float(i)/6.;
+        float t=min(h,1.),s=1.-t;
+        vec2 b=a;
+        if(i<=6){
+          b=s*s*s*vec2(-.245,.343)+3.*s*s*t*vec2(-.244,.63)
+            +3.*s*t*t*vec2(.261,.628)+t*t*t*vec2(.261,.342);
+        }else{
+          t=h-1.;s=1.-t;
+          b=s*s*s*vec2(.261,.342)+3.*s*s*t*vec2(.261,.115)
+            +3.*s*t*t*vec2(-.014,.153)+t*t*t*vec2(-.014,-.042);
+        }
+        vec2 line=b-a;
+        float along=clamp(dot(q-a,line)/dot(line,line),0.,1.);
+        d=min(d,length(q-a-line*along)-.081);
+        a=b;
+      }
+      halo=exp(-max(d,0.)*15.)*smoothstep(.16,.61,toEye.z);
+    }
+    if(kind==10.){
+      vec2 xy=p.xy;
+      vec4 n1=texture(texCloud,.50*xy+vec2(.15,.56));
+      vec4 n2=texture(texCloud,.94*xy+.13*n1.rg);
+      float mist=smoothstep(.15,.81,n1.r*.38+n2.r*.62);
+      float dust=smoothstep(.86,.97,n2.a);
+      float caustic=exp(-16.*abs(length(xy-vec2(-.07,.19))-.69));
+      vec3 glass=base*(.24+.69*mist+.23*nl);
+      glass+=vec3(.03,.19,.25)*smoothstep(.32,.75,length(xy));
+      glass+=vec3(.03,.53,.72)*caustic*(.18+.8*mist);
+      glass+=vec3(.9,.8,1.)*dust*.7+vec3(1.,.58,.12)*halo*.82;
+      frag=vec4(glass,1.);return;
+    }
+    float r=pow(1.-min(nv,1.),1.75);
+    float sun=pow(max(0.,dot(R,normalize(vec3(-.74,.68,-.37)))),28.);
+    float small=pow(max(0.,dot(R,normalize(vec3(-.51,.80,-.14)))),90.);
+    float band=pow(max(0.,dot(R,normalize(vec3(.9,-.27,-.9)))),9.);
+    vec3 shine=vec3(.9,.98,1.)*(.74*sun+.46*small);
+    shine+=base*(.2*strip*r+.55*band+.53*r)+vec3(.17,.64,.91)*r*r;
+    shine+=vec3(.9,.52,.16)*halo*.16;
+    // Premultiplied reflections. Keep the center transparent at phone sizes.
+    frag=vec4(shine+.042*base,clamp(.035+.57*r+.6*sun,0.,.95));return;
+  }
+  if(kind==12.||kind==13.){
+    vec3 emission=kind==12.?vec3(1.,.79,.26):vec3(.4,.91,1.);
+    frag=vec4(mix(emission,vec3(1.,1.,.96),.70*nv+.15*nl),1.);return;
+  }
   vec3 c=albedo*(.46+.18*N.y+.67*nl*shadowVal+.16*max(N.x,0.));
   c+=reflection*.32+vec3(.98,.9,.79)*gloss*.58;
   c+=rim*vec3(.14,.21,.28)+vec3(.065,.078,.094)*strip;
@@ -153,6 +210,7 @@ void main(){
     c=c*.82+base*.09;
     c-=max(c-.78,vec3(0.))*.35;
   }
+  if(kind==8.)c=mix(c,albedo,.62);
   // A subtle pool of light under the latch as the lid seals.
   float charge=exp(-4.8*length(wPos-vec3(0.,.65,1.04)));
   c+=seal*charge*vec3(.05,.40,.39);
@@ -184,14 +242,15 @@ function frameCamera(ratio,yaw,pitch,dist,height,focal){
   const eye=[-sin(yaw)*dist*cos(pitch),height+sin(pitch)*dist,cos(yaw)*dist*cos(pitch)];
   return {eye,camera:compose(perspective(focal,ratio),pos(0,0,-dist),tilt(pitch),turn(yaw),pos(0,-height,0))};
 }
+const oracleKinds={'Midnight opal':10,'Oracle glass':11,'Question light':12,'Starlight':13};
 function tokenParts(item,where,quat,size,stamp=0){
-  const m=miniatures[item.id],parts=[];
+  const m=modelFor(item),parts=[];
   const factor=size/max(...m.extent);
   const matrix=compose(pos(...where),quat,scale(factor),pos(...m.center.map(v=>-v)));
   for(const part of m.parts){
     const isMetal=part.name.includes('gold');
-    const base=item.color&&!isMetal&&part.name!=='Ink'?lerp(part.rgb,color(item.color),.78):part.rgb;
-    parts.push({part,object:matrix,base,kind:part.name==='stamp'?8:isMetal?5:7,stamp,personal:part.name==='stamp'?item:null});
+    const base=item.color&&!isMetal&&part.name!=='Ink'?lerp(part.rgb,color(item.color),item.id==='personal'?1:.78):part.rgb;
+    parts.push({part,object:matrix,base,kind:oracleKinds[part.name]??(part.name==='stamp'?8:isMetal?5:7),stamp,personal:part.name==='stamp'?item:null});
   }
   return parts;
 }
@@ -217,22 +276,8 @@ function makeCoin(){
 }
 miniatures.personal=makeCoin();
 const prints=new Map();
-function stampFor(item){
-  const key=item.image||item.glyph;
-  if(!prints.has(key)){
-    const c=document.createElement('canvas');c.width=c.height=256;
-    const g=c.getContext('2d');
-    if(item.picture)g.drawImage(item.picture,0,0,256,256);
-    else{
-      g.fillStyle='#fff3c4';g.font='bold 112px sans-serif';g.textAlign='center';
-      g.textBaseline='middle';g.fillText(item.glyph||'✦',128,130,168);
-    }
-    prints.set(key,tex(3,c));
-  }
-  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,prints.get(key));
-}
 function discardStamps(){for(const t of prints.values())gl.deleteTexture(t);prints.clear();}
-function chamber({lid=1,items=[],paint=skin(0),yaw=-.36,pitch=.47,zoom=1,clock=0,soft=false,solo=null,lift=0}={}){
+function chamber({lid=1,items=[],paint=skin(0),yaw=-.36,pitch=.47,zoom=1,clock=0,soft=false,solo=null,lift=0,soloYaw=null,soloPitch=.16}={}){
   const ratio=canvas.width/canvas.height;
   const hinge=compose(pos(0,1.16,-1.01),tilt(-lid*105*PI/180),pos(0,-1.16,1.01));
   const accents=color(paint.shell),lining=color(paint.inside),metal=color(paint.metal);
@@ -240,8 +285,8 @@ function chamber({lid=1,items=[],paint=skin(0),yaw=-.36,pitch=.47,zoom=1,clock=0
   const tray=[];
   let camera;
   if(solo){
-    tray.push(...tokenParts(solo,[0,0,0],turn(-.27),1.36));
-    camera=frameCamera(ratio,0,.16,4,0,4.55);
+    tray.push(...tokenParts(solo,[0,0,0],turn(soloYaw??(solo.id==='expectations'?-.065:-.27)),1.36));
+    camera=frameCamera(ratio,0,soloPitch,4,0,4.55*min(1,ratio));
   }else{
     const here=1.-(1.-lid)**2;
     const dist=max(7.05/ratio,5.65+here*1.22)/zoom;
@@ -259,10 +304,11 @@ function chamber({lid=1,items=[],paint=skin(0),yaw=-.36,pitch=.47,zoom=1,clock=0
     for(const [i,item] of items.entries()){
       const t=item.progress??1;
       if(t<=0)continue;
-      const x=[-.31,.31,-.93,.93][i%4],z=[-.48,0,.48][Math.floor(i/4)];
+      const x=i<8?[-.31,.31,-.93,.93][i%4]:[-.54,.54,-1.08,1.08,0][i-8];
+      const z=i<4?-.48:i<8?0:.48;
       const fly=soft?1:ramp(.40,1,t);
       const size=mix(.87,.381,fly)*(soft?1:ramp(0,.24,t));
-      const piece=miniatures[item.id];
+      const piece=modelFor(item);
       if(!piece.rest){
         let lowest=1e5;
         for(const {vertices:v} of piece.parts)for(let j=1;j<v.length;j+=3){
@@ -291,15 +337,27 @@ function chamber({lid=1,items=[],paint=skin(0),yaw=-.36,pitch=.47,zoom=1,clock=0
   gl.enable(gl.DEPTH_TEST);
   modelProgram({...camera,sun:solar,accent:accents,metal,lining,pattern:style,texCloud:0,
     texSkin:1,texShadow:2,texIcon:3,inside:solo?0:lid*(.34+min(1,items.length*.16)),
+    orbCenter:[miniatures.expectations.center[0],miniatures.expectations.center[1]+.03175,miniatures.expectations.center[2]],
     stamp:0,seal:solo?0:1.-ramp(0,.43,lid),useShadows:solo?0:1});
   if(!solo){
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     modelProgram({kind:9,object:identity,base:accents});drawPart(ground);
     gl.disable(gl.BLEND);
   }
+  // Draw the shell after every opaque surface, including the lid.
+  const shells=[];
   for(const {part,object,kind,base,stamp=0,personal} of tray){
+    if(kind===11){shells.push({part,object,kind,base});continue;}
     if(personal)stampFor(personal);
     modelProgram({kind,object,base,stamp});drawPart(part);
+  }
+  if(shells.length){
+    gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+    for(const {part,object,kind,base} of shells){
+      modelProgram({kind,object,base});drawPart(part);
+    }
+    gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
   }
   gl.bindVertexArray(null);
 }

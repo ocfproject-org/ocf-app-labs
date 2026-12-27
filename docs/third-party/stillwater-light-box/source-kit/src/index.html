@@ -30,6 +30,7 @@
     <div id="scroll">
       <div id="symbols">
         <p class="hint">Tap a symbol to place it. Tap again to take it out.</p>
+        <button class="fill" id="textObject">Text object</button>
         <div id="gallery" class="tiles"></div>
         <p class="hint">Press Play to practice with your selection. An empty box plays a sample.</p>
       </div>
@@ -42,19 +43,26 @@
       </div>
       <div id="custom" hidden>
         <label class="block">Symbol<select id="object"></select></label>
+        <div id="objectEditor">
+          <label class="block">Text on object<input id="inscription" maxlength="32" type="text" autocomplete="off" placeholder="Type a word or short phrase"></label>
+          <details id="prompts"><summary>Suggested words</summary><div id="suggestions"></div></details>
+          <span class="hint">Object shape</span>
+          <div id="shapes" role="group" aria-label="Object shape"></div>
+        </div>
         <label class="block">Personal label<input id="label" maxlength="32" type="text" placeholder="What are you setting aside?"></label>
+        <div id="copyRow" class="row"><button id="useLabel">Use label</button><button id="duplicate" hidden>Duplicate</button></div>
         <div class="row between"><label class="row"><input id="recolor" type="checkbox"> Tint this symbol</label><input id="tint" type="color" value="#33bba9" aria-label="Symbol color"></div>
         <div id="coin">
           <label class="block">Medallion mark<input id="glyph" type="text" maxlength="4" placeholder="✦"></label>
-          <div class="row"><button id="choosePicture">Choose a local picture</button><button id="noPicture" hidden>Remove</button><img id="sample" hidden alt="Chosen picture"></div>
+          <div class="row"><button id="choosePicture">Choose a local picture</button><button id="noPicture" hidden>Remove picture</button><img id="sample" hidden alt="Chosen picture"></div>
           <input type="file" hidden id="picture" accept="image/png,image/jpeg,image/webp">
         </div>
-        <div class="row"><button id="make" class="hot">Add medallion</button><button id="remove">Remove</button></div>
         <p class="hint">Save a design to keep your colors, labels, pictures and selection. Nothing is uploaded. The file contains your personal choices.</p>
         <div class="row"><button id="save">Save design</button><button id="load">Load design</button></div>
         <input id="loadFile" hidden type="file" accept=".json,application/json">
       </div>
     </div>
+        <div class="row" id="objectActions" hidden><button id="make" class="hot">Add object</button><button id="remove">Remove</button></div>
   </aside>
 </main>
 <footer>

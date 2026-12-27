@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Ensure only the exact admitted native Stillwater viewer enters opted-in Labs."""
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 import argparse
 import base64
@@ -11,6 +11,14 @@ import re
 
 def require(condition,message="Stillwater asset admission rejected"):
     if not condition: raise AssertionError(message)
+
+def check_light_box_models(models):
+    # Require every established ID and the new crystal ball. A same-sized
+    # manifest containing a typo or a substitute mesh must fail admission.
+    ids=('thought','concern','distraction','pain','physical','money','work',
+         'stress','fear','time','relationship','memory','expectations')
+    require(set(models)=={f'models/symbols/{key}.glb' for key in ids},
+            'Unexpected conversion box symbol manifest')
 
 def check(root:Path,apk:Path,present:bool):
     sha=lambda b:hashlib.sha256(b).hexdigest()
@@ -52,7 +60,7 @@ def check(root:Path,apk:Path,present:bool):
         light=z.read('assets/stillwater-light-box/index.html')
         require(light==(root/'android/app/src/stillwater/assets/stillwater-light-box/index.html').read_bytes())
         require(sha(light)==light_receipt['runtime_html_sha256'])
-        require(light_receipt['kit_sha256']=='d04fa03e6212cb21b423b79e91ea1b1d34c4c9f3c9aea1343bdb5208801564ee')
+        require(light_receipt['kit_sha256']=='6a9f773517931ed2f646de9c913b94bd993c5a37730b1779efd552ec59c7c32a')
         payload=re.search(rb'const data=(\{.*?\}), guide=',light,re.S)
         require(payload is not None)
         bundled=json.loads(payload.group(1))
@@ -60,7 +68,32 @@ def check(root:Path,apk:Path,present:bool):
         for name,digest in light_receipt['source_models'].items():
             require(sha(base64.b64decode(bundled[name],validate=True))==digest)
         require(sha(base64.b64decode(bundled['noise'],validate=True))==light_receipt['fields_sha256'])
-        require(len(light_receipt['symbol_models'])==12)
+        check_light_box_models(light_receipt['symbol_models'])
+        # The public editable source and admitted runtime must describe the
+        # same user-provided kit, not just a same-sized symbol manifest.
+        light_source=root/'docs/third-party/stillwater-light-box/source-kit'
+        source_receipt=json.loads((light_source.parent/'public-source-receipt.json').read_text())
+        require(source_receipt['original_zip_sha256']==light_receipt['kit_sha256'])
+        require(source_receipt['user_authorized_public_authored_source'] is True)
+        for name,digest in source_receipt['members_sha256'].items():
+            relative=PurePosixPath(name)
+            require(not relative.is_absolute() and '..' not in relative.parts)
+            item=light_source/name
+            require(item.is_file() and not item.is_symlink() and item.resolve().is_relative_to(light_source.resolve()))
+            require(sha(item.read_bytes())==digest, 'Public source differs: '+name)
+        for name,digest in light_receipt['symbol_models'].items():
+            require(sha((light_source/name).read_bytes())==digest)
+        for name,digest in light_receipt['source_models'].items():
+            require(sha((light_source/'models'/f'{name}.glb').read_bytes())==digest)
+        guide, _=json.JSONDecoder().raw_decode(light[payload.end():].decode('utf-8'))
+        template=json.loads((light_source/'src/templates.json').read_text())
+        require(guide['objects']==template, 'Authored template registry differs from runtime')
+        # New reviewed templates may be added without migrating saved slots.
+        require(len(template['shapes'])>=10 and len(template['suggestions'])>=14)
+        ids={shape['id'] for shape in template['shapes']}
+        require(len(ids)==len(template['shapes']) and {'coin','card'}<=ids)
+        require(all(row[0] in ids for row in template['suggestions']))
+
         for path,key in [('locales.tsv','locale_sha256'),('locale.js','locale_adapter_sha256'),
                          ('embedded.js','embedded_js_sha256'),('embedded.css','embedded_css_sha256')]:
             require(sha((root/'tools/light-box'/path).read_bytes())==light_receipt[key])
@@ -70,6 +103,7 @@ def check(root:Path,apk:Path,present:bool):
         require(set(mapping)=={'en','es','pt','fr','zh'})
         require(all(set(loc)==set(mapping['en']) and all(loc.values()) for loc in mapping.values()))
         require(mapping['en']['symbol_fear']=='Bogeyman' and mapping['en']['color_18']=='Rose')
+        require(mapping['en']['symbol_expectations']=='Expectations')
 
         paths_receipt=json.loads((root/'docs/third-party/stillwater-paths/runtime-receipt.json').read_text())
         paths=z.read('assets/stillwater-paths/index.html')

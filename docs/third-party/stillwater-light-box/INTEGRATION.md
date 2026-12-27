@@ -1,23 +1,30 @@
 # Stillwater Light and Box (experimental Android Labs)
 
-Input: maintainer-supplied `OCF-Light-and-Box-Kit.zip`, SHA-256
-`d04fa03e6212cb21b423b79e91ea1b1d34c4c9f3c9aea1343bdb5208801564ee`.
-The source kit includes 15 GLBs, editable Blender scenes and the self-contained
-interactive viewer. The runtime retains the **actual** combined authored box and
-token meshes (all 12 symbols), scalar noise field, procedural star/cloud/ribbon
-flight, camera, palette, textures, shader code, fonts and their OFL licenses.
-No preview MP4 is packaged, and no audio is generated, downloaded or played by
-the viewer. The maintainer has authorized public open-source Labs distribution
-of the authored models, editable Blender files, runtime and source. The exact
-source kit is preserved under `source-kit/` with its original per-file hashes
-in `public-source-receipt.json`; the project license applies to authored
-project material, with the included OFL font terms preserved. User-created
-designs, maps, imported pictures and textures remain private on-device.
+Input: maintainer-supplied `OCF-Expectations-Labs.zip`, SHA-256
+`959f4021b33b0a1cfec97d1166466e783a1cd017ec32082e35f4c4941ad5c9b8`.
+Current pinned inner `OCF-Expectations-Kit.zip`, SHA-256
+`6a9f773517931ed2f646de9c913b94bd993c5a37730b1779efd552ec59c7c32a`,
+supersedes the original Light and Box kit. All 16 GLBs (13 symbols and three
+combined assets), editable Blender scenes, five-language template registry,
+scripts, tests and standalone interactive viewer are preserved exactly under
+`source-kit/` with their public source receipt. The new Expectations crystal
+ball, glass, star and question mark materials are original user-supplied
+assets. The eleven other original options and Bogeyman remain, with identical
+individual GLB bytes. The ten shapes and fourteen suggestions are data driven
+from `src/templates.json`; personal labels, inscriptions, tints and images
+remain private on-device. The project license applies to authored material,
+with the included OFL font terms preserved. No demonstration MP4, sound or
+personal design is packaged. The existing Focus flight, audio, lightweight
+fallback and other Stillwater/Paths scenes are unchanged.
 
-Rebuild the exact asset with `python3 tools/prepare_light_box_viewer.py <verified ZIP>`.
-The script verifies ZIP and manifest digests, checks the embedded mesh identities,
-applies narrow host-adapter changes, and emits a runtime receipt. The APK admission
-scanner rejects the asset in ordinary builds and missing/changed assets in Labs.
+Rebuild the exact Android asset with
+`python3 tools/prepare_light_box_viewer.py <verified OCF-Expectations-Kit.zip>`.
+The generator verifies ZIP and manifest digests, checks embedded mesh identities,
+applies narrow host adapter changes, and emits the runtime receipt. Exact
+handoff runtime SHA-256:
+`938622c902aaad3d78941367284becfdd9568ea69e75034c51de801aa1177323`.
+The APK admission scanner rejects the asset in ordinary builds and missing or
+changed assets in Labs. It also verifies the public source and template registry.
 
 ## Host contract
 
@@ -42,7 +49,12 @@ scanner rejects the asset in ordinary builds and missing/changed assets in Labs.
   expose arbitrary content/file URI access to the WebView. Flutter can also
   request `saveDesign`, `restoreDesign`, `exportDesign`, `importDesign`.
   Save is one versioned private design snapshot in no-backup app storage,
-  restored explicitly; export requires user selection of a target file.
+  restored explicitly; export requires user selection of a target file. The
+  historical filename is unchanged: v1 import validates original indices,
+  then migrates selected personal items from index 12 to 13 once in memory.
+  v2 reserves index 12 for Expectations, supports at most 12 personal
+  objects and a 13-item tray, and preserves optional shape and inscription.
+  No stored v1 file is rewritten just by reading or restoring it.
   Pictures are re-encoded to remove source metadata. No browser storage,
   uploads, network requests, JS interface or script controlled by caller.
 
@@ -61,3 +73,28 @@ names are selected by stable ID. An explicitly edited personal label is
 stored verbatim (including an English name identical to a default), preserved
 by the optional boolean `customLabel` flag. Imported picture/texture pixels and
 initials are never translated or transmitted.
+
+## Expectation candidate verification
+
+Run the exact offline browser integration and package gates from the Labs root:
+
+```sh
+node tools/light-box/test_host.cjs
+python3 -m unittest discover -s packaging/test -p test_stillwater_assets.py
+flutter test test/light_box_labs_test.dart test/paths_labs_test.dart
+ANDROID_JAR=<android-36/android.jar> KOTLIN_LIB=<Gradle-9.5.0/lib> \
+  JSON_JAR=<org.json-json-20240303.jar> bash packaging/test/run-light-box-kotlin-validation.sh
+```
+
+The real org.json JVM runtime fixture exercises the production Kotlin validator
+without Android native bitmap methods. It does not substitute for native
+WebView/SAF/picker/private-storage acceptance. On an isolated test Android
+installation open Play → Visual practice (Labs) → Energy Conversion Box · 3D.
+Use all thirteen symbols, Text object, Card marked `Friday deadline` with
+caption `Work`, duplicate as Tag marked `Next week`, edit a suggested word,
+import a synthetic local picture, and check distinct captions on playback.
+Restore a v1 file with personal image/selection at old index 12, save v2,
+restart and restore/export; confirm no old file is overwritten automatically.
+Exercise the soft keyboard, portrait/landscape, full screen, app
+background/resume, audio continuity, motion reduction, loop and timed playback.
+Do not use or log an owner's personal text or images in tests.

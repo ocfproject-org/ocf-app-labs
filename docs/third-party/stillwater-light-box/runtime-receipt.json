@@ -2,18 +2,19 @@
   "embedded_css_sha256": "d7b3b30131e6add70cb17141c9ebcca4575a40ad97fc0483db2f24b657b4f800",
   "embedded_js_sha256": "5976769b5d57a3e13283b4d4da4f2e669621c9bfae114dfe8386d30c0d5e09d6",
   "fields_sha256": "35ba68f5db0b37852260816eb037cfe6ea316828050c290190f15348af0e819a",
-  "kit_sha256": "d04fa03e6212cb21b423b79e91ea1b1d34c4c9f3c9aea1343bdb5208801564ee",
+  "kit_sha256": "6a9f773517931ed2f646de9c913b94bd993c5a37730b1779efd552ec59c7c32a",
   "locale_adapter_sha256": "834a5ebddec6690b5c35f73837828c68e8c75419fd7dc6c3feaa11559f057146",
-  "locale_sha256": "a42e617567fadb241e4f9251416be68e1129d853c3bd37769233089a3d57a258",
-  "runtime_html_sha256": "c85c0a8d981f94ccf0dd5606c8c117c9ba43c6cf5460d195661c0c70506f8cb4",
-  "source_html_sha256": "a5e3ad74d513e9876d514e3dd30ac17516b0f51336a50454ac7141b55449df6e",
+  "locale_sha256": "7da95081ca79e1690ee82d83ee7f325d040907e829e33265356afa2a9de6d731",
+  "runtime_html_sha256": "938622c902aaad3d78941367284becfdd9568ea69e75034c51de801aa1177323",
+  "source_html_sha256": "7b873fadd63cf0a40e664399bef3980aea7802754467b47a54c1cb630d4c7c9e",
   "source_models": {
     "box": "bd9e1152168f6a22d16442158bf186ac28fe4be5eaf82f80174d3508d787dd5c",
-    "tokens": "8544c70c086cf02be67ea24f2c8e2b912a44a5b0d563f39945d68397f88aa273"
+    "tokens": "c3cad06e0987f357e7e79ab64fded1d503ffee5a935e6f9ca381b51b7ffbea41"
   },
   "symbol_models": {
     "models/symbols/concern.glb": "5def026c7be78e76b8fe95bd754cee6f2c8a010b98d095beeb101e7d4f076daa",
     "models/symbols/distraction.glb": "cd178262668d4a7a14f78943c58ab34043fd602877eae2334fa06a09f2cda19c",
+    "models/symbols/expectations.glb": "d618e35f8af928fc101de7c6470e28f0f655ae37e6eaeffa7224ae0afd7ff108",
     "models/symbols/fear.glb": "10ecec86ddf57e9dcdd1752cfea43d6e779d491242587040737df570880a5e0e",
     "models/symbols/memory.glb": "4daf0b17bf8e2a6bafce243f3f5da88cc9ee2fc0d0c75aa7a4bdb9c7d72a35e7",
     "models/symbols/money.glb": "70eba614bc180ee876fbcbad0a8863185586a2ac6960beaf2e86d602a30e01b7",

@@ -65,6 +65,13 @@ def validate(path):
         assert names==set(guide['symbols'])
     else:
         assert names=={path.stem}
+        if path.stem=='expectations':
+            assert count<8000
+            mats={m['name']:m for m in d['materials']}
+            assert mats['Oracle glass']['alphaMode']=='BLEND'
+            assert 0<mats['Oracle glass']['pbrMetallicRoughness']['baseColorFactor'][3]<.5
+            assert max(mats['Question light']['emissiveFactor'])>=.95
+            assert max(mats['Starlight']['emissiveFactor'])>=.95
         assert abs(xyz.min(axis=0)[1])<.00001
         assert (abs((xyz.min(axis=0)+xyz.max(axis=0))[[0,2]])<.00001).all()
     print(path, count, 'triangles')
@@ -74,5 +81,5 @@ for main in ('box','flight','tokens'):
     validate(Path('models',main+'.glb'))
 total=sum(validate(Path('models/symbols',s+'.glb')) for s in guide['symbols'])
 assert total==validate(Path('models/tokens.glb'))
-print('Validated three main GLBs and twelve individual assets.')
+print('Validated three main GLBs and thirteen individual assets.')
 

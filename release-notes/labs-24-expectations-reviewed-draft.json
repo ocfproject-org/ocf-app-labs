@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "version": "0.1.0-labs.24",
+  "title": "0.1.0-labs.24 — public experimental prerelease",
+  "source_sha256": "e881c1bd7c76c0b3340a2130f704af572844ae94b783318c83eb6289d7cb77fe",
+  "blocks": [
+    "Experimental Labs. Use regular OCF Preview for normal use.",
+    "New features",
+    "• The 3D Energy Conversion Box adds Expectations: a translucent blue crystal ball, stars and a glowing question mark. Select up to 13 symbols together; the original 12 remain available.",
+    "• Create personal text objects with ten reusable shapes and fourteen editable suggestions. Preview live lettering, tint and local pictures, set an independent guided caption, and duplicate objects without changing the original.",
+    "Fixes",
+    "• Private design save, restore, import and export support both v1 and v2. Existing pictures, selection order, labels and tints are preserved; older personal items shift once to make space for Expectations. Audio and the Focus 15 → 21 flight remain independent.",
+    "Verification",
+    "• Geometry, offline browser rendering, Kotlin validation, Flutter and asset admission tests passed. Native Android and physical phone acceptance remain pending."
+  ],
+  "status": "proposed candidate, not published; update verification evidence before release",
+  "locales": {
+    "es": {
+      "title": "0.1.0-labs.24 — prelanzamiento experimental público",
+      "source_sha256": "e881c1bd7c76c0b3340a2130f704af572844ae94b783318c83eb6289d7cb77fe",
+      "blocks": [
+        "Labs experimental. Usa OCF Preview normal para el uso habitual.",
+        "Novedades",
+        "• La caja de conversión de energía 3D añade Expectativas: una bola de cristal azul translúcida, estrellas y un signo de interrogación luminoso. Selecciona hasta 13 símbolos; los 12 originales siguen disponibles.",
+        "• Crea objetos de texto personales con diez formas reutilizables y catorce sugerencias editables. Previsualiza las letras, el color y las imágenes locales, define un título guiado independiente y duplica objetos sin cambiar el original.",
+        "Correcciones",
+        "• Guardar, restaurar, importar y exportar diseños privados admite v1 y v2. Se conservan imágenes, orden de selección, etiquetas y colores; los objetos personales antiguos se desplazan una vez para incorporar Expectativas. El audio y el vuelo Focus 15 → 21 siguen siendo independientes.",
+        "Verificación",
+        "• Pasaron las pruebas de geometría, renderizado sin conexión en navegador, validación Kotlin, Flutter y admisión de recursos. La aceptación nativa de Android y en teléfono físico sigue pendiente."
+      ]
+    },
+    "pt-BR": {
+      "title": "0.1.0-labs.24 — pré-lançamento experimental público",
+      "source_sha256": "e881c1bd7c76c0b3340a2130f704af572844ae94b783318c83eb6289d7cb77fe",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Novidades",
+        "• A caixa de conversão de energia 3D adiciona Expectativas: uma bola de cristal azul translúcida, estrelas e um ponto de interrogação luminoso. Selecione até 13 símbolos; os 12 originais continuam disponíveis.",
+        "• Crie objetos de texto pessoais com dez formas reutilizáveis e catorze sugestões editáveis. Visualize as letras, a cor e as imagens locais, defina uma legenda guiada independente e duplique objetos sem alterar o original.",
+        "Correções",
+        "• O salvamento, a restauração, a importação e a exportação de designs privados aceitam v1 e v2. Imagens, ordem de seleção, rótulos e cores são preservados; objetos pessoais antigos mudam de índice uma vez para dar espaço a Expectativas. O áudio e o voo Focus 15 → 21 permanecem independentes.",
+        "Verificação",
+        "• Os testes de geometria, renderização offline no navegador, validação Kotlin, Flutter e admissão de recursos passaram. A aceitação nativa no Android e em telefone físico continua pendente."
+      ]
+    },
+    "fr": {
+      "title": "0.1.0-labs.24 — préversion expérimentale publique",
+      "source_sha256": "e881c1bd7c76c0b3340a2130f704af572844ae94b783318c83eb6289d7cb77fe",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Nouveautés",
+        "• La boîte de conversion d’énergie 3D ajoute Attentes : une boule de cristal bleue translucide, des étoiles et un point d’interrogation lumineux. Sélectionnez jusqu’à 13 symboles ; les 12 d’origine restent disponibles.",
+        "• Créez des objets de texte personnels avec dix formes réutilisables et quatorze suggestions modifiables. Prévisualisez le lettrage, la teinte et les images locales, définissez une légende guidée indépendante et dupliquez sans modifier l’original.",
+        "Corrections",
+        "• L’enregistrement, la restauration, l’importation et l’exportation privés acceptent v1 et v2. Images, ordre de sélection, libellés et teintes sont conservés ; les anciens objets personnels changent d’indice une fois pour faire place à Attentes. Le son et le vol Focus 15 → 21 restent indépendants.",
+        "Vérification",
+        "• Les tests de géométrie, de rendu hors ligne dans le navigateur, de validation Kotlin, Flutter et d’admission des ressources ont réussi. L’acceptation Android native et sur téléphone physique reste en attente."
+      ]
+    },
+    "zh-Hans": {
+      "title": "0.1.0-labs.24 — 公开实验预发行版",
+      "source_sha256": "e881c1bd7c76c0b3340a2130f704af572844ae94b783318c83eb6289d7cb77fe",
+      "blocks": [
+        "实验性 Labs。日常使用请使用普通 OCF Preview。",
+        "新增功能",
+        "• 3D 能量转换盒新增“期待”：半透明蓝色水晶球、星星和发光问号。可同时选择最多 13 个符号，原有 12 个仍可使用。",
+        "• 使用十种可重复利用的形状和十四条可编辑建议，创建个人文字对象。实时预览文字、色调和本地图片，设置独立的引导字幕，并可复制对象而不改变原件。",
+        "修复",
+        "• 私人设计的保存、恢复、导入和导出支持 v1 和 v2。保留原有图片、选择顺序、标签及色调；旧版个人对象仅移动一次索引，为“期待”腾出位置。音频和 Focus 15 → 21 飞行保持独立。",
+        "验证",
+        "• 几何、离线浏览器渲染、Kotlin 验证、Flutter 和资源准入测试均通过。Android 原生及实体手机验收仍待完成。"
+      ]
+    }
+  }
+}

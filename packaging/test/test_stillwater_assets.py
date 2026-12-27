@@ -8,6 +8,18 @@ ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('stillwater_check',ROOT/'packaging/check-stillwater-assets.py')
 mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
 class StillwaterAssetTest(unittest.TestCase):
+    def test_box_manifest_requires_original_symbols_and_expectations(self):
+        names=('thought','concern','distraction','pain','physical','money','work',
+               'stress','fear','time','relationship','memory')
+        original={f'models/symbols/{name}.glb':'0'*64 for name in names}
+        with self.assertRaises(AssertionError):mod.check_light_box_models(original)
+        complete={**original,'models/symbols/expectations.glb':'1'*64}
+        mod.check_light_box_models(complete)
+        for name in complete:
+            altered=complete.copy()
+            altered['models/symbols/unknown.glb']=altered.pop(name)
+            with self.assertRaises(AssertionError):mod.check_light_box_models(altered)
+
     def test_ordinary_archive_no_asset_and_crossed_assets_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/'synthetic.apk'

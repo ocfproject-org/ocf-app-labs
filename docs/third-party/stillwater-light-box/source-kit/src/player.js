@@ -1,5 +1,7 @@
 // Scene state is in memory. A design file is the only persistent user data.
 const baseItems=Object.entries(guide.symbols).map(([id,label])=>({id,label}));
+const trayCapacity=13,personalCapacity=12;
+const legacyCount=12;
 let catalog=structuredClone(baseItems),chosen=[],paint=skin(0),manualLid=1;
 const thumbCache=new Map(), durations={trip:300,box:90}, repeats={trip:false,box:false};
 const firstView=()=>({yaw:-.36,pitch:.47,zoom:.9});
@@ -38,12 +40,12 @@ function transport(){
 }
 function play(on){
   if(on&&u>=1)u=0;
-  if(on&&mode==='box'){manual=false;manualQueue=[];change=null;}
+  if(on&&mode==='box'){editingObject=false;manual=false;manualQueue=[];change=null;}
   playing=on;last=performance.now();dirty=true;transport();
 }
 function seek(progress){
   if(!Number.isFinite(progress))return false;
-  u=clamp(progress);clock=u*42;manual=false;change=null;manualQueue=[];dirty=true;
+  editingObject=false;u=clamp(progress);clock=u*42;manual=false;change=null;manualQueue=[];dirty=true;
   transport();return true;
 }
 function planned(){
@@ -78,11 +80,15 @@ function manualState(now){
   return {items,lid,caption};
 }
 function render(now){
+  const inspecting=mode==='box'&&editingObject&&!playing&&!$('custom').hidden;
+  $('tag').hidden=inspecting;
   if(mode==='trip'){
     const idx=travel(u,reduce,offset,repeats.trip);
     const [n,title,,,word]=guide.levels[idx];
     captions('which','Focus '+n);captions('tone',title);captions('prompt',word);
     for(const [i,b] of [...$('levels').children].entries())mark(b,i===idx);
+  }else if(inspecting){
+    chamber({solo:draft(),soloYaw:objectYaw,soloPitch:objectPitch});
   }else{
     const state=manual?manualState(now):sequence(u);
     if(!manual)lid=state.lid;
@@ -114,7 +120,7 @@ function becomeManual(){
   u=0;transport();
 }
 function setLid(open){
-  becomeManual();manualLid=open?1:0;
+  editingObject=false;becomeManual();manualLid=open?1:0;
   if(!open)manualQueue=[];
   const duration=reduce?0:abs(manualLid-lid)*1050;
   change=duration?{time:performance.now(),from:lid,duration}:null;
@@ -128,7 +134,7 @@ function place(item){
     manualQueue=manualQueue.filter(e=>e.item!==item);
     setLid(true);
   }else{
-    if(chosen.length===12){notify('The tray holds 12 symbols. Tap one to remove it.');return false;}
+    if(chosen.length>=trayCapacity){notify('The tray holds 13 symbols. Tap one to remove it.');return false;}
     if(manualLid===0||lid<1&&!change)setLid(true);
     chosen.push(item);
     if(!reduce)manualQueue.push({item,duration:1700,
@@ -138,7 +144,7 @@ function place(item){
 }
 function empty(){chosen=[];manualQueue=[];setLid(true);updateSelection();}
 function updateSelection(){
-  captions('count',chosen.length+' / 12');
+  captions('count',chosen.length+' / '+trayCapacity);
   $('clear').disabled=!chosen.length;
   [...$('gallery').children].forEach((b,i)=>mark(b,chosen.includes(catalog[i])));
 }
@@ -162,12 +168,12 @@ function thumbnails(){
       const url=canvas.toDataURL('image/png');
       thumbCache.set(item,url);$('gallery').children[i].firstChild.src=url;
     }
-    resize();render(performance.now());
+    shapePictures();resize();render(performance.now());
   });
 }
 function setMode(next){
   if(!['box','trip'].includes(next))return false;
-  play(false);mode=next;u=0;clock=0;manual=true;manualQueue=[];change=null;lid=manualLid;
+  editingObject=false;refreshWords();play(false);mode=next;u=0;clock=0;manual=true;manualQueue=[];change=null;lid=manualLid;
   document.body.classList.toggle('box',mode==='box');
   mark($('coffer'),mode==='box');mark($('trip'),mode==='trip');
   if(mode==='box'&&!$('gallery').childElementCount)thumbnails();
@@ -178,6 +184,9 @@ function selectPanel(id){
     mark(b,b.dataset.tab===id);$(b.dataset.tab).hidden=b.dataset.tab!==id;
   }
   $('scroll').scrollTop=0;
+  editingObject=false;dirty=true;
+  $('objectActions').hidden=id!=='custom';
+  if(id==='custom')showObject();
 }
 function duration(seconds){
   if(!Number.isFinite(seconds)||seconds<15||seconds>3600)return false;
@@ -235,7 +244,7 @@ function exitWide(){
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   resize();
 }
-function resetView(){view=firstView();offset=[0,0];dirty=true;}
+function resetView(){objectYaw=-.15;objectPitch=.1;view=firstView();offset=[0,0];dirty=true;}
 function setupPointer(){
   $('home').onclick=resetView;
   $('wide').onclick=async()=>{
@@ -265,6 +274,8 @@ function setupPointer(){
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(mode==='trip'){
       offset=[clamp(offset[0]+dx*.003,-.67,.67),clamp(offset[1]-dy*.003,-.67,.67)];
+    }else if(editingObject){
+      objectYaw+=dx*.009;objectPitch=clamp(objectPitch+dy*.008,-1.48,1.48);
     }else if(pointers.size===2)view.zoom=clamp(view.zoom*pinch()/max(old,1),.6,1.9);
     else{view.yaw+=dx*.009;view.pitch=clamp(view.pitch+dy*.008,.06,1.48);}
     dirty=true;
@@ -310,7 +321,7 @@ function setPaint(value,picture){
   dirty=true;
 }
 function objects(index=-1){
-  $('object').replaceChildren(new Option('New medallion',-1));
+  $('object').replaceChildren(new Option('New object',-1));
   catalog.forEach((it,i)=>$('object').add(new Option(it.label,i)));
   $('object').value=index;editor();
 }
@@ -318,25 +329,36 @@ function setPreview(picture){
   preview=picture;
   if(picture)$('sample').src=picture.image;else $('sample').removeAttribute('src');
   $('sample').hidden=$('noPicture').hidden=!picture;
-  $('glyph').disabled=!!picture;
+  $('glyph').disabled=!!picture;dirty=true;
 }
 function editor(){
   const i=+$('object').value,it=catalog[i];
   $('label').value=it?.label||'';$('tint').value=it?.color||'#3eafbf';
   $('recolor').checked=!!it?.color;
   $('glyph').value=it?.glyph||'';
-  $('coin').hidden=!!it&&it.id!=='personal';
+  $('coin').hidden=$('objectEditor').hidden=$('copyRow').hidden=!!it&&it.id!=='personal';
+  $('duplicate').hidden=i<baseItems.length;
+  $('inscription').value=it?.inscription||'';
+  $('prompts').open=false;
+  if($('coin').hidden){editingObject=false;dirty=true;}
+  else setShape(it?.shape||'coin');
   setPreview(it?.picture?{picture:it.picture,image:it.image}:null);
-  captions('make',i<0?'Add medallion':'Save symbol');
-  $('remove').hidden=i<0;captions('remove',i>=12?'Remove':'Reset');
+  captions('make',i<0?'Add object':'Save symbol');
+  $('remove').hidden=i<0;captions('remove',i>=baseItems.length?'Remove':'Reset');
 }
 function commitSymbol(){
   const i=+$('object').value;
-  if(i<0&&catalog.length>=24){notify('Remove a personal medallion to add another.');return;}
+  if(i<0&&catalog.length>=baseItems.length+personalCapacity){notify('Remove a personal object to add another.');return;}
   const cur=catalog[i],id=cur?.id||'personal';
-  const label=$('label').value.trim()||cur?.label||'Personal '+(catalog.length-11);
+  const label=$('label').value.trim()||cur?.label||'Personal '+(catalog.length-baseItems.length+1);
   const item={id,label,color:$('recolor').checked?$('tint').value:null};
-  if(id==='personal')Object.assign(item,{glyph:$('glyph').value.trim()||'✦'},preview||{});
+  if(id==='personal'){
+    Object.assign(item,draft());
+    if(item.inscription.length>32||/[\x00-\x1f]/.test(item.inscription)||item.glyph.length>4||item.label.length>32){
+      $('inscription').focus();return;
+    }
+    if(!$('label').value.trim()&&item.inscription)item.label=item.inscription;
+  }
   if(!cur)catalog.push(item);
   else{
     const j=chosen.indexOf(cur);
@@ -344,19 +366,20 @@ function commitSymbol(){
     catalog[i]=item;thumbCache.delete(cur);
   }
   manualQueue=[];discardStamps();objects();thumbnails();selectPanel('symbols');
-  if(!cur&&chosen.length<12)place(item);
+  if(!cur&&chosen.length<trayCapacity)place(item);
   else notify('Symbol saved. Tap it to use it in the box.');
+  $('gallery').children[catalog.indexOf(item)].scrollIntoView({block:'nearest'});
   dirty=true;
 }
 function removeSymbol(){
   const i=+$('object').value,it=catalog[i];
   if(!it)return;
   chosen=chosen.filter(x=>x!==it);thumbCache.delete(it);
-  if(i<12)catalog[i]={...baseItems[i]};else catalog.splice(i,1);
+  if(i<baseItems.length)catalog[i]={...baseItems[i]};else catalog.splice(i,1);
   discardStamps();objects();thumbnails();manualQueue=[];dirty=true;notify('Symbol list updated.');
 }
 function design(){
-  return {version:1,paint:{...paint},catalog:catalog.map(({picture,...item})=>item),chosen:chosen.map(item=>catalog.indexOf(item))};
+  return {version:2,paint:{...paint},catalog:catalog.map(({picture,...item})=>item),chosen:chosen.map(item=>catalog.indexOf(item))};
 }
 function saveDesign(){
   const a=document.createElement('a');
@@ -367,25 +390,42 @@ function validate(ok){if(!ok)throw Error('This design is incomplete or unsupport
 async function importDesign(spec){
   const {version,paint:p,catalog:list,chosen:indices}=spec;
   const validColor=s=>typeof s==='string'&&/^#[\da-f]{6}$/i.test(s);
-  validate(version===1&&p&&Array.isArray(list)&&list.length>=12&&list.length<=24);
+  // Validate the original order and indices before translating a v1 design.
+  // Slot 12 used to be the first personal medallion. Do not let it silently
+  // become the new Expectations model, even in a completely full catalog.
+  const builtins=version===1?legacyCount:baseItems.length;
+  validate((version===1||version===2)&&p&&Array.isArray(list)&&list.length>=builtins&&list.length<=builtins+personalCapacity);
   validate([p.shell,p.metal,p.inside].every(validColor)&&['lapis','wood','marble','custom'].includes(p.grain));
-  validate(Array.isArray(indices)&&indices.length<=12&&indices.every(n=>Number.isInteger(n)&&n>=0&&n<list.length)&&new Set(indices).size===indices.length);
+  validate(Array.isArray(indices)&&indices.length<=(version===1?legacyCount:trayCapacity)&&indices.every(n=>Number.isInteger(n)&&n>=0&&n<list.length)&&new Set(indices).size===indices.length);
   const personal=[];
   for(const [i,it] of list.entries()){
-    validate(it.id===(baseItems[i]?.id||'personal')&&typeof it.label==='string'&&it.label.length>0&&it.label.length<=32);
+    validate(it&&it.id===(i<builtins?baseItems[i].id:'personal')&&typeof it.label==='string'&&it.label.length>0&&it.label.length<=32);
     validate(it.color==null||validColor(it.color));
     const next={id:it.id,label:it.label,color:it.color};
-    if(i>=12){
+    if('shape' in it||'inscription' in it){
+      validate(version===2&&i>=builtins);
+      if('shape' in it){
+        validate(typeof it.shape==='string'&&/^[a-z][a-z0-9_-]{0,31}$/.test(it.shape));
+        next.shape=it.shape;
+      }
+      if('inscription' in it){
+        validate(typeof it.inscription==='string'&&it.inscription.length<=32&&!/[\x00-\x1f]/.test(it.inscription));
+        next.inscription=it.inscription;
+      }
+    }
+    if(i>=builtins){
       validate(typeof it.glyph==='string'&&it.glyph.length<=4);
       next.glyph=it.glyph;
       if(it.image)Object.assign(next,await decodeLocal(it.image,320));
     }
     personal.push(next);
   }
+  if(version===1)personal.splice(legacyCount,0,...baseItems.slice(legacyCount).map(it=>({...it})));
+  const mapped=indices.map(i=>i<builtins?i:i+baseItems.length-builtins);
   const art=p.image?await decodeLocal(p.image,1024):null;
   validate(art||p.grain!=='custom');
   setPaint({shell:p.shell,metal:p.metal,inside:p.inside,grain:p.grain,image:art?.image||'',title:'Saved design'},art?.picture);
-  catalog=personal;chosen=indices.map(i=>catalog[i]);manualQueue=[];discardStamps();thumbCache.clear();
+  catalog=personal;chosen=mapped.map(i=>catalog[i]);manualQueue=[];discardStamps();thumbCache.clear();
   setLid(true);objects();thumbnails();selectPanel('symbols');notify('Design loaded.');
 }
 function setupEditor(){
@@ -398,8 +438,8 @@ function setupEditor(){
   $('surface').onchange=e=>setPaint({...paint,grain:e.target.value,title:'Custom'});
   setPaint(paint);
   $('chooseSkin').onclick=()=>$('skinUpload').click();$('choosePicture').onclick=()=>$('picture').click();
-  $('noPicture').onclick=()=>setPreview(null);
-  $('tint').oninput=()=>$('recolor').checked=true;
+  $('noPicture').onclick=()=>{setPreview(null);showObject();};
+  $('tint').oninput=()=>{$('recolor').checked=true;showObject();};
   for(const id of ['skinUpload','picture','loadFile'])$(id).onchange=async e=>{
     const file=e.target.files[0];e.target.value='';if(!file)return;
     try{
@@ -411,7 +451,7 @@ function setupEditor(){
       }else setPreview(await photo(file,320));
     }catch(err){notify('Could not open that file. '+err.message.slice(0,75));}
   };
-  $('object').onchange=editor;objects();
+  setupObjects();$('object').onchange=editor;objects();
   $('make').onclick=commitSymbol;$('remove').onclick=removeSymbol;
   $('save').onclick=saveDesign;$('load').onclick=()=>$('loadFile').click();
 }
@@ -428,15 +468,19 @@ if(location.hash!=='#film'){
     },
     box(ids,progress=0){
       const items=ids instanceof Array?ids.map(id=>catalog.find(e=>e.id===id)):null;
-      if(!items||!items.length||items.length>12||items.some(x=>!x)||new Set(items).size!==items.length||!Number.isFinite(progress))return false;
+      if(!items||!items.length||items.length>trayCapacity||items.some(x=>!x)||new Set(items).size!==items.length||!Number.isFinite(progress))return false;
       if(mode!=='box')setMode('box');
       play(false);chosen=items;updateSelection();return seek(progress);
     },
     progress:seek,loop(value){repeats[mode]=!!value;transport();dirty=true;},
     motion(value){reduce=!!value;manualQueue=[];change=null;lid=manualLid;dirty=true;},
     status(){return {mode,playing,progress:u,seconds:durations[mode],loop:repeats[mode],reduced:reduce,level:mode==='trip'?min(21,15+Math.floor(7*u)):null};},
+    templates(){return [...forms.values()].map(s=>({id:s.id,name:s.names[objectLocale()]}));},
     resetCamera:resetView,design,importDesign
   });
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();play(false);notify('Graphics paused. Reload the viewer to restart.');});
   setMode('trip');requestAnimationFrame(step);
+  if(location.hash==='#expectations'||location.pathname.endsWith('/OCF-Expectations.html')){
+    window.OCFVisual.box(['expectations'],.38);
+  }
 }
