@@ -1844,8 +1844,9 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
-      final resolved = resolveEnergyBarAudio(
-        settings, media, await _readTemplateKeys(library),
+      final resolved = await resolveVisualAudioForPlayback(
+        settings, library, media, await _readTemplateKeys(library),
+        await visualOfficialBeds(),
       );
       final plan = energyBarAudioBlock(
         settings: settings,
@@ -3293,6 +3294,13 @@ class _ListeningPageState extends State<ListeningPage>
                                       acceptedTakeKeys: _templateKeys,
                                       start: _startEnergyBarAudio,
                                       changed: _read,
+                                      masterVolume: () => _volume,
+                                      setMasterVolume: (value) {
+                                        if (!mounted) return;
+                                        _engine?.setVolume(value);
+                                        setState(() => _volume = value);
+                                        _signalPlayer();
+                                      },
                                       resume: () async {
                                         await preparePlayback();
                                         _engine?.resume();
