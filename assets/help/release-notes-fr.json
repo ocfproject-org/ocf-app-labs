@@ -2,6 +2,21 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-labs.25": {
+      "title": "0.1.0-labs.25 — préversion expérimentale publique",
+      "source_sha256": "2ac25d41b38a0e9e99802cb5a37c6e99c057c02d3d2be0495f928beb70844608",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Nouveautés",
+        "• La visualisation guidée s’ouvre désormais depuis la lecture en cours pour toute méditation active. Passez en direct des repères automatiques au champ étoilé, à la nébuleuse ou au tunnel de lumière sans modifier l’enregistrement ni ses commandes de lecture.",
+        "• Les enregistrements originaux officiels anglais Energy Ball v0.3.0 en MP3 et FLAC disposent désormais de cartes de repères vérifiées séparément : la boîte de conversion d’énergie s’ouvre, reçoit les objets puis se ferme ; la boule d’énergie se forme, s’étend, circule et illustre le retrait facultatif aux moments vérifiés de la narration.",
+        "Corrections",
+        "• Les passages sans repères et les autres enregistrements proposent un visuel ambiant clairement indiqué au lieu de bloquer la visualisation guidée ou d’inventer des repères. Le mode automatique indique le prochain repère vérifié lorsque celui-ci est connu ; le choix manuel de scène est conservé pendant la lecture, même après réouverture du visuel.",
+        "• Le son, les déplacements en pause, le plein écran, la réduction des animations, les blocs identifiés des parcours Focus et les designs privés de boîte 3D enregistrés restent indépendants. Aucun repère n’est déduit pour des éditions, voix ou fichiers locaux inconnus.",
+        "Vérification",
+        "• Les sous-titres publiés avec des temps mesurés, l’identité de l’encodage sélectionné et les tests ciblés Flutter et de parcours natifs avec données de test ont réussi. L’installation Android exacte et l’acceptation sur téléphone physique restent en attente."
+      ]
+    },
     "0.1.0-labs.24": {
       "title": "0.1.0-labs.24 — préversion expérimentale publique",
       "source_sha256": "cb39e98006bd6d1e96f642698b21a5b364862ef5182447f22ace243d2ad2b605",

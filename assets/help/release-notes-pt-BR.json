@@ -2,6 +2,21 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-labs.25": {
+      "title": "0.1.0-labs.25 — pré-lançamento experimental público",
+      "source_sha256": "2ac25d41b38a0e9e99802cb5a37c6e99c057c02d3d2be0495f928beb70844608",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Novidades",
+        "• A visualização guiada agora abre em Reprodução atual durante qualquer meditação ativa. Alterne ao vivo entre sinais automáticos, Campo estelar, Nebulosa e Túnel de luz sem mudar a gravação nem os controles de reprodução.",
+        "• As gravações originais oficiais em inglês de Energy Ball v0.3.0 em MP3 e FLAC agora têm mapas de sinais verificados separadamente: a caixa de conversão de energia abre, recebe objetos e fecha; a bola de energia se forma, se expande, circula e ilustra a retirada opcional nos tempos revisados da narração.",
+        "Correções",
+        "• Trechos sem mapa e outras gravações usam uma visualização ambiente claramente identificada, sem bloquear a rota guiada nem inventar tempos. O modo automático mostra o próximo sinal verificado quando conhecido; a escolha manual de cena é mantida durante a reprodução atual, inclusive ao reabrir a visualização.",
+        "• O áudio, os saltos durante a pausa, a tela cheia, o movimento reduzido, os blocos identificados das jornadas Focus e os designs privados de caixa 3D salvos permanecem independentes. Edições, vozes e arquivos locais desconhecidos não recebem sinais inferidos.",
+        "Verificação",
+        "• As legendas publicadas com tempos medidos, a identidade da codificação selecionada e os testes específicos de Flutter e das rotas nativas com dados de teste passaram. A instalação exata no Android e a aceitação em telefone físico ainda estão pendentes."
+      ]
+    },
     "0.1.0-labs.24": {
       "title": "0.1.0-labs.24 — pré-lançamento experimental público",
       "source_sha256": "cb39e98006bd6d1e96f642698b21a5b364862ef5182447f22ace243d2ad2b605",

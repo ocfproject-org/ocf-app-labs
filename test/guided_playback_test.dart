@@ -64,6 +64,35 @@ void main() {
     expect(GuidedPlaybackPlan.fromTimeline(timeline, [5,10,5,10,20].map((s)=>s*timelineRate).toList(), 2 * timelineRate)!.at(2), isNull);
   });
 
+  testWidgets('guided scene labels, ambient distinction and exact cue next marker in five locales', (tester) async {
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-five-locales-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    final plan = GuidedPlaybackPlan.fromRecording(VerifiedRecordingVisualCues.decodeReviewed(reviewedRecordingVisualCueRecords.first));
+    final expected = <(Locale, String, String, String, String, String, String)>[
+      (const Locale('en'), 'Guided Visualization', 'Auto', 'Star field', 'Nebula', 'Light tunnel', 'Ambient visual · next verified cue 0:49'),
+      (const Locale('es'), 'Visualización guiada', 'Auto', 'Campo estelar', 'Nebulosa', 'Túnel de luz', 'Visual ambiental · próxima señal verificada 0:49'),
+      (const Locale('pt', 'BR'), 'Visualização guiada', 'Auto', 'Campo estelar', 'Nebulosa', 'Túnel de luz', 'Visual ambiente · próximo sinal verificado 0:49'),
+      (const Locale('fr'), 'Visualisation guidée', 'Auto', 'Champ étoilé', 'Nébuleuse', 'Tunnel de lumière', 'Visuel ambiant · prochain repère vérifié 0:49'),
+      (const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'), '引导可视化', '自动', '星空', '星云', '光之隧道', '环境画面 · 下一个已验证提示 0:49'),
+    ];
+    // Forced UI locale verifies the new Labs copy, not whole-app admission.
+    for (final e in expected) {
+      await tester.runAsync(() async {
+        await tester.pumpWidget(MaterialApp(key: UniqueKey(), locale: e.$1,
+          supportedLocales: [e.$1], localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: GuidedPlaybackPage(root: root, plan: plan, forceLightweight: true,
+            readTransport: () => (seconds: 8.0, active: true, playing: true))));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
+      for (final text in [e.$2,e.$3,e.$4,e.$5,e.$6,e.$7]) {
+        expect(find.text(text), findsOneWidget, reason: '${e.$1}: $text');
+      }
+      await tester.pumpWidget(const SizedBox()); await tester.pump();
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('unmapped playback always offers ambient scenes, live switch, pause, seek and reopen choice', (tester) async {
     final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-unmapped-')))!;
     addTearDown(() => root.delete(recursive: true));
