@@ -1882,7 +1882,16 @@ class _ListeningPageState extends State<ListeningPage>
       _collectPersonalFunction(engine);
       _pendingPractice = null;
       _pendingPersonalFunction = null;
-      engine.playTimeline([plan], 0, 0);
+      // Recall only an explicitly saved overall practice level at explicit
+      // audio start, never on mere entry to the visual practice settings.
+      if (settings.masterGain case final volume?) {
+        engine.setVolume(volume);
+        _volume = volume;
+      }
+      engine.playVisualPracticeMix(plan,
+        ambiencePath: resolved.ambience == null ? null : library.pathOf(resolved.ambience!),
+        ambienceGain: settings.ambienceGain,
+      );
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = title;

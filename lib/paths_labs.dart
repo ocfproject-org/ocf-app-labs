@@ -325,6 +325,11 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                         : null,
                     child: Text(t('audioSettings')),
                   ),
+                if (_audioOwned)
+                  VisualAudioVolumeButton(access: widget.audio!, settings: _audioPrefs,
+                    scene: VisualAudioScene.paths, onSaved: (value) {
+                      if (mounted) setState(() => _audioPrefs = value);
+                    }),
                 if (!_full || _audioOwned)
                   FilledButton(
                     onPressed:

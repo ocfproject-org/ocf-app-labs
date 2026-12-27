@@ -870,6 +870,39 @@ final class NativeEngine {
     });
   }
 
+  /// Private Labs transport: one absolute timeline with three independent
+  /// source lanes. Ordinary timeline APIs and their mix semantics are unchanged.
+  void playVisualPracticeMix(NativeTimelineBlock block, {
+    String? ambiencePath,
+    required double ambienceGain,
+  }) {
+    if (!_lib.providesSymbol('ocf_labs_play_visual_mix')) {
+      throw const TimelineMixUnsupported();
+    }
+    if (!ambienceGain.isFinite || ambienceGain < 0 || ambienceGain > 1) {
+      throw const FormatException('Invalid visual ambience level.');
+    }
+    final play = _lib.lookupFunction<
+      Int32 Function(Pointer<_Engine>, Pointer<_TimelineBlock>, Pointer<Utf8>, Float),
+      int Function(Pointer<_Engine>, Pointer<_TimelineBlock>, Pointer<Utf8>, double)
+    >('ocf_labs_play_visual_mix');
+    _withTimeline([block], const [], const [], (arena, config, _, _) {
+      _check(play(_ptr, config, ambiencePath?.toNativeUtf8(allocator: arena) ?? nullptr, ambienceGain));
+    });
+  }
+
+  void setVisualPracticeGain(int lane, double value) {
+    if (lane < 0 || lane > 2 || !value.isFinite || value < 0 || value > 1 ||
+        !_lib.providesSymbol('ocf_labs_visual_mix_gain')) {
+      throw const FormatException('Invalid or unsupported visual audio level.');
+    }
+    final gain = _lib.lookupFunction<
+      Int32 Function(Pointer<_Engine>, Uint32, Float),
+      int Function(Pointer<_Engine>, int, double)
+    >('ocf_labs_visual_mix_gain');
+    _check(gain(_ptr, lane, value));
+  }
+
   void setGain(int lane, double value) {
     final gain = _lib
         .lookupFunction<

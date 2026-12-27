@@ -8,6 +8,23 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-labs.26 — public experimental prerelease
+Experimental Labs. Use regular OCF Preview for normal use.
+
+New features
+
+- Visual practice audio settings now offer a separate optional background ambience layer alongside the Focus bed and narration. Pick existing rain, ocean and sea presets, a compatible Library item or your own local file; the bed and ambience loop for the full timeline, while narration plays once.
+
+- Open Live audio mix during a visual practice, including full screen, to adjust Focus bed, narration, background and overall volume without restarting audio or changing the current visual position.
+
+Fixes
+
+- Source roles remain independent, with separate saved levels and choices for each practice. An explicitly adjusted overall level is recalled when practice audio starts. Existing audio preferences are retained when migrating to the new format. No sound source is enabled automatically.
+
+Verification
+
+- Synthetic native output tests cover every source combination, actual emitted gain changes, loop, one-shot narration and pause, seek, resume and stop.
+
 ## 0.1.0-labs.25 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
 

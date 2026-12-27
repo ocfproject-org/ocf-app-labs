@@ -693,7 +693,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                             ),
                           ),
                         if (_audioActive) ...[
-                          VisualAudioVolumeButton(access: widget.audio!),
+                          VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.energyBar, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
                           FilledButton(
                             key: const Key('energy-bar-audio-pause-resume'),
                             onPressed: _toggleAudio,
@@ -750,7 +750,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
               ),
             if (_full && _audioActive)
               Wrap(spacing: 8, children: [
-                VisualAudioVolumeButton(access: widget.audio!),
+                VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.energyBar, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
                 FilledButton(onPressed: _toggleAudio, child: Text(_guidedState == PlaybackState.playing ? t('Pause','Pausa','Pausa','Pause') : t('Resume / replay','Reanudar / repetir','Retomar / repetir','Reprendre / rejouer'))),
                 OutlinedButton(onPressed: _stopAudio, child: Text(t('Stop audio','Detener audio','Parar áudio','Arrêter le son'))),
               ]),

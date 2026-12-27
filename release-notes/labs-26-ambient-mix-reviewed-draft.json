@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "version": "0.1.0-labs.26",
+  "title": "0.1.0-labs.26 — public experimental prerelease",
+  "source_sha256": "3c85b67138a058ad1fd01bc960f12c1d09c02a5f8dc1bc763e964fb295b6b68f",
+  "blocks": [
+    "Experimental Labs. Use regular OCF Preview for normal use.",
+    "New features",
+    "• Visual practice audio settings now offer a separate optional background ambience layer alongside the Focus bed and narration. Pick existing rain, ocean and sea presets, a compatible Library item or your own local file; the bed and ambience loop for the full timeline, while narration plays once.",
+    "• Open Live audio mix during a visual practice, including full screen, to adjust Focus bed, narration, background and overall volume without restarting audio or changing the current visual position.",
+    "Fixes",
+    "• Source roles remain independent, with separate saved levels and choices for each practice. An explicitly adjusted overall level is recalled when practice audio starts. Existing audio preferences are retained when migrating to the new format. No sound source is enabled automatically.",
+    "Verification",
+    "• Synthetic native output tests cover every source combination, actual emitted gain changes, loop, one-shot narration and pause, seek, resume and stop."
+  ],
+  "status": "Native synthetic source and host audio output verification. Exact Android candidate and physical phone acceptance pending; not published.",
+  "locales": {
+    "es": {
+      "title": "0.1.0-labs.26 — prelanzamiento experimental público",
+      "source_sha256": "3c85b67138a058ad1fd01bc960f12c1d09c02a5f8dc1bc763e964fb295b6b68f",
+      "blocks": [
+        "Labs experimental. Usa OCF Preview normal para el uso habitual.",
+        "Novedades",
+        "• Los ajustes de audio de la práctica visual ahora ofrecen una capa ambiental opcional e independiente de la base Focus y la narración. Elige los sonidos predefinidos de lluvia, océano y mar, un elemento compatible de la biblioteca o tu propio archivo local; la base y el ambiente se repiten durante toda la sesión, mientras la narración suena una vez.",
+        "• Abre la mezcla de audio en directo durante una práctica visual, incluso en pantalla completa, para ajustar la base Focus, la narración, el ambiente y el volumen general sin reiniciar el audio ni cambiar la posición visual.",
+        "Correcciones",
+        "• Las funciones de las fuentes siguen siendo independientes, con niveles y selecciones guardados por separado para cada práctica. El volumen general ajustado se recupera al iniciar el audio de la práctica. Se conservan las preferencias de audio existentes al migrar al nuevo formato. Ninguna fuente se activa automáticamente.",
+        "Verificación",
+        "• Las pruebas de salida nativa con señales sintéticas cubren todas las combinaciones de fuentes, los cambios reales de nivel emitido, la repetición, la narración única y las funciones de pausa, desplazamiento, reanudación y parada."
+      ]
+    },
+    "pt-BR": {
+      "title": "0.1.0-labs.26 — pré-lançamento experimental público",
+      "source_sha256": "3c85b67138a058ad1fd01bc960f12c1d09c02a5f8dc1bc763e964fb295b6b68f",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Novidades",
+        "• As configurações de áudio da prática visual agora oferecem uma camada de som ambiente opcional e independente da base Focus e da narração. Escolha os sons existentes de chuva, oceano e mar, um item compatível da Biblioteca ou seu próprio arquivo local; a base e o ambiente se repetem por todo o tempo da sessão, enquanto a narração toca uma vez.",
+        "• Abra a mixagem de áudio ao vivo durante uma prática visual, inclusive em tela cheia, para ajustar a base Focus, a narração, o ambiente e o volume geral sem reiniciar o áudio nem mudar a posição visual.",
+        "Correções",
+        "• As funções das fontes permanecem independentes, com níveis e escolhas salvos separadamente para cada prática. O volume geral ajustado é restaurado ao iniciar o áudio da prática. As preferências de áudio existentes são preservadas na migração para o novo formato. Nenhuma fonte é ativada automaticamente.",
+        "Verificação",
+        "• Testes de saída nativa com sinais sintéticos cobrem todas as combinações de fontes, as mudanças reais de nível emitido, a repetição, a narração única e as funções de pausa, busca, retomada e parada."
+      ]
+    },
+    "fr": {
+      "title": "0.1.0-labs.26 — préversion expérimentale publique",
+      "source_sha256": "3c85b67138a058ad1fd01bc960f12c1d09c02a5f8dc1bc763e964fb295b6b68f",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Nouveautés",
+        "• Les réglages audio de la pratique visuelle offrent désormais une ambiance sonore facultative, indépendante du fond Focus et de la narration. Choisissez les ambiances existantes de pluie, d’océan et de mer, un élément compatible de la bibliothèque ou votre propre fichier local ; le fond et l’ambiance se répètent pendant toute la séance, tandis que la narration est jouée une fois.",
+        "• Ouvrez le mixage audio en direct pendant une pratique visuelle, même en plein écran, pour régler le fond Focus, la narration, l’ambiance et le volume général sans relancer le son ni changer la position visuelle.",
+        "Corrections",
+        "• Les rôles des sources restent indépendants, avec des niveaux et des choix enregistrés séparément pour chaque pratique. Le volume général réglé est rappelé au démarrage du son de la pratique. Les préférences audio existantes sont conservées lors de la migration vers le nouveau format. Aucune source n’est activée automatiquement.",
+        "Vérification",
+        "• Les tests de sortie native avec des signaux synthétiques couvrent toutes les combinaisons de sources, les changements réels de niveau émis, la boucle, la narration unique, la pause, le déplacement, la reprise et l’arrêt."
+      ]
+    },
+    "zh-Hans": {
+      "title": "0.1.0-labs.26 — 公开实验预发行版",
+      "source_sha256": "3c85b67138a058ad1fd01bc960f12c1d09c02a5f8dc1bc763e964fb295b6b68f",
+      "blocks": [
+        "实验性 Labs。日常使用请使用普通 OCF Preview。",
+        "新增功能",
+        "• 可视化练习的音频设置新增独立可选的背景环境音层，与 Focus 底音及旁白分开。可选择已有的雨声、海洋和海浪预设、资料库中的兼容音频或自己的本地文件；底音和环境音在整个时间轴循环播放，旁白仅播放一次。",
+        "• 在可视化练习期间（包括全屏模式）打开实时音频混音，可调整 Focus 底音、旁白、背景环境音和总音量，无需重新启动音频，也不会改变当前可视化进度。",
+        "修复",
+        "• 各音源的用途保持独立，每种练习分别保存音源选择及音量。开始练习音频时会恢复您明确调整过的总音量。迁移到新格式时保留现有音频偏好设置，不会自动启用任何音源。",
+        "验证",
+        "• 使用合成测试信号进行原生输出验证，涵盖所有音源组合、实际输出音量变化、循环、单次旁白、暂停、跳转、继续和停止。"
+      ]
+    }
+  }
+}

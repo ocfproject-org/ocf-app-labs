@@ -2,6 +2,20 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-labs.26": {
+      "title": "0.1.0-labs.26 — pré-lançamento experimental público",
+      "source_sha256": "3c85b67138a058ad1fd01bc960f12c1d09c02a5f8dc1bc763e964fb295b6b68f",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Novidades",
+        "• As configurações de áudio da prática visual agora oferecem uma camada de som ambiente opcional e independente da base Focus e da narração. Escolha os sons existentes de chuva, oceano e mar, um item compatível da Biblioteca ou seu próprio arquivo local; a base e o ambiente se repetem por todo o tempo da sessão, enquanto a narração toca uma vez.",
+        "• Abra a mixagem de áudio ao vivo durante uma prática visual, inclusive em tela cheia, para ajustar a base Focus, a narração, o ambiente e o volume geral sem reiniciar o áudio nem mudar a posição visual.",
+        "Correções",
+        "• As funções das fontes permanecem independentes, com níveis e escolhas salvos separadamente para cada prática. O volume geral ajustado é restaurado ao iniciar o áudio da prática. As preferências de áudio existentes são preservadas na migração para o novo formato. Nenhuma fonte é ativada automaticamente.",
+        "Verificação",
+        "• Testes de saída nativa com sinais sintéticos cobrem todas as combinações de fontes, as mudanças reais de nível emitido, a repetição, a narração única e as funções de pausa, busca, retomada e parada."
+      ]
+    },
     "0.1.0-labs.25": {
       "title": "0.1.0-labs.25 — pré-lançamento experimental público",
       "source_sha256": "2ac25d41b38a0e9e99802cb5a37c6e99c057c02d3d2be0495f928beb70844608",

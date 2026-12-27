@@ -33,7 +33,9 @@ jobs:
       - name: Verify concrete Labs changelog admission
         run: python3 -m unittest discover -s packaging/test -p test_bundled_changelog.py
       - name: Verify exact five-language reviewed Labs notes
-        run: python3 packaging/check-labs-reviewed-notes.py . 0.1.0-labs.25
+        run: |
+          python3 packaging/check-labs-reviewed-notes.py . 0.1.0-labs.25
+          python3 packaging/check-labs-reviewed-notes.py . 0.1.0-labs.26
       - name: Verify bounded Android Maven retry
         run: python3 -m unittest discover -s packaging/test -p test_gradle_maven_retry.py
       - name: Verify Android Preview manifests and paired update receipts
@@ -78,6 +80,19 @@ jobs:
           # live/export parity, apart from the ordinary widget regression.
           g++ -std=c++17 -O2 -pthread native/engine.cpp native/tests/timeline_ambience_test.cpp -ldl -lm -o "$out/ambience-test"
           timeout 120 "$out/ambience-test" assets/ambience/rain.flac assets/ambience/ocean-surf.flac assets/ambience/rain-field-v1.flac assets/ambience/ocean-field-v1.flac assets/ambience/sea-field-v1.flac
+          # Synthetic, non-musical waveforms: independent visual mixer lanes,
+          # buffered gain changes and the real paced-null engine clock/tap.
+          python3 - "$out" <<'PYTHON'
+          import pathlib, struct, sys, wave
+          out = pathlib.Path(sys.argv[1])
+          for name, seconds, left, right in [('visual-bed', 1.125, 8192, 0), ('visual-voice', 1.75, 0, 12288), ('visual-ambient', .875, 4096, 4096)]:
+              with wave.open(str(out / (name + '.wav')), 'wb') as f:
+                  f.setparams((2, 2, 48000, 0, 'NONE', ''))
+                  f.writeframes(struct.pack('<hh', left, right) * int(seconds * 48000))
+          PYTHON
+          g++ -std=c++17 -O2 -pthread -DOCF_LABS_VISUAL_AUDIO -DOCF_TEST_PACED_NULL_AUDIO native/engine.cpp native/tests/labs_visual_mix_test.cpp -ldl -lm -o "$out/visual-mix-test"
+          timeout 30 "$out/visual-mix-test" "$out/visual-bed.wav" "$out/visual-voice.wav" "$out/visual-ambient.wav"
+          OCF_VISUAL_MIX_PACED_NULL=1 LD_LIBRARY_PATH="$out" flutter test --no-pub --concurrency=1 --reporter expanded test/visual_practice_ambient_mix_test.dart test/labs26_reviewed_changelog_test.dart
           g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread native/tests/mixer_test.cpp -o "$out/mixer-test"
           "$out/mixer-test"
           g++ -std=c++17 -O2 -pthread native/tests/timeline_interval_cue_test.cpp -ldl -lm -o "$out/interval-cue-test"

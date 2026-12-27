@@ -7,7 +7,7 @@ import unittest
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from check_android_visual_labs_engine import REQUIRED_EXPORTS, verify_symbols
+from check_android_visual_labs_engine import REQUIRED_EXPORTS, VISUAL_MIX_EXPORTS, verify_symbols
 from check_android_visual_labs_lineage import (  # noqa: E402
     AdmissionError, CERT_SHA, NEXT_VERSION, NEXT_CODE, check_identity,
     assert_signer, check_same_payload, payload_digests,
@@ -39,6 +39,10 @@ class PrivateLabsLineageTest(unittest.TestCase):
         def symbols(exports):
             return "\n".join(f"00000100 T {name}" for name in sorted(exports))
         verify_symbols(symbols(REQUIRED_EXPORTS))
+        verify_symbols(symbols(REQUIRED_EXPORTS | VISUAL_MIX_EXPORTS), require_visual_mix=True)
+        for missing in VISUAL_MIX_EXPORTS:
+            with self.assertRaises(ValueError):
+                verify_symbols(symbols((REQUIRED_EXPORTS | VISUAL_MIX_EXPORTS) - {missing}), require_visual_mix=True)
         for missing in REQUIRED_EXPORTS:
             with self.subTest(missing=missing), self.assertRaises(ValueError):
                 verify_symbols(symbols(REQUIRED_EXPORTS - {missing}) + f"\n         U {missing}")

@@ -2,6 +2,20 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-labs.26": {
+      "title": "0.1.0-labs.26 — préversion expérimentale publique",
+      "source_sha256": "3c85b67138a058ad1fd01bc960f12c1d09c02a5f8dc1bc763e964fb295b6b68f",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Nouveautés",
+        "• Les réglages audio de la pratique visuelle offrent désormais une ambiance sonore facultative, indépendante du fond Focus et de la narration. Choisissez les ambiances existantes de pluie, d’océan et de mer, un élément compatible de la bibliothèque ou votre propre fichier local ; le fond et l’ambiance se répètent pendant toute la séance, tandis que la narration est jouée une fois.",
+        "• Ouvrez le mixage audio en direct pendant une pratique visuelle, même en plein écran, pour régler le fond Focus, la narration, l’ambiance et le volume général sans relancer le son ni changer la position visuelle.",
+        "Corrections",
+        "• Les rôles des sources restent indépendants, avec des niveaux et des choix enregistrés séparément pour chaque pratique. Le volume général réglé est rappelé au démarrage du son de la pratique. Les préférences audio existantes sont conservées lors de la migration vers le nouveau format. Aucune source n’est activée automatiquement.",
+        "Vérification",
+        "• Les tests de sortie native avec des signaux synthétiques couvrent toutes les combinaisons de sources, les changements réels de niveau émis, la boucle, la narration unique, la pause, le déplacement, la reprise et l’arrêt."
+      ]
+    },
     "0.1.0-labs.25": {
       "title": "0.1.0-labs.25 — préversion expérimentale publique",
       "source_sha256": "2ac25d41b38a0e9e99802cb5a37c6e99c057c02d3d2be0495f928beb70844608",
