@@ -84,9 +84,9 @@ These five files are historical unedited PNG screenshots of the exact signed .15
 
 Source and assets: [Stillwater](third-party/stillwater/INTEGRATION.md), [Energy Bar](third-party/energy-bar/INTEGRATION.md), and [MPFB-derived fallback geometry](third-party/mpfb-humanoid/INTEGRATION.md). No new audio or render media is bundled in the documentation change.
 
-### Guided Visualization during playback (source candidate)
+### Guided Visualization during playback (Labs .21)
 
-The forthcoming Labs build adds **Now Playing → Guided Visualization**. For
+Labs .21 adds **Now Playing → Guided Visualization**. For
 a locally compiled Focus Journey or native timeline with identified preparation
 or Focus blocks, it opens one live visualization driven by the existing
 native playback clock. There is no second audio player, new audio selection,
