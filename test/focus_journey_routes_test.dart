@@ -589,7 +589,9 @@ void main() {
         'return from guided visualization',
       );
       expect(engine.state, PlaybackState.playing);
-      await _tap(t, find.text(en.playerRestart));
+      // Primary transport Stop is independent of the lower optional restart
+      // control and can be used immediately even while a save notice expires.
+      await _tap(t, find.byTooltip(en.stop));
       await _until(
         t,
         () => engine.state != PlaybackState.playing,
