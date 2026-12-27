@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
+import 'visual_guided_pacing.dart';
+import 'paths_foreground.dart';
 
 const visualPracticeLabsBuild = bool.fromEnvironment(
   'OCF_VISUAL_PRACTICE_LABS',
@@ -484,6 +486,10 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
     vsync: this,
     duration: const Duration(seconds: 20),
   );
+  GuidedPracticePacing _pacing = const GuidedPracticePacing();
+  late final _pacingStore = GuidedPracticePacingStore(widget.store.root, GuidedPracticeScene.energyBall);
+  late final _cycle = AnimationController(vsync: this, duration: const Duration(minutes: 10), animationBehavior: AnimationBehavior.preserve);
+  bool _pacingLoaded = false, _autoDriving = false, _full = false;
   VisualPracticePreferences _preferences = const VisualPracticePreferences();
   BallVisualStage _stage = BallVisualStage.heart;
   BallExampleMode _mode = BallExampleMode.automatic;
@@ -506,7 +512,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
       _stage == BallVisualStage.expanding ||
       _stage == BallVisualStage.withdrawing;
   bool get _canPlay =>
-      _playing ||
+      _mode == BallExampleMode.automatic || _playing ||
       _stage == BallVisualStage.heart ||
       _transition ||
       (_hasSphere && _canAnimate);
@@ -517,6 +523,47 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
     WidgetsBinding.instance.addObserver(this);
     _extent.addStatusListener(_extentStatus);
     _load();
+    _loadPacing();
+    _cycle.addListener(_cycleFrame);
+    _cycle.addStatusListener((status) {
+      if (status != AnimationStatus.completed || !_autoDriving || !_playing || !mounted) return;
+      if (_pacing.loop && _foreground) _cycle.forward(from: 0);
+      else setState(() { _playing = false; _turning = false; });
+    });
+  }
+
+  Future<void> _loadPacing() async {
+    try {
+      final p = await _pacingStore.load();
+      if (!mounted) return;
+      _cycle.duration = Duration(seconds: p.seconds);
+      setState(() => _pacing = p);
+    } catch (_) {} finally { if (mounted) setState(() => _pacingLoaded = true); }
+  }
+
+  Future<void> _editPacing() async {
+    _pause();
+    final p = await showPracticePacing(context, _pacing);
+    if (p == null || !mounted) return;
+    try {
+      await _pacingStore.save(p);
+      if (!mounted) return;
+      setState(() { _pacing = p; _cycle.duration = Duration(seconds: p.seconds); });
+    } catch (_) { if (mounted) setState(() => _failed = true); }
+  }
+
+  void _cycleFrame() {
+    if (!_autoDriving || !mounted) return;
+    final t = _cycle.value;
+    final animate = _canAnimate;
+    final stage = t < .12 ? BallVisualStage.heart : t < .42 ? BallVisualStage.expanding :
+        t < .82 ? BallVisualStage.retained : t < .98 ? BallVisualStage.withdrawing : BallVisualStage.withdrawn;
+    final extent = t < .12 || t >= .98 ? 0.0 : t < .42 ? (animate ? (t - .12) / .30 : 0.0) :
+        t < .82 ? 1.0 : (animate ? 1 - (t - .82) / .16 : 1.0);
+    _extent.value = extent.clamp(0.0, 1.0).toDouble();
+    _turn.value = animate && t >= .42 && t < .82 ? (t - .42) / .40 : 0;
+    final turning = animate && t >= .42 && t < .82 && _playing;
+    if (stage != _stage || turning != _turning) setState(() { _stage = stage; _turning = turning; });
   }
 
   @override
@@ -526,6 +573,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
     if (_systemStill) {
       _extent.stop();
       _turn.stop();
+      _cycle.stop();
       _playing = false;
       _turning = false;
     }
@@ -593,6 +641,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   }
 
   void _pause() {
+    _cycle.stop();
     _extent.stop();
     _turn.stop();
     if (mounted)
@@ -615,7 +664,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   }
 
   void _extentStatus(AnimationStatus status) {
-    if (!mounted) return;
+    if (!mounted || _autoDriving) return;
     if (_stage == BallVisualStage.expanding &&
         status == AnimationStatus.completed) {
       final automatic = _mode == BallExampleMode.automatic && _playing;
@@ -664,6 +713,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   void _withdraw() {
     if (!_hasSphere) return;
     _pause();
+    _autoDriving = false;
     setState(() => _stage = BallVisualStage.withdrawing);
     _resumeTransition();
   }
@@ -671,12 +721,19 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   void _retain() {
     if (!_hasSphere) return;
     _pause();
+    _autoDriving = false;
     setState(() => _stage = BallVisualStage.retained);
   }
 
   void _playPause() {
     if (_playing) {
       _pause();
+      return;
+    }
+    if (_mode == BallExampleMode.automatic && (_autoDriving || _stage == BallVisualStage.heart || _stage == BallVisualStage.withdrawn)) {
+      _autoDriving = true;
+      setState(() => _playing = true);
+      _cycle.forward(from: _cycle.isCompleted ? 0 : _cycle.value);
       return;
     }
     if (_stage == BallVisualStage.heart) {
@@ -692,6 +749,8 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
 
   void _restart() {
     _pause();
+    _autoDriving = false;
+    _cycle.value = 0;
     setState(() => _stage = BallVisualStage.heart);
     _extent.value = 0;
     _turn.value = 0;
@@ -699,7 +758,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
 
   void _chooseMode(BallExampleMode mode) {
     if (_mode == mode) return;
-    _pause();
+    _restart();
     setState(() => _mode = mode);
   }
 
@@ -707,6 +766,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _extent.removeStatusListener(_extentStatus);
+    _cycle.dispose();
     _extent.dispose();
     _turn.dispose();
     super.dispose();
@@ -724,7 +784,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
       BallVisualStage.withdrawn => c.withdrawn,
     };
     final status = _stage == BallVisualStage.heart
-        ? c.ready
+        ? (_playing ? c.playing : c.ready)
         : _stage == BallVisualStage.withdrawn
         ? c.ended
         : _turning
@@ -734,7 +794,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
         : c.paused;
     final next = switch (_stage) {
       BallVisualStage.heart =>
-        _mode == BallExampleMode.manual ? c.nextExpandManual : c.nextExpand,
+        _playing ? pacingCopy(context, "Take time at the heart center; the sphere will expand slowly.", "Tómate tiempo en el centro del corazón; la esfera se expandirá lentamente.", "Reserve tempo no centro do coração; a esfera se expandirá lentamente.", "Prenez le temps au centre du cœur ; la boule s’étendra lentement.", "在心口中心停留片刻；能量球会缓慢扩展。") : _mode == BallExampleMode.manual ? c.nextExpandManual : c.nextExpand,
       BallVisualStage.expanding =>
         _playing ? c.nextExpansionRunning : c.nextExpansionPaused,
       BallVisualStage.surrounding || BallVisualStage.retained =>
@@ -758,6 +818,8 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
       appBar: AppBar(
         title: Text(c.ball),
         actions: [
+          if (!_full && _mode == BallExampleMode.automatic) PracticePacingIcon(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),
+          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () => setState(() => _full = !_full), icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
           IconButton(
             key: const Key('visual-save-appearance'),
             tooltip: c.save,
@@ -806,6 +868,8 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
+                    if (_mode == BallExampleMode.automatic)
+                      AnimatedBuilder(animation: _cycle, builder: (_, _) => Text('${practiceClock(_cycle.value * _pacing.seconds)} / ${practiceClock(_pacing.seconds.toDouble())}')),
                     Wrap(
                       alignment: WrapAlignment.center,
                       spacing: 8,
@@ -813,7 +877,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                       children: [
                         FilledButton.icon(
                           key: const Key('visual-play-pause'),
-                          onPressed: _canPlay ? _playPause : null,
+                          onPressed: _canPlay && _pacingLoaded ? _playPause : null,
                           icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
                           label: Text(_playing ? c.pause : c.play),
                         ),
@@ -836,13 +900,13 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
               top: false,
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final canvasHeight = (constraints.maxHeight * .32)
-                      .clamp(94.0, 205.0)
+                  final canvasHeight = (constraints.maxHeight * (_full ? .90 : .32))
+                      .clamp(94.0, _full ? 1200.0 : 205.0)
                       .toDouble();
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                     children: [
-                      Wrap(
+                      if (!_full) Wrap(
                         spacing: 8,
                         runSpacing: 4,
                         children: [
@@ -866,14 +930,15 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                         image: true,
                         child: SizedBox(
                           height: canvasHeight,
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                              key: const Key('visual-practice-canvas'),
-                              painter: _BallPainter(
-                                _preferences,
-                                _extent,
-                                _turn,
-                                _stage,
+                          child: PathsForegroundFrame(
+                            root: widget.store.root, slot: 'part.energy-ball', running: _playing,
+                            fullscreen: _full, position: _autoDriving ? () => _cycle.value * _pacing.seconds : null,
+                            duration: _pacing.seconds.toDouble(), loop: _pacing.loop, manualMotion: !_autoDriving,
+                            builder: (transparent) => RepaintBoundary(
+                              child: CustomPaint(
+                                key: const Key('visual-practice-canvas'),
+                                painter: _BallPainter(_preferences, _extent, _turn, _stage,
+                                  transparentBackground: transparent),
                               ),
                             ),
                           ),
@@ -884,7 +949,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                       if (!_canAnimate &&
                           (_stage == BallVisualStage.heart || _transition))
                         Text(c.staticMode),
-                      Wrap(
+                      if (!_full) Wrap(
                         spacing: 8,
                         runSpacing: 4,
                         children: [
@@ -907,6 +972,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                             ),
                         ],
                       ),
+                      if (!_full) ...[
                       ExpansionTile(
                         title: Text(c.about),
                         children: [
@@ -973,6 +1039,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                         onPressed: _saving ? null : _save,
                         child: Text(c.save),
                       ),
+                      ],
                     ],
                   );
                 },
@@ -985,17 +1052,18 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
 /// Stylized, low-cost 2D projection of one surrounding sphere, not a handheld
 /// object. Uses only bounded procedural canvas primitives and no GPU compute.
 class _BallPainter extends CustomPainter {
-  _BallPainter(this.prefs, this.extent, this.turn, this.stage)
+  _BallPainter(this.prefs, this.extent, this.turn, this.stage, {this.transparentBackground=false})
     : super(repaint: Listenable.merge([extent, turn]));
   final VisualPracticePreferences prefs;
   final Animation<double> extent, turn;
   final BallVisualStage stage;
+  final bool transparentBackground;
   @override
   void paint(Canvas canvas, Size size) {
     final unit = math.min(size.width, size.height);
     final center = size.center(Offset.zero);
     final heart = center - Offset(0, unit * .026);
-    canvas.drawRRect(
+    if (!transparentBackground) canvas.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
       Paint()..color = const Color(0xff121d2e),
     );
@@ -1105,5 +1173,6 @@ class _BallPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BallPainter old) =>
+      transparentBackground != old.transparentBackground ||
       old.prefs != prefs || old.stage != stage;
 }

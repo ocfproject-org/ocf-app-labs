@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
+import 'visual_guided_pacing.dart';
+import 'paths_foreground.dart';
 import 'visual_energy_scene.dart';
 import 'visual_energy_scene_settings.dart';
 import 'visual_scene_cues.dart';
@@ -309,10 +311,10 @@ class CenterCopy {
   String get individual =>
       t('One center', 'Un centro', 'Um centro', 'Un centre');
   String get all => t(
-    'All seven (manual steps)',
-    'Los siete (pasos manuales)',
-    'Os sete (etapas manuais)',
-    'Les sept (étapes manuelles)',
+    'All seven (timed or manual)',
+    'Los siete (temporizados o manuales)',
+    'Os sete (ritmo ou etapas manuais)',
+    'Les sept (minutées ou manuelles)',
   );
   String get chooseCenter => t(
     'Choose a center',
@@ -360,10 +362,10 @@ class CenterCopy {
     'Mouvement doux — avancez à votre rythme',
   );
   String get stepHelp => t(
-    'Start or pause the current view. Use Previous and Next to change centers at your own pace; no automatic timing. Reset returns to the first center without changing appearances.',
-    'Inicia o pausa la vista actual. Usa Anterior y Siguiente para cambiar de centro a tu ritmo, sin tiempo automático. Reiniciar vuelve al primer centro sin cambiar las apariencias.',
-    'Inicie ou pause a vista atual. Use Anterior e Próximo para mudar de centro no seu ritmo, sem tempo automático. Reiniciar volta ao primeiro centro sem mudar as aparências.',
-    'Démarrez ou mettez en pause la vue actuelle. Utilisez Précédent et Suivant à votre rythme, sans minutage automatique. Réinitialiser revient au premier centre sans changer les apparences.',
+    'Start or pause the chosen timed cycle. Previous and Next can advance manually; Reset returns to the first center without changing appearances.',
+    'Inicia o pausa el ciclo elegido. Anterior y Siguiente permiten avanzar manualmente; Reiniciar vuelve al primer centro sin cambiar las apariencias.',
+    'Inicie ou pause o ciclo escolhido. Anterior e Próximo permitem avançar manualmente; Reiniciar volta ao primeiro centro sem mudar as aparências.',
+    'Démarrez ou mettez en pause le cycle choisi. Précédent et Suivant permettent d’avancer manuellement ; Réinitialiser revient au premier centre sans changer les apparences.',
   );
   String get noImage => t(
     'No image — use the text or your own sense of the center.',
@@ -507,11 +509,15 @@ class VisualCentersPage extends StatefulWidget {
 }
 
 class _VisualCentersPageState extends State<VisualCentersPage>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final _clock = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 12),
   );
+  GuidedPracticePacing _pacing = const GuidedPracticePacing();
+  late final _pacingStore = GuidedPracticePacingStore(widget.store.root, GuidedPracticeScene.centers);
+  late final _cycle = AnimationController(vsync: this, duration: const Duration(minutes: 10), animationBehavior: AnimationBehavior.preserve);
+  bool _pacingLoaded = false, _full = false;
   CenterPreferences _prefs = CenterPreferences();
   final _renderer = EnergySceneRenderer();
   int _index = 0;
@@ -532,6 +538,16 @@ class _VisualCentersPageState extends State<VisualCentersPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
+    _loadPacing();
+    _cycle.addListener(() {
+      final next = (_cycle.value * _prefs.sequence.length).floor().clamp(0, _prefs.sequence.length - 1).toInt();
+      if (mounted && next != _index) setState(() => _index = next);
+    });
+    _cycle.addStatusListener((status) {
+      if (status != AnimationStatus.completed || !_running || !mounted) return;
+      if (_pacing.loop) _cycle.forward(from: 0);
+      else { setState(() => _running = false); _syncClock(); }
+    });
   }
 
   Future<void> _load() async {
@@ -551,6 +567,28 @@ class _VisualCentersPageState extends State<VisualCentersPage>
     }
   }
 
+  Future<void> _loadPacing() async {
+    try {
+      final p = await _pacingStore.load();
+      if (!mounted) return;
+      _cycle.duration = Duration(seconds: p.seconds);
+      setState(() => _pacing = p);
+    } catch (_) {} finally {
+      if (mounted) setState(() => _pacingLoaded = true);
+    }
+  }
+  Future<void> _editPacing() async {
+    _cycle.stop();
+    setState(() => _running = false);
+    _syncClock();
+    final p = await showPracticePacing(context, _pacing);
+    if (p == null || !mounted) return;
+    try {
+      await _pacingStore.save(p);
+      if (!mounted) return;
+      setState(() { _pacing = p; _cycle.duration = Duration(seconds: p.seconds); });
+    } catch (_) { if (mounted) setState(() => _error = true); }
+  }
   void _syncClock() {
     if (_running && _canAnimate) {
       if (!_clock.isAnimating)
@@ -571,6 +609,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
       // Do not resume movement without another explicit Start after a system
       // reduced-motion change; retain the exact current frame.
       _running = false;
+      _cycle.stop();
       _syncClock();
     }
   }
@@ -580,6 +619,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
     _foreground = state == AppLifecycleState.resumed;
     if (!_foreground) {
       if (mounted) setState(() => _running = false);
+      _cycle.stop();
       _syncClock();
     }
   }
@@ -589,6 +629,8 @@ class _VisualCentersPageState extends State<VisualCentersPage>
       _started = true;
       _running = !_running;
     });
+    if (_running) _cycle.forward(from: _cycle.isCompleted ? 0 : _cycle.value);
+    else _cycle.stop();
     _syncClock();
   }
 
@@ -600,14 +642,16 @@ class _VisualCentersPageState extends State<VisualCentersPage>
     });
     _clock.stop();
     _clock.value = 0;
+    _cycle..stop()..value = 0;
   }
 
   void _step(int delta) {
     final next = _index + delta;
     if (next < 0 || next >= _prefs.sequence.length) return;
     setState(() => _index = next);
-    // The new center uses its own saved appearance; the optional visual
-    // clock is independent of its logical identity. No timer advances it.
+    final running = _running;
+    _cycle.value = next / _prefs.sequence.length;
+    if (running) _cycle.forward();
   }
 
   void _select(CenterPreferences p, {bool reset = false}) {
@@ -625,7 +669,8 @@ class _VisualCentersPageState extends State<VisualCentersPage>
       if (!_canAnimate) _running = false;
     });
     _syncClock();
-    if (reset) _clock.value = 0;
+    if (reset) { _clock.value = 0; _cycle..stop()..value = 0; }
+    if (!_running) _cycle.stop();
   }
 
   Future<void> _save() async {
@@ -647,6 +692,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _cycle.dispose();
     _clock.dispose();
     _renderer.dispose();
     super.dispose();
@@ -668,6 +714,8 @@ class _VisualCentersPageState extends State<VisualCentersPage>
       appBar: AppBar(
         title: Text(c.title),
         actions: [
+          if (!_full) PracticePacingIcon(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),
+          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () => setState(() => _full = !_full), icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
           IconButton(
             tooltip: base.save,
             onPressed: _loading || _saving ? null : _save,
@@ -694,6 +742,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (_full) AnimatedBuilder(animation: _cycle, builder: (_, _) => Text(practiceClock(_cycle.value * _pacing.seconds) + ' / ' + practiceClock(_pacing.seconds.toDouble()))),
                     Wrap(
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -707,7 +756,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                         ),
                         FilledButton.icon(
                           key: const Key('center-toggle'),
-                          onPressed: _foreground ? _toggle : null,
+                          onPressed: _foreground && _pacingLoaded ? _toggle : null,
                           icon: Icon(_running ? Icons.pause : Icons.play_arrow),
                           label: Text(
                             _running
@@ -757,11 +806,15 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                           running: _running && _canAnimate,
                           t: base.t,
                           builder: (advanced, failed) => SizedBox(
-                            height: (constraints.maxHeight * .56).clamp(
+                            height: (constraints.maxHeight * (_full ? .88 : .56)).clamp(
                               100.0,
-                              420.0,
+                              _full ? 1200.0 : 420.0,
                             ),
-                            child: RepaintBoundary(
+                            child: PathsForegroundFrame(
+                              root: widget.store.root, slot: 'focus.10', running: _running,
+                              fullscreen: _full, position: () => _cycle.value * _pacing.seconds,
+                              duration: _pacing.seconds.toDouble(), loop: _pacing.loop,
+                            builder: (transparent) => RepaintBoundary(
                               key: const Key('center-render-boundary'),
                               child: CustomPaint(
                                 key: const Key('center-canvas'),
@@ -774,6 +827,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                                   scene: _prefs.scene,
                                   advanced: advanced,
                                   onFailure: failed,
+                                  transparentBackground: transparent,
                                   vortices: [
                                     for (final id in SymbolicCenter.values)
                                       EnergyVortex(
@@ -800,9 +854,11 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                                 ),
                               ),
                             ),
+                            ),
                           ),
                         ),
                       ),
+                    if (!_full) ...[
                     if (_prefs.representation != CenterRepresentation.none)
                       Wrap(
                         key: const Key('center-legend'),
@@ -849,6 +905,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                       '$name — ${c.centerReference(_center)}',
                       key: const Key('center-reference'),
                     ),
+                    AnimatedBuilder(animation: _cycle, builder: (_, _) => Text('${practiceClock(_cycle.value * _pacing.seconds)} / ${practiceClock(_pacing.seconds.toDouble())}')),
                     const SizedBox(height: 8),
                     Text(c.stepHelp),
                     OutlinedButton.icon(
@@ -865,12 +922,14 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                       onPressed: () {
                         if (_running) {
                           setState(() => _running = false);
+                          _cycle.stop();
                           _syncClock();
                         }
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => VisualGuidedCueExample(
                               preferences: _prefs.scene,
+                              root: widget.store.root,
                             ),
                           ),
                         );
@@ -998,6 +1057,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                       onPressed: _saving ? null : _save,
                       child: Text(base.save),
                     ),
+                    ],
                   ],
                 ),
               ),
@@ -1009,7 +1069,8 @@ class _VisualCentersPageState extends State<VisualCentersPage>
 /// A real silent preview of the same data-only scene track consumed by the
 /// offline frame test. It does not start a guided recording or audio service.
 class VisualGuidedCueExample extends StatefulWidget {
-  const VisualGuidedCueExample({super.key, required this.preferences});
+  const VisualGuidedCueExample({super.key, required this.preferences, this.root});
+  final Directory? root;
   final EnergySceneSettings preferences;
   @override
   State<VisualGuidedCueExample> createState() => _VisualGuidedCueExampleState();
@@ -1023,16 +1084,22 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
   late final _clock = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: _playback.track.durationMs),
+    animationBehavior: AnimationBehavior.preserve,
   );
+  GuidedPracticePacing _pacing = const GuidedPracticePacing();
+  GuidedPracticePacingStore? get _pacingStore => widget.root == null ? null : GuidedPracticePacingStore(widget.root!, GuidedPracticeScene.cueExample);
+  bool _pacingLoaded = false, _full = false;
   final _renderer = EnergySceneRenderer();
   bool _running = false, _systemStill = false;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadPacing();
     _clock.addListener(_tick);
     _clock.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
+        if (_running && _pacing.loop) { _playback.reset(); _clock.forward(from: 0); return; }
         setState(() => _running = false);
         _playback.transport(
           positionMs: _playback.track.durationMs,
@@ -1042,6 +1109,26 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
     });
   }
 
+  Future<void> _loadPacing() async {
+    try {
+      final p = await _pacingStore?.load() ?? const GuidedPracticePacing();
+      if (!mounted) return;
+      _clock.duration = Duration(seconds: p.seconds);
+      setState(() => _pacing = p);
+    } catch (_) {} finally { if (mounted) setState(() => _pacingLoaded = true); }
+  }
+  Future<void> _editPacing() async {
+    _pause();
+    final p = await showPracticePacing(context, _pacing);
+    if (p == null || !mounted) return;
+    try {
+      await _pacingStore?.save(p);
+      if (!mounted) return;
+      setState(() { _pacing = p; _clock.duration = Duration(seconds: p.seconds); });
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pacingCopy(context, 'Practice pacing was not saved', 'No se guardó el ritmo', 'O ritmo não foi salvo', 'Le rythme n’a pas été enregistré', '未保存练习节奏'))));
+    }
+  }
   void _tick() => _playback.transport(
     positionMs: (_clock.value * _playback.track.durationMs).round(),
     playing: _running,
@@ -1085,7 +1172,7 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
   }
 
   void _seek(double seconds) {
-    final ms = (seconds * 1000).round();
+    final ms = (seconds / _pacing.seconds * _playback.track.durationMs).round();
     _playback.seek(ms);
     _clock.value = ms / _playback.track.durationMs;
     if (_running && !_clock.isCompleted) _clock.forward();
@@ -1138,6 +1225,7 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
     );
     return Scaffold(
       appBar: AppBar(
+        actions: [IconButton(tooltip: pacingCopy(context, "Fullscreen / controls", "Pantalla completa / controles", "Tela cheia / controles", "Plein écran / commandes", "全屏 / 控件"), onPressed: () => setState(() => _full = !_full), icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen))],
         title: Text(
           base.t(
             'Timed visual cues',
@@ -1152,7 +1240,8 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
           builder: (context, constraints) => ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text(intro),
+              if (!_full) Text(intro),
+              if (!_full) PracticePacingButton(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),
               const SizedBox(height: 8),
               AnimatedBuilder(
                 animation: _clock,
@@ -1171,12 +1260,12 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
                           running: _running && !_systemStill,
                           t: base.t,
                           builder: (advanced, failed) => SizedBox(
-                            height: (constraints.maxHeight * .52).clamp(
+                            height: (constraints.maxHeight * (_full ? .78 : .52)).clamp(
                               120.0,
-                              390.0,
+                              _full ? 1100.0 : 390.0,
                             ),
                             width: double.infinity,
-                            child: RepaintBoundary(
+                            child: widget.root == null ? RepaintBoundary(
                               child: CustomPaint(
                                 key: const Key('guided-energy-scene'),
                                 painter: _GuidedFramePainter(
@@ -1191,6 +1280,27 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
                                   failed,
                                 ),
                               ),
+                            ) : PathsForegroundFrame(
+                              root: widget.root!, slot: 'focus.10', running: _running,
+                              fullscreen: _full, position: () => _clock.value * _pacing.seconds,
+                              duration: _pacing.seconds.toDouble(), loop: _pacing.loop,
+                              builder: (transparent) => RepaintBoundary(
+                              child: CustomPaint(
+                                key: const Key('guided-energy-scene'),
+                                painter: _GuidedFramePainter(
+                                  _renderer,
+                                  scene,
+                                  frame.vortices(
+                                    label,
+                                    reducedMotion: _systemStill,
+                                  ),
+                                  _playback.fieldPhase,
+                                  advanced,
+                                  failed,
+                                  transparentBackground: transparent,
+                                ),
+                              ),
+                            ),
                             ),
                           ),
                         ),
@@ -1211,14 +1321,14 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
                     Slider(
                       key: const Key('guided-position'),
                       min: 0,
-                      max: _playback.track.durationMs / 1000,
-                      value: _playback.positionMs / 1000,
+                      max: _pacing.seconds.toDouble(),
+                      value: (_playback.positionMs / _playback.track.durationMs * _pacing.seconds).clamp(0, _pacing.seconds).toDouble(),
                       label:
-                          '${(_playback.positionMs / 1000).toStringAsFixed(1)} s',
+                          practiceClock(_clock.value * _pacing.seconds),
                       onChanged: _seek,
                     ),
                     Text(
-                      '${(_playback.positionMs / 1000).toStringAsFixed(1)} / ${_playback.track.durationMs / 1000} s',
+                      '${practiceClock(_clock.value * _pacing.seconds)} / ${practiceClock(_pacing.seconds.toDouble())}',
                     ),
                   ],
                 ),
@@ -1230,7 +1340,7 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
                 children: [
                   FilledButton(
                     key: const Key('guided-play-pause'),
-                    onPressed: _toggle,
+                    onPressed: _pacingLoaded ? _toggle : null,
                     child: Text(
                       _running
                           ? base.t('Pause', 'Pausa', 'Pausa', 'Pause')
@@ -1251,6 +1361,7 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
                   ),
                 ],
               ),
+              if (!_full) ...[
               SwitchListTile(
                 key: const Key('guided-follow'),
                 title: Text(
@@ -1297,6 +1408,7 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
                 value: _playback.noImage,
                 onChanged: (v) => setState(() => _playback.noImage = v),
               ),
+              ],
             ],
           ),
         ),
@@ -1312,7 +1424,7 @@ class _GuidedFramePainter extends CustomPainter {
     this.vortices,
     this.phase,
     this.advanced,
-    this.failed,
+    this.failed, {this.transparentBackground=false}
   );
   final EnergySceneRenderer renderer;
   final EnergySceneSettings settings;
@@ -1320,6 +1432,7 @@ class _GuidedFramePainter extends CustomPainter {
   final double phase;
   final bool advanced;
   final VoidCallback failed;
+  final bool transparentBackground;
   @override
   void paint(Canvas canvas, Size size) {
     if (advanced) {
@@ -1334,6 +1447,7 @@ class _GuidedFramePainter extends CustomPainter {
           clockwise: settings.clockwise,
           extent: settings.extent,
           vortices: vortices,
+          transparentBackground: transparentBackground,
         );
         return;
       } catch (_) {
@@ -1350,6 +1464,7 @@ class _GuidedFramePainter extends CustomPainter {
       clockwise: settings.clockwise,
       extent: settings.extent,
       vortices: vortices,
+          transparentBackground: transparentBackground,
     );
   }
 
@@ -1395,6 +1510,7 @@ class CenterPainter extends CustomPainter {
     this.advanced = false,
     this.vortices = const [],
     this.onFailure,
+    this.transparentBackground=false,
   }) : super(repaint: clock);
   final SymbolicCenter center;
   final CenterAppearance appearance;
@@ -1405,6 +1521,7 @@ class CenterPainter extends CustomPainter {
   final bool advanced;
   final List<EnergyVortex> vortices;
   final VoidCallback? onFailure;
+  final bool transparentBackground;
   double get scale => 1 + .03 * math.sin(clock.value * math.pi * 2);
 
   @override
@@ -1423,6 +1540,7 @@ class CenterPainter extends CustomPainter {
             clockwise: scene.clockwise,
             extent: scene.extent,
             vortices: vortices,
+            transparentBackground: transparentBackground,
           );
           return;
         } catch (_) {
@@ -1439,10 +1557,11 @@ class CenterPainter extends CustomPainter {
         clockwise: scene.clockwise,
         extent: scene.extent,
         vortices: vortices,
+            transparentBackground: transparentBackground,
       );
       return;
     }
-    canvas.drawRRect(
+    if (!transparentBackground) canvas.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
       Paint()..color = const Color(0xff131e30),
     );
@@ -1568,6 +1687,7 @@ class CenterPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CenterPainter old) =>
+      old.transparentBackground != transparentBackground ||
       old.center != center ||
       old.appearance != appearance ||
       old.representation != representation ||

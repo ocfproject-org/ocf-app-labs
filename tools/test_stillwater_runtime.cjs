@@ -152,6 +152,23 @@ const starts=source.cues.map(c=>2*c.start),resets=source.cues.filter(c=>c.color)
 assert(api.lessonTiming({duration:160,starts,resets}));assert(api.lessonPosition(120600));tick(300);
 assert.equal(api.status().lessonStep,'charge');assert.equal(api.lessonPosition(160001),false);
 assert.equal(api.lessonTiming({duration:160,starts,resets:[1,2,3,4,5]}),false);
+// Actual bundled native runtime accepts the longer practice phase table and
+// applies each absolute host position, including a loop's explicit reset.
+for (const duration of [120, 1200, 1800, 3600]) {
+  const scale=duration/80;
+  assert(api.lessonTiming({duration,starts:source.cues.map(c=>c.start*scale),resets:source.cues.filter(c=>c.color).map(c=>c.reset*scale)}));
+  assert(api.lessonGuided(true));
+  for (const [t,id] of [[3.5,'point'],[8,'line'],[24,'orange'],[27,'orange'],[60,'charge'],[79,'float']]) {
+    assert(api.lessonPosition(t*scale*1000));tick(300);
+    assert.equal(api.status().lessonStep,id);
+    assert.equal(api.status().clock,t*scale);
+  }
+  assert(api.lessonPosition(0));tick(300);
+  assert.equal(api.status().lessonStep,'arrive');
+  assert.equal(api.status().clock,0);
+  assert.equal(api.lessonPosition(duration*1000+1),false);
+}
+
 console.log('Energy Bar integrated runtime: 120 pose/hand/seek states, 16-step in-page chooser, captions, reduced motion, retiming, bounded data.');
 // High-glow seek/close-up resets use the bounded adapter envelope, not
 // instant repeated full-strength changes. Not photosensitivity certification.

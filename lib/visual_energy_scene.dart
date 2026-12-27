@@ -339,6 +339,7 @@ class EnergySceneRenderer {
     double ballExpansion = 0,
     Color? ballColor,
     bool showBody = true,
+    bool transparentBackground = false,
   }) {
     if (size.isEmpty) return;
     final p = _get(size, settings.pose, field, extent);
@@ -348,6 +349,7 @@ class EnergySceneRenderer {
       canvas.clipRRect(
         RRect.fromRectAndRadius(rect, const Radius.circular(18)),
       );
+      if (!transparentBackground) {
       canvas.drawRect(
         rect,
         Paint()
@@ -370,6 +372,7 @@ class EnergySceneRenderer {
           i % 5 == 0 ? .9 : .48,
           star,
         );
+      }
       }
       final unit = p.scale;
       if (field)
@@ -475,6 +478,7 @@ class EnergySceneRenderer {
     required bool clockwise,
     required double extent,
     required List<EnergyVortex> vortices,
+    bool transparentBackground = false,
   }) {
     if (size.isEmpty) return;
     final p = _get(size, settings.pose, field, extent);
@@ -484,7 +488,7 @@ class EnergySceneRenderer {
       canvas.clipRRect(
         RRect.fromRectAndRadius(rect, const Radius.circular(18)),
       );
-      canvas.drawRect(rect, Paint()..color = const Color(0xff101c2b));
+      if (!transparentBackground) canvas.drawRect(rect, Paint()..color = const Color(0xff101c2b));
       if (field) {
         for (var i = 0; i < 5; i++) {
           final path = Path();

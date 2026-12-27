@@ -1,0 +1,25 @@
+{
+  "levels": [
+    [15, "Blue",   "#338dff", "#7451e6", "Let the blue open out in front of you."],
+    [16, "Red",    "#ff3027", "#ee4860", "Move gently through the red light."],
+    [17, "Yellow", "#ffce2b", "#ff8120", "Pass through a field of bright yellow."],
+    [18, "Rose",   "#ffa0bc", "#df5baa", "Let the rose light surround you."],
+    [19, "Green",  "#20ed80", "#0bbeb3", "Drift through the green."],
+    [20, "Purple", "#ab52ff", "#6445ff", "Go through the deep purple light."],
+    [21, "White",  "#fff8e9", "#a7caff", "Rest in the white light. Take your time here."]
+  ],
+  "skins": [
+    ["Celestial", "#154862", "#edb65d", "#153c52", "lapis"],
+    ["Walnut", "#723d23", "#d6a157", "#411c23", "wood"],
+    ["Moonstone", "#e8e2d6", "#c49158", "#49667c", "marble"],
+    ["Jade", "#148065", "#f3c46b", "#06534c", "marble"],
+    ["Obsidian", "#242238", "#d0dbea", "#392750", "lapis"],
+    ["Rosewood", "#863248", "#efa78b", "#471b3b", "wood"]
+  ],
+  "symbols": {
+    "thought":"Thoughts", "concern":"Concerns", "distraction":"Distractions",
+    "pain":"Pain", "physical":"Physical matter", "money":"Money",
+    "work":"Job", "stress":"Stress", "fear":"Bogeyman",
+    "time":"Time", "relationship":"Relationships", "memory":"Memories"
+  }
+}

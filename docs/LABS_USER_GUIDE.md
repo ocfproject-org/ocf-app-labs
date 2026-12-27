@@ -12,8 +12,8 @@ For future public Labs releases, open **Settings → About OCF → App updates �
 
 Stop an active playback session and open **Play → Visual practice (Labs)**. The installed .15 baseline selector offers these independent routes. Newer builds that show **Visual practice help** in this selector include the offline localized control guide:
 
-- **Stillwater 3D:** detailed, locally bundled model and all visual fields, centers, and body-map layers, plus an optional 26-second visual cue example.
-- **Learn Energy Bar Tool · Focus 10:** the separate original 16-step, 80-second captioned visual lesson.
+- **Stillwater 3D:** detailed, locally bundled model and all visual fields, centers, and body-map layers, plus an optional adjustable visual cue practice cycle.
+- **Learn Energy Bar Tool · Focus 10:** the separate original 16-step captioned visual lesson with adjustable pace.
 - **Energy Ball**, **Energy Conversion Box**, **REBAL circulation**, **Seven chakra centers:** earlier standalone visual studies with simpler/alternative renderers. They remain available even when the richer 3D viewer is unsuitable.
 
 <img src="screenshots/labs15/visual-practice.png" alt="The actual Labs visual study selector" width="300">
@@ -25,7 +25,7 @@ Stop an active playback session and open **Play → Visual practice (Labs)**. Th
 3. Turn on Chakras and choose the named center: Root, Sacral, Solar plexus, Heart, Throat, Third eye or Crown. Each is an individually targetable outward symbolic vortex. Turn labels on/off; tint and other appearance settings are optional, not prescribed.
 4. Turn on **Living Body Map** and choose Nerves (blue), Circulation (red), Muscles/bones (orange), Organs/glands (yellow), or Combined (white). Select a body region, or show all, using the explicit option list. These are stylized layers rather than a diagnostic or anatomical atlas.
 5. **Play** runs the visual motion; Pause holds it. Choose rendering quality Auto, Detailed 3D or Balanced. Use the Layers icon for lightweight views, the eye icon to hide or restore imagery, and the Save icon to keep appearance locally. Reduced motion and the foreground/background lifecycle are respected. Frame-rate and battery performance vary by real device.
-6. **Try timed visual cues** opens an illustrative 26-second sequence. Play/pause, seek, Reset, or Return to manual viewer. The sequence demonstrates heart expansion, body map selections, pose, Crown and REBAL. It is not timing inferred from any existing official recording.
+6. **Try timed visual cues** opens an original illustrative sequence. Open **Practice pacing** to select how long one traversal lasts (5, 10, 15, 20, 30 or custom 1–60 minutes) and whether it repeats. Play/pause, seek, Reset, or Return to manual viewer. The sequence demonstrates heart expansion, body map selections, pose, Crown and REBAL. It is not timing inferred from any existing official recording.
 
 <img src="screenshots/labs15/stillwater-body-map.png" alt="Standing Stillwater combined body map" width="280"> <img src="screenshots/labs15/stillwater-guided-energy-ball.png" alt="Paused seated Energy Ball scene in the cue example" width="280"> <img src="screenshots/labs15/stillwater-guided-rebal.png" alt="Paused supine Crown scene with REBAL overlay" width="280">
 
@@ -33,7 +33,7 @@ Stop an active playback session and open **Play → Visual practice (Labs)**. Th
 
 ### Learn Energy Bar Tool · Focus 10
 
-The original on-screen captions guide the 80-second teaching example. In 3D choose left or right hand, pose, Close-up, Reduced motion, rotate/pinch, and Play. Use the lesson-position slider or select a step directly; Previous step, Next step and Restart allow manual practice. The five colors are orange, yellow, green, blue and red in that order, each followed by a reset to white. The later sections demonstrate a gently dimmed/illuminated bar, accelerating current, steady white, release and float. This is symbolic learning, not rapid-flash instruction, a physical signal or a prescribed breathing schedule.
+The original 16 on-screen captions guide the practice cycle, which is now proportionally retimed. Open **Practice pacing** for 5, 10, 15, 20, 30 or custom 2–60 minutes. Repeat loops the visual cycle until you pause or stop; disable Repeat to stop after one cycle. Original phase boundaries, procedural shape motion, color-practice holds and the return-to-white times are stretched together. The existing bounded gentle luminance/color fade safety remains unchanged. In 3D choose left or right hand, pose, Close-up, Reduced motion, rotate/pinch, and Play. Use the lesson-position slider or select a step directly; Previous step, Next step and Restart allow manual practice. The fullscreen/control toggle hides setup controls while keeping essential transport. The five colors are orange, yellow, green, blue and red in that order, each followed by a reset to white. The later sections demonstrate a gently dimmed/illuminated bar, accelerating current, steady white, release and float. This is symbolic learning, not rapid-flash instruction, a physical signal or a prescribed breathing schedule.
 
 Choose the Layers icon for a static lightweight bar with every lesson step and caption, or the eye icon to hide/show imagery. Switch back to 3D for posture, hand, and close-up controls. The lesson's original captions and provisional Spanish, Brazilian Portuguese and French text are available; no narration recording is supplied.
 
@@ -41,13 +41,21 @@ Choose the Layers icon for a static lightweight bar with every lesson step and c
 
 [Original kit attribution, typed cue timing and technical details](third-party/energy-bar/INTEGRATION.md).
 
+### Lightweight guided practice
+
+Energy Conversion Box also offers an optional timed open/place/close/set-away cycle, leaving the manual next-step route intact. Energy Ball automatic mode uses a timed heart-center, gradual expansion, retained/turning sphere and illustrative withdrawal cycle. Manual Expand, Keep and Withdraw remain available without prescribing an action. REBAL has a separately saved circulation cycle. Seven chakra centers divide the chosen cycle across the selected sequence; Previous/Next remain explicit manual overrides and Reset returns to the start. Reduced-motion/no-image rendering remains optional. Select **Practice pacing** to adjust cycle length and repetition separately for each scene, without altering saved appearance or audio. The fullscreen/control toggle hides setup while retaining transport.
+
 ## Optional audio is independent
 
 Use **Audio settings** on either detailed visual route. Select an eligible Focus bed via Library, Focus presets or Choose file. Choose your own optional narration from the narration-filtered Library or a file; there is no bundled narration preset. Each source has its own volume. The selections are saved separately for Stillwater and Energy Bar; imports remain available in the local Library. A bed repeats for the session and narration plays once. Download a chosen official bed before going offline.
 
-- Stillwater: choose a duration of 1–60 minutes (extended for longer narration); **Play optional audio** starts that session. Manual visuals remain independent. If timed visual cues are selected, the 26-second sample follows the absolute audio elapsed position and then holds its last state while audio continues, even when a bed repeats. Resume, seek or Stop audio in the outer viewer.
-- Energy Bar: **Play lesson with audio** runs the ordinary native timeline, following its absolute elapsed position. If narration is longer than 80 seconds, the visual lesson scales proportionally; it does not align automatically to speech. Use the guided transport, explicit pause/resume/replay, seek, or Stop audio.
+- Stillwater: choose a duration of 1–60 minutes (extended for longer narration); **Play optional audio** starts that session. Manual visuals remain independent. If timed visual cues are selected, the original sample follows the chosen cycle using the absolute audio session clock (not the repeated bed clock). Repeat wraps the visual cycle only; otherwise the last visual state holds. This is not a timestamp-matched recording. Resume, seek or Stop audio in the outer viewer.
+- Energy Bar: **Play lesson with audio** runs the ordinary native timeline, following its absolute elapsed position. The visual lesson scales to the selected practice pace (or longer narration); prerecorded audio is never stretched and arbitrary narration is not automatically aligned to speech. Explicit audio playback runs once, and only an independently selected bed repeats within that session. Use the guided transport, explicit pause/resume/replay, seek, or Stop audio.
 - Imagery and audio remain independent when using the lightweight option. Backgrounding pauses the owned timeline and preserves position; foreground requires explicit resume. Leaving the Stillwater or lesson route stops its owned audio. If the native audio engine is unavailable, the visual studies still work silently.
+
+## Recorded cue availability
+
+The current public OCF 0.3.0 catalog supplies recording hashes, publication identities and duration but no verified timestamped visual cue maps. This source adds a fail-closed, exact selected-encoding/receipt cue-map contract; no recording is advertised as supported without a reviewed exact map and real scene adapter. The optional future Now Playing Guided Visual Meditation route must read the absolute playback clock, not the standalone practice duration. No protected recording is fetched or reconstructed. Actual synchronized playback remains a separately gated milestone.
 
 ## Actual verification and limitations
 
@@ -55,7 +63,7 @@ The exact signed .15 (source `f80a875ffb7aa657bf0796f5d1313a739fafac79`, APK SHA
 
 ### Capture provenance
 
-These five files are unedited PNG screenshots of the exact signed .15 guest after the installed upgrade or final signed acceptance. They show synthetic test data; no personal media or device data. Resolutions 800×1760 or 1080×2400. No new screenshot claims for the source-only help updates.
+These five files are historical unedited PNG screenshots of the exact signed .15 guest after the installed upgrade or final signed acceptance. They show synthetic test data; no personal media or device data. Resolutions 800×1760 or 1080×2400. No new screenshot claims for the source-only help updates.
 
 | Capture | SHA-256 |
 | --- | --- |

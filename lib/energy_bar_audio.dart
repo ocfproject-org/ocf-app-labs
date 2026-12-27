@@ -15,7 +15,7 @@ import 'portable_store_access.dart';
 import 'timeline.dart';
 import 'visual_practice_labs.dart';
 
-enum VisualAudioScene { energyBar, stillwater }
+enum VisualAudioScene { energyBar, stillwater, focusFlight, conversionBox3D, paths }
 
 /// Only managed content keys and bounded gains persist. No absolute paths,
 /// script, URL, recording contents or identity is written to this document.
@@ -96,7 +96,7 @@ class EnergyBarAudioStore {
   final VisualAudioScene scene;
   final Directory root;
   File get _file => File(
-    '${root.path}/${scene == VisualAudioScene.energyBar ? 'energy-bar' : 'stillwater'}-audio-v1.json',
+    '${root.path}/${switch (scene) { VisualAudioScene.energyBar => 'energy-bar', VisualAudioScene.stillwater => 'stillwater', VisualAudioScene.focusFlight => 'focus-flight', VisualAudioScene.conversionBox3D => 'conversion-box-3d', VisualAudioScene.paths => 'paths' }}-audio-v1.json',
   );
   Future<EnergyBarAudioPreferences> load() =>
       PortableStoreAccess.read(root, () async {
@@ -415,7 +415,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
               onChanged: (v) => setState(() => _narrationGain = v),
             ),
           ],
-          if (widget.scene == VisualAudioScene.stillwater) ...[
+          if (widget.scene != VisualAudioScene.energyBar) ...[
             Text(
               t(
                 'Audio duration (minutes)',

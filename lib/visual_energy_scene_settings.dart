@@ -238,11 +238,13 @@ class EnergySceneControls extends StatelessWidget {
     required this.onChange,
     required this.t,
     this.chakra = false,
+    this.showSpeed = true,
   });
   final EnergySceneSettings settings;
   final ValueChanged<EnergySceneSettings>? onChange;
   final SceneTranslation t;
   final bool chakra;
+  final bool showSpeed;
   Widget _choices<T>(
     String heading,
     List<T> values,
@@ -363,6 +365,7 @@ class EnergySceneControls extends StatelessWidget {
         },
         (v) => emit(settings.copyWith(style: v)),
       ),
+      if (showSpeed) ...[
       Text(
         t(
           'Flow speed',
@@ -381,6 +384,7 @@ class EnergySceneControls extends StatelessWidget {
             ? null
             : (v) => emit(settings.copyWith(speed: v)),
       ),
+      ],
       if (chakra) ...[
         SwitchListTile(
           title: Text(

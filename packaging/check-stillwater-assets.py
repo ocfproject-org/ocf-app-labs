@@ -21,7 +21,7 @@ def check(root:Path,apk:Path,present:bool):
         if not present:
             require(entries==set(),f'Unexpected Stillwater asset: {entries}')
             return
-        require(entries=={'assets/stillwater/index.html'},str(entries))
+        require(entries=={'assets/stillwater/index.html','assets/stillwater-light-box/index.html','assets/stillwater-paths/index.html'},str(entries))
         require(not any(re.search(r'\.(blend|glb|mp4)$',p,re.I) for p in names),'Unexpected duplicated development/model or video files')
         receipt=json.loads((root/'docs/third-party/stillwater/runtime-receipt.json').read_text())
         expected=(root/'android/app/src/stillwater/assets/stillwater/index.html').read_bytes()
@@ -46,6 +46,45 @@ def check(root:Path,apk:Path,present:bool):
                 require(sha(payload)==e[key] and payload==(root/'docs/third-party/energy-bar'/name).read_bytes())
             require(e['translations_sha256']==sha((root/'docs/third-party/energy-bar/translations.json').read_bytes()))
             print('Exact supplied Energy Bar kernel, captions, and Labs-only admission receipt verified.')
+        light_receipt=json.loads((root/'docs/third-party/stillwater-light-box/runtime-receipt.json').read_text())
+        light=z.read('assets/stillwater-light-box/index.html')
+        require(light==(root/'android/app/src/stillwater/assets/stillwater-light-box/index.html').read_bytes())
+        require(sha(light)==light_receipt['runtime_html_sha256'])
+        require(light_receipt['kit_sha256']=='d04fa03e6212cb21b423b79e91ea1b1d34c4c9f3c9aea1343bdb5208801564ee')
+        payload=re.search(rb'const data=(\{.*?\}), guide=',light,re.S)
+        require(payload is not None)
+        bundled=json.loads(payload.group(1))
+        require(set(bundled)=={'box','tokens','noise'})
+        for name,digest in light_receipt['source_models'].items():
+            require(sha(base64.b64decode(bundled[name],validate=True))==digest)
+        require(sha(base64.b64decode(bundled['noise'],validate=True))==light_receipt['fields_sha256'])
+        require(len(light_receipt['symbol_models'])==12)
+        for path,key in [('locales.tsv','locale_sha256'),('locale.js','locale_adapter_sha256'),
+                         ('embedded.js','embedded_js_sha256'),('embedded.css','embedded_css_sha256')]:
+            require(sha((root/'tools/light-box'/path).read_bytes())==light_receipt[key])
+        language_payload=re.search(rb'const localeCatalog=(\{.*?\});\n',light,re.S)
+        require(language_payload is not None)
+        mapping=json.loads(language_payload.group(1))
+        require(set(mapping)=={'en','es','pt','fr','zh'})
+        require(all(set(loc)==set(mapping['en']) and all(loc.values()) for loc in mapping.values()))
+        require(mapping['en']['symbol_fear']=='Bogeyman' and mapping['en']['color_18']=='Rose')
+
+        paths_receipt=json.loads((root/'docs/third-party/stillwater-paths/runtime-receipt.json').read_text())
+        paths=z.read('assets/stillwater-paths/index.html')
+        require(paths==(root/'android/app/src/stillwater/assets/stillwater-paths/index.html').read_bytes())
+        require(sha(paths)==paths_receipt['runtime_html_sha256'])
+        require(paths_receipt['kit_sha256']=='3c9b713979c14a807a3036d183b899c7515f48c61e404da391d372231f8ef5a7')
+        require(sha((root/'tools/paths/embedded.js').read_bytes())==paths_receipt['adapter_sha256'])
+        data_paths=re.search(rb'const data=(\{.*?\}), guide=',paths,re.S)
+        require(data_paths is not None)
+        data=json.loads(data_paths.group(1))
+        require(set(data)=={'noise','tiles'})
+        require(sha(base64.b64decode(data['noise'],validate=True))==paths_receipt['noise_sha256'])
+        require(set(data['tiles'])=={'surf','beach','forest','meadow','cave','passage','falls','aurora'})
+        for name,value in data['tiles'].items():
+            require(sha(base64.b64decode(value,validate=True))==paths_receipt['tile_sha256'][name])
+        print('Exact eight authored Paths live backgrounds admitted only in isolated Labs.')
+        print('Exact authored flight and conversion-box meshes, noise field and Labs-only asset verified.')
         print('Exact embedded three GLBs and Labs-only runtime asset bytes verified.')
 
 if __name__=='__main__':
