@@ -1909,10 +1909,11 @@ class GuidedBlockRebal extends StatelessWidget {
     required this.playing,
     required this.reducedMotion,
     required this.transparentBackground,
+    this.overlayOnly = false,
   });
   final RebalChoices preferences;
   final double elapsedSeconds;
-  final bool playing, reducedMotion, transparentBackground;
+  final bool playing, reducedMotion, transparentBackground, overlayOnly;
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(end: elapsedSeconds),
@@ -1922,7 +1923,8 @@ class GuidedBlockRebal extends StatelessWidget {
       painter: _RebalPainter(
         preferences,
         AlwaysStoppedAnimation(reducedMotion || !preferences.motion ? 0 : (seconds / 12) % 1),
-        playing && !reducedMotion && preferences.motion,
+        !reducedMotion && preferences.motion,
+        overlayOnly: overlayOnly,
         transparentBackground: transparentBackground,
       ),
       child: const SizedBox.expand(),
@@ -1939,6 +1941,7 @@ class _RebalPainter extends CustomPainter {
     this.advanced = false,
     this.onFailure,
     this.transparentBackground=false,
+    this.overlayOnly=false,
   }) : super(repaint: flow);
   final RebalChoices prefs;
   final Animation<double> flow;
@@ -1946,7 +1949,7 @@ class _RebalPainter extends CustomPainter {
   final EnergySceneRenderer? renderer;
   final bool advanced;
   final VoidCallback? onFailure;
-  final bool transparentBackground;
+  final bool transparentBackground, overlayOnly;
   @override
   void paint(Canvas canvas, Size size) {
     if (renderer != null &&
@@ -2006,7 +2009,7 @@ class _RebalPainter extends CustomPainter {
             ..strokeCap = StrokeCap.round,
         );
     }
-    if (prefs.representation != Representation.abstract) {
+    if (!overlayOnly && prefs.representation != Representation.abstract) {
       final person = Paint()
         ..color = const Color(0xffa8bdcb)
         ..style = PaintingStyle.stroke
@@ -2068,5 +2071,6 @@ class _RebalPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _RebalPainter old) =>
       transparentBackground != old.transparentBackground ||
+      overlayOnly != old.overlayOnly || old.flow.value != flow.value ||
       old.prefs != prefs || old.running != running || old.advanced != advanced;
 }

@@ -143,6 +143,33 @@ const fieldSample=(field,overlay,motionMs,playing,extra={})=>({
   centers:centers.map(c=>({...c,strength:0})),reducedMotion:false,
   motion_ms:motionMs,playing,...extra
 });
+// Regression: geometry must change with expansion, not merely with the
+// circulation/rotation clock. Keep position, motion and pose fixed, supply
+// authoritative radius samples, and check actual uploaded WebGL geometry.
+for(const overlay of [false,true]){
+  api.manual();api.set({field:'sphere',overlay:false,expansion:.37,quality:'balanced',play:false});
+  const samples=[0,.25,.5,1,.5,.25,0];
+  const shapes=[];
+  for(const expansion of samples){
+    api.frame(fieldSample('sphere',overlay,1000,false,{expansion}));
+    shapes.push(motionTick());
+    assert.equal(api.status().expansion,expansion);
+    assert.equal(Number(get('stageSize').value),Math.round(expansion*100));
+    assert.equal(get('stageSize').disabled,true);
+    assert.equal(get('play').disabled,true);
+    assert.equal(api.status().field,'sphere');
+  }
+  assert.notEqual(shapes[0],shapes[1]);
+  assert.notEqual(shapes[1],shapes[2]);
+  assert.notEqual(shapes[2],shapes[3]);
+  assert.equal(shapes[2],shapes[4],'Contraction returns to identical geometry at the same extent');
+  assert.equal(shapes[0],shapes[6],'Cycle returns to the initial radius');
+  api.manual();
+  assert.equal(api.snapshot().expansion,.37,'Manual radius must be restored, not overwritten by guide');
+  assert.equal(get('stageSize').disabled,false);
+  get('stageSize').value=63;get('stageSize').oninput();
+  assert.equal(api.status().expansion,.63,'Manual slider remains authoritative');
+}
 for(const quality of ['full','balanced','auto']){
   api.manual();api.set({quality,pose:'seated',field:'sphere',overlay:false,play:false,expansion:.75});
   get('play').onclick(); // Actual in-page Play control.

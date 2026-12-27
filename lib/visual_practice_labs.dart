@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'portable_store_access.dart';
 import 'visual_guided_pacing.dart';
+import 'energy_ball_cycle.dart';
 import 'paths_foreground.dart';
 
 const visualPracticeLabsBuild = bool.fromEnvironment(
@@ -556,11 +557,9 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
     if (!_autoDriving || !mounted) return;
     final t = _cycle.value;
     final animate = _canAnimate;
-    final stage = t < .12 ? BallVisualStage.heart : t < .42 ? BallVisualStage.expanding :
-        t < .82 ? BallVisualStage.retained : t < .98 ? BallVisualStage.withdrawing : BallVisualStage.withdrawn;
-    final extent = t < .12 || t >= .98 ? 0.0 : t < .42 ? (animate ? (t - .12) / .30 : 0.0) :
-        t < .82 ? 1.0 : (animate ? 1 - (t - .82) / .16 : 1.0);
-    _extent.value = extent.clamp(0.0, 1.0).toDouble();
+    final sample = EnergyBallCycle.atFraction(t, reducedMotion: !animate);
+    final stage = _ballVisualStage(sample.phase);
+    _extent.value = sample.expansion;
     _turn.value = animate && t >= .42 && t < .82 ? (t - .42) / .40 : 0;
     final turning = animate && t >= .42 && t < .82 && _playing;
     if (stage != _stage || turning != _turning) setState(() { _stage = stage; _turning = turning; });
@@ -569,7 +568,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _systemStill = MediaQuery.of(context).disableAnimations;
+    _systemStill = MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context);
     if (_systemStill) {
       _extent.stop();
       _turn.stop();
@@ -1049,42 +1048,51 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   }
 }
 
-/// Block-bound illustration. It deliberately does not invent expansion or
-/// withdrawal phases for a recording whose actual phase timestamps are absent.
+BallVisualStage _ballVisualStage(EnergyBallPhase phase) => switch (phase) {
+  EnergyBallPhase.heart => BallVisualStage.heart,
+  EnergyBallPhase.expanding => BallVisualStage.expanding,
+  EnergyBallPhase.retained => BallVisualStage.retained,
+  EnergyBallPhase.withdrawing => BallVisualStage.withdrawing,
+  EnergyBallPhase.withdrawn => BallVisualStage.withdrawn,
+};
+
+/// Independently authored visual cycle over the actual known preparation
+/// block. It is never a guessed spoken cue map.
 class GuidedBlockEnergyBall extends StatelessWidget {
   const GuidedBlockEnergyBall({
     super.key,
     required this.preferences,
     required this.elapsedSeconds,
+    required this.durationSeconds,
     required this.playing,
     required this.reducedMotion,
     required this.transparentBackground,
   });
   final VisualPracticePreferences preferences;
-  final double elapsedSeconds;
+  final double elapsedSeconds, durationSeconds;
   final bool playing, reducedMotion, transparentBackground;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(end: elapsedSeconds),
-    // Smooth ordinary transport samples; paused frames settle immediately.
-    // Block selection itself is taken from the exact native seek position.
-    duration: playing && !reducedMotion && preferences.motion
-        ? const Duration(milliseconds: 150)
-        : Duration.zero,
-    builder: (_, seconds, _) => CustomPaint(
+  Widget build(BuildContext context) {
+    final staticMotion = reducedMotion || !preferences.motion;
+    // Sample seek/pause immediately from the transport; the canvas painter
+    // uses the exact phase even if the renderer has been hidden or rotated.
+    final sample = EnergyBallCycle.atPosition(
+      EnergyBallCycle.positionMs(elapsedSeconds, durationSeconds),
+      reducedMotion: staticMotion,
+    );
+    return CustomPaint(
+      key: const Key('guided-energy-ball-canvas'),
       painter: _BallPainter(
         preferences,
-        const AlwaysStoppedAnimation(1),
-        AlwaysStoppedAnimation(
-          reducedMotion || !preferences.motion ? 0 : (seconds / 20) % 1,
-        ),
-        BallVisualStage.retained,
+        AlwaysStoppedAnimation(sample.expansion),
+        AlwaysStoppedAnimation(staticMotion ? 0 : (elapsedSeconds / 20) % 1),
+        _ballVisualStage(sample.phase),
         transparentBackground: transparentBackground,
       ),
       child: const SizedBox.expand(),
-    ),
-  );
+    );
+  }
 }
 
 /// Stylized, low-cost 2D projection of one surrounding sphere, not a handheld
@@ -1212,5 +1220,6 @@ class _BallPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _BallPainter old) =>
       transparentBackground != old.transparentBackground ||
-      old.prefs != prefs || old.stage != stage;
+      old.prefs != prefs || old.stage != stage ||
+      old.extent.value != extent.value || old.turn.value != turn.value;
 }

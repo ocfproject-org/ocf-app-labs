@@ -8,6 +8,18 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-labs.22 — public experimental prerelease
+Experimental Labs. Use regular OCF Preview for normal use.
+
+Fixes
+
+- The Energy Ball now progresses from the heart to a full surrounding sphere, holds, then returns to the heart automatically over the selected standalone visual duration or the actual explicitly typed Energy Ball preparation block. Native Stillwater 3D and lightweight Guided Visualization share the same phase and expansion progress. The optional REBAL field circulates alongside the established sphere rather than replacing it. These are original visual phases, not inferred recording or narration cues.
+- Native guided expansion controls reflect the active visual phase and cannot compete with guided playback; returning to manual view restores the user's own sphere setting. Lightweight rendering repaints as the sphere radius changes, including between phase boundaries. Audio selection, volume, seek, pause, loop, full-screen and reduced-motion controls remain independent.
+
+Verification
+
+- Scoped phase, native transport, actual renderer geometry and manual override regressions. Physical phone visual performance remains unverified.
+
 ## 0.1.0-labs.21 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
 
