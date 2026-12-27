@@ -1,0 +1,20 @@
+# OCF Labs 0.1.0-labs.20
+
+Experimental Labs. Use regular OCF Preview for normal use.
+
+## New features
+- Stillwater Focus 15 → 21 interactive seven-color flight with stars, clouds and ribbons.
+- Hinged 3D Energy Conversion Box: six finishes, custom colors and local textures, twelve symbolic models (including the bogeyman), custom medallions, and private saved designs. Lightweight fallback retained.
+- OCF Paths: ocean surf, beach, forest, meadow, crystal cave, falling water, waterfall grotto and aurora lake. Assign backgrounds by preparation step or Focus level, or pin one across cues. Independent walking and water speeds, stationary camera and configurable colors.
+- Adjustable timing including 20 and 30 minutes, looping, full screen, manual controls and reduced motion. Visuals remain optional and independent of audio; timing follows supported authored cues, not an automatic claim of synchronization to arbitrary recordings.
+- Open-source editable Stillwater and Paths kits are included in the repository and as original source ZIPs. Private user designs and local pictures are not included.
+
+Source: eec2adcfb3030d4e6055c4a351bfa09ccce35667
+
+## Verification
+Signed ARM64 archive and in-place upgrade on an isolated Android guest verified. The same native visual implementations were tested offline in Labs .18/.19, including rotation, persistence, playback, and audio continuity. Physical Android performance and device-specific behavior still need testing.
+
+## Installation
+OCF Labs is experimental and may be unstable. For normal use install regular OCF Preview from https://github.com/ocfproject-org/ocf-app/releases.
+Install the ARM64 APK. Back up your data before upgrading; do not uninstall your current copy. No Google Play release.
+

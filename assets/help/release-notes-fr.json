@@ -2,6 +2,19 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-labs.23": {
+      "title": "0.1.0-labs.23 — préversion expérimentale publique",
+      "source_sha256": "f352f6fa4743ca46a56e2415760b1ad45a5b8e6675c8c51f9890f61afbf2bc9d",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Corrections",
+        "• Les propositions de mise à jour Labs affichent les notes publiées avec des modifications importantes depuis votre version installée, y compris les détails des pratiques visuelles des versions ignorées. Les notes de maintenance et répétées restent accessibles séparément.",
+        "• Prend en charge les formats réels des notes publiées de Labs .20, .21 et .22. Exclut les versions déjà installées, ultérieures et Alpha ordinaires ; un historique incomplet est signalé plutôt que présenté comme une absence de changements.",
+        "• Le dialogue conserve les liens exacts vers la version et l’historique Labs sur GitHub, les commandes de téléchargement vérifié et l’autorisation explicite de l’installateur. Le journal de l’application souligne les changements importants récents.",
+        "Vérification",
+        "• Les tests des corps de versions publiées et reçus de mise à jour, des dialogues localisés et des notes intégrées ont réussi. L’acceptation native de la .23 reste en attente."
+      ]
+    },
     "0.1.0-alpha.288": {
       "title": "0.1.0-alpha.288 — préversion publique",
       "source_sha256": "4ec3e34526f160be56a185f6822a169830aa9f3ce80a87f07b2a4ed1f1fe6144",

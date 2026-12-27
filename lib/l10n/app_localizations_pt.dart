@@ -7685,6 +7685,21 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get labsInstallSourceReady =>
       'O Android permite agora que o OCF Labs solicite a instalação. Toque em Transferir atualização verificada para continuar.';
+
+  @override
+  String get directUpdateHistoryIncomplete =>
+      'O histórico completo da atualização não está disponível; exibindo apenas as notas disponíveis.';
+
+  @override
+  String get directUpdateOtherNotes => 'Notas de manutenção e repetidas';
+
+  @override
+  String get clRecentChanges => 'Alterações recentes para usuários';
+
+  @override
+  String directUpdateChangesSince(String version) {
+    return 'Alterações desde $version';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -8616,4 +8631,19 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get labsInstallSourceReady =>
       'O Android agora permite que OCF Labs solicite a instalação. Toque em Baixar atualização verificada para continuar.';
+
+  @override
+  String get directUpdateHistoryIncomplete =>
+      'O histórico completo da atualização não está disponível; exibindo apenas as notas disponíveis.';
+
+  @override
+  String get directUpdateOtherNotes => 'Notas de manutenção e repetidas';
+
+  @override
+  String get clRecentChanges => 'Alterações recentes para usuários';
+
+  @override
+  String directUpdateChangesSince(String version) {
+    return 'Alterações desde $version';
+  }
 }

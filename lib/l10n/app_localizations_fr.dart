@@ -7751,4 +7751,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get labsInstallSourceReady =>
       'Android autorise maintenant OCF Labs à demander l’installation. Touchez Télécharger la mise à jour vérifiée pour continuer.';
+
+  @override
+  String get directUpdateHistoryIncomplete =>
+      'L’historique complet de la mise à jour est indisponible ; seules les notes disponibles sont affichées.';
+
+  @override
+  String get directUpdateOtherNotes => 'Notes de maintenance et répétées';
+
+  @override
+  String get clRecentChanges => 'Modifications récentes pour les utilisateurs';
+
+  @override
+  String directUpdateChangesSince(String version) {
+    return 'Modifications depuis $version';
+  }
 }

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'android_update_inventory.dart';
 import 'direct_release_selection.dart';
+import 'direct_update_notes.dart';
 
 enum DirectUpdateCheckProblem { offline, rateLimited, unavailable, cancelled }
 
@@ -208,7 +209,9 @@ final class AndroidPreviewUpdateChecker {
       if (asset == null) return null;
       return (
         asset: asset,
-        changelog: _notes(asset.tag, metadata[asset.tag]?['body']),
+        changelog: isAndroidLabs(installed)
+            ? publishedLabsReleaseHistory(asset.tag, metadata, duplicates)
+            : verifiedPublishedReleaseHistory(asset.tag, metadata[asset.tag]?['body']) ?? _notes(asset.tag, metadata[asset.tag]?['body']),
       );
     } on SocketException {
       throw const DirectUpdateCheckException(DirectUpdateCheckProblem.offline);
@@ -283,4 +286,63 @@ String? _notes(String tag, Object? body) {
     output.add(line);
   }
   return bullets == 0 ? null : '## $version\n${output.join('\n')}';
+}
+
+const _labsWarning = 'Experimental Labs. Use regular OCF Preview for normal use.';
+const _labsGroups = {'New features', 'Fixes', 'Language updates', 'Installation and updates', 'Verification'};
+
+/// The Labs repository has independent published notes, not ordinary Alpha
+/// frozen snapshots. Accept its known exact release formats from the selected
+/// repository inventory only, preserving long authored Labs feature bullets.
+String? _labsPublishedChapter(String tag, Object? body) {
+  if (body is! String || body.length > 16 * 1024 || labsBuildForTag(tag) == null) return null;
+  final version = tag.substring(1);
+  final lines = const LineSplitter().convert(body).where((s) => s.isNotEmpty).toList();
+  if (lines.isEmpty) return null;
+  final header = '# OCF Labs $version';
+  final headed = lines.first == header;
+  final start = headed ? 1 : 0;
+  if (lines.length <= start || lines[start] != _labsWarning) return _notes(tag, body);
+  final output = <String>[_labsWarning];
+  var section = false;
+  var count = 0;
+  for (final line in lines.skip(start + 1)) {
+    if (_source.hasMatch(line) ||
+        line.startsWith('Install or update the signed ARM64 Labs APK;')) break;
+    if (!section && line == 'Test release.') continue;
+    final group = line.startsWith('## ') ? line.substring(3) : line;
+    if (_labsGroups.contains(group)) {
+      section = true;
+      output.add('\n$group\n');
+    } else if (section && line.startsWith('- ') && line.length <= 1024 &&
+        !line.contains('/compare/') && !line.contains('**Full Changelog**')) {
+      count++;
+      output.add(line);
+    } else {
+      return null;
+    }
+  }
+  return count == 0 ? null : '## $version\n\n${output.join('\n')}';
+}
+
+/// Do not fetch mutable main or mix ordinary Alpha content into Labs. A
+/// missing or invalid chapter remains an empty heading, allowing the UI to
+/// warn about incomplete history rather than silently declaring no changes.
+String? publishedLabsReleaseHistory(String target, Map<String, Map<String, dynamic>> metadata, Set<String> duplicates) {
+  final upper = labsBuildForTag(target);
+  if (upper == null || duplicates.contains(target)) return null;
+  final chapters = <int, String>{};
+  for (final entry in metadata.entries) {
+    final build = labsBuildForTag(entry.key);
+    final row = entry.value;
+    if (build == null || build > upper || row['draft'] != false ||
+        row['prerelease'] != true || row['published_at'] is! String ||
+        DateTime.tryParse(row['published_at'] as String) == null) continue;
+    final chapter = duplicates.contains(entry.key) ? null : _labsPublishedChapter(entry.key, row['body']);
+    if (entry.key == target && chapter == null) return null;
+    chapters[build] = chapter ?? '## ${entry.key.substring(1)}';
+  }
+  if (!chapters.containsKey(upper)) return null;
+  final builds = chapters.keys.toList()..sort((a, b) => b.compareTo(a));
+  return builds.map((build) => chapters[build]!).join('\n\n');
 }

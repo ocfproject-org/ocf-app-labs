@@ -1,0 +1,23 @@
+Experimental Labs. Use regular OCF Preview for normal use.
+
+New features
+
+- Now Playing offers Guided Visualization for timelines with explicitly typed preparation and Focus blocks. Visual block selection follows the actual resolved native playback position, including pause and seek. Choose the real Stillwater 3D Energy Ball/REBAL or saved hinged 3D box for supported preparation blocks, or Lightweight + Paths for the continuous background and simpler foreground; only one native viewport is active. Unmarked or unsupported recording intervals remain unmarked; the app does not guess timestamps for arbitrary audio recordings.
+- Clear dedicated Energy Ball and REBAL guided practice entry points, separate self-paced guidance from optional playback-linked timing, and show the current practice cue. Keep the existing manual controls, independent audio, configurable 20/30-minute timing, looping, full screen, reduced motion and lightweight fallback.
+- Paths settings are grouped into clearer controls for the chosen background, assignments, speed, colors, pinning and guidance.
+
+Fixes
+
+- Paths no longer restarts its animation clock or snaps the camera backwards on each coarse native clock update. Motion follows stable display-refresh deadlines; off-screen cave and veil geometry is skipped without changing authored scenery, colors or quality.
+- Energy Ball animates independently with or without the REBAL overlay. Timed REBAL circulation uses real elapsed seconds rather than the normalized cue timeline, so long practices do not stretch the circulation into a near-static image. Pause, resume, loop, seek, quality and reduced-motion controls remain effective.
+- Optional visual-practice audio can reuse compatible verified downloaded Focus beds, including existing packed signal beds, and appropriately typed managed audio without forcing a second download. Incorrect-role or failed audio resolution is shown rather than silently appearing to play; active visual practice provides access to the shared app volume controls.
+- Saved-session notices dismiss normally and do not obstruct returning from the guided view or stopping playback.
+
+Verification
+
+- Release gated on source regression, real offline WebGL frame/geometry, exact asset checks and isolated native Android acceptance. Physical Pixel 9 Pro XL presentation and sustained GPU performance remain unverified.
+
+
+Install or update the signed ARM64 Labs APK; this is a separate experimental application, not the normal Google Play or Preview release. On Android, open Play → Visual practice (Labs) → Energy Ball / REBAL guided practice, Learn Energy Bar Tool or Paths. For typed Focus journeys, open Now Playing → Guided Visualization, then select Native 3D or Lightweight + Paths. Arbitrary recordings without verified timing are not advertised as narration-synchronized.
+
+Verified on an isolated Android emulator using synthetic audio: .20→.21 exact historical signing identity, same UID, offline startup and retained appearance; combined interactive renderer and playback acceptance. Physical-phone frame-rate/performance remains unverified.

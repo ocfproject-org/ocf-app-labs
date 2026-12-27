@@ -4080,5 +4080,9 @@
   "labsUpdateWarning": "Labs expérimental : encore plus avant-gardiste et moins stable que Preview. Les fonctionnalités peuvent être incomplètes ou instables ; sauvegardez vos données et utilisez OCF Preview pour un usage normal.",
   "labsUpdatePreview": "Ouvrir les versions recommandées d’OCF Preview",
   "labsInstallNotAllowed": "Android n’a pas approuvé OCF Labs comme source d’installation. Rien n’a été installé. Vous pouvez enregistrer l’APK vérifié ou ouvrir sa version sur GitHub.",
-  "labsInstallSourceReady": "Android autorise maintenant OCF Labs à demander l’installation. Touchez Télécharger la mise à jour vérifiée pour continuer."
+  "labsInstallSourceReady": "Android autorise maintenant OCF Labs à demander l’installation. Touchez Télécharger la mise à jour vérifiée pour continuer.",
+  "directUpdateHistoryIncomplete": "L’historique complet de la mise à jour est indisponible ; seules les notes disponibles sont affichées.",
+  "directUpdateOtherNotes": "Notes de maintenance et répétées",
+  "clRecentChanges": "Modifications récentes pour les utilisateurs",
+  "directUpdateChangesSince": "Modifications depuis {version}"
 }

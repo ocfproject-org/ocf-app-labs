@@ -12713,6 +12713,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Android now allows OCF Labs to request installation. Tap Download verified update to continue.'**
   String get labsInstallSourceReady;
+
+  /// No description provided for @directUpdateHistoryIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete update history is unavailable; showing available release notes only.'**
+  String get directUpdateHistoryIncomplete;
+
+  /// No description provided for @directUpdateOtherNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance and repeated release notes'**
+  String get directUpdateOtherNotes;
+
+  /// No description provided for @clRecentChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent user-facing changes'**
+  String get clRecentChanges;
+
+  /// No description provided for @directUpdateChangesSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes since {version}'**
+  String directUpdateChangesSince(String version);
 }
 
 class _AppLocalizationsDelegate
