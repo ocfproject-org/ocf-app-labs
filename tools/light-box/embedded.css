@@ -26,3 +26,168 @@ body.embedded .host-choice summary{cursor:pointer;min-height:28px;line-height:28
 body.embedded .host-choice div{display:grid;gap:4px;max-height:176px;overflow:auto}
 body.embedded .host-choice button{text-align:left;padding:6px 8px;min-height:36px}
 body.embedded .host-hex{width:100%;max-width:95px;min-width:0;font-size:12px;margin-top:3px}
+
+/* Readable labels are part of the controls, never hover-only tooltips.
+   A single column naturally takes over for compressed Android side panels. */
+body.embedded .symbol-name {
+  min-width:0;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.25;
+  text-align:start;
+  font-size:15px;
+  color:#f6faff;
+}
+body.embedded #gallery,
+body.embedded #custom #shapes {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));
+  gap:7px;
+}
+body.embedded #gallery button,
+body.embedded #custom #shapes button {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:5px;
+  padding:5px 7px 5px 4px;
+  min-height:58px;
+  min-width:0;
+  background:#0b1625;
+  border:1px solid #375067;
+  border-radius:10px;
+}
+body.embedded #gallery img,
+body.embedded #custom #shapes img {
+  flex:none;
+  width:42px;
+  height:42px;
+  object-fit:contain;
+}
+body.embedded #gallery button[aria-pressed=true],
+body.embedded #custom #shapes button[aria-pressed=true] {
+  background:#12353f;
+  border-color:var(--sea);
+}
+body.embedded #gallery button[aria-pressed=true]::after {
+  content:attr(data-order);
+  position:absolute;
+  inset:2px auto auto 2px;
+}
+body.embedded #gallery button[aria-pressed=true]::after,
+body.embedded .symbol-order {
+  display:grid;
+  place-items:center;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:var(--sea);
+  color:#071723;
+  font:bold 12px DM,Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  flex:none;
+}
+body.embedded #gallery button:focus,
+body.embedded #custom #shapes button:focus-visible {
+  outline:2px solid var(--gold);
+  outline-offset:-2px;
+}
+body.embedded .host-choice button,
+body.embedded .host-choice summary {
+  overflow-wrap:anywhere;
+  min-height:44px;
+  font-size:15px;
+}
+body.embedded.box:not(.host-fullscreen) #stage {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+body.embedded.box:not(.host-fullscreen) #scene {
+  position:relative;
+  flex:1 1 0;
+  min-height:0;
+}
+body.embedded.host-fullscreen #chosenSymbols { display:none!important }
+body.embedded #chosenSymbols {
+  display:flex;
+  gap:6px;
+  padding:4px 8px;
+  align-items:stretch;
+  flex:none;
+  overflow-x:auto;
+  touch-action:pan-x;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  background:#091823;
+  border-block-start:1px solid #283f56;
+}
+body.embedded #chosenSymbols button {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  flex:none;
+  min-height:44px;
+  max-width:calc(100% - 4px);
+  padding:3px 9px 3px 6px;
+  border-radius:12px;
+  touch-action:pan-x;
+  background:#102438;
+  border-color:#304a60;
+}
+body.embedded #chosenSymbols img {
+  flex:none;
+  width:32px;
+  height:32px;
+  object-fit:contain;
+}
+body.embedded #chosenSymbols button[aria-current=true] {
+  border-color:var(--gold);
+  background:#302a21;
+}
+body.embedded #chosenSymbols button[aria-current=true] .symbol-order {
+  background:var(--gold);
+}
+body.embedded #chosenSymbols button[aria-current=true] .symbol-name {
+  color:#ffe3b4;
+}
+body.embedded #boxCaption { font:600 17px/1.2 DM,Arial,sans-serif }
+body.embedded #tag { max-width:calc(100% - 72px) }
+body.embedded #tag .cap { display:none }
+body.embedded.box .toolbar button,
+body.embedded.box #tabs button { min-height:44px;overflow-wrap:anywhere;min-width:0 }
+body.embedded.box aside { min-width:0 }
+@media(max-width:374px){
+  body.embedded #gallery,body.embedded #custom #shapes {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,139px),1fr));
+  }
+  body.embedded #gallery img,body.embedded #custom #shapes img { width:35px;height:35px }
+  body.embedded .symbol-name { font-size:14px }
+  body.embedded.box .toolbar { padding:5px 8px 1px }
+  body.embedded.box .toolbar button,body.embedded.box #tabs button { padding:6px 4px }
+}
+@media(max-width:730px) and (max-height:570px){
+  body.embedded.box:not(.host-fullscreen) main {
+    grid-template-rows:minmax(0,44fr) minmax(0,56fr);
+  }
+  body.embedded.box aside { width:100% }
+  body.embedded.box .toolbar { padding:3px 8px }
+  body.embedded.box .toolbar button { padding:5px }
+  body.embedded #boxCaption { font-size:15px }
+}
+/* In a short landscape WebView, leave the whole right column for controls. */
+@media(min-width:520px) and (max-width:730px) and (orientation:landscape){
+  body.embedded.box:not(.host-fullscreen) main { display:flex }
+  body.embedded.box aside { width:min(47%,308px);height:100% }
+}
+/* Small WebViews during keyboard entry must retain a scrollable editor. */
+@media(max-height:345px) and (max-width:519px){
+  body.embedded.box:not(.host-fullscreen) main {
+    grid-template-rows:minmax(0,35fr) minmax(0,65fr);
+  }
+  body.embedded.box aside { display:block;overflow-y:auto }
+  body.embedded.box #scroll { overflow-y:visible }
+  body.embedded #chosenSymbols { padding-block:1px;max-height:55px;overflow-y:auto }
+  body.embedded #tag { display:none }
+}

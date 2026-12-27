@@ -237,6 +237,171 @@ body.embedded .host-choice summary{cursor:pointer;min-height:28px;line-height:28
 body.embedded .host-choice div{display:grid;gap:4px;max-height:176px;overflow:auto}
 body.embedded .host-choice button{text-align:left;padding:6px 8px;min-height:36px}
 body.embedded .host-hex{width:100%;max-width:95px;min-width:0;font-size:12px;margin-top:3px}
+
+/* Readable labels are part of the controls, never hover-only tooltips.
+   A single column naturally takes over for compressed Android side panels. */
+body.embedded .symbol-name {
+  min-width:0;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.25;
+  text-align:start;
+  font-size:15px;
+  color:#f6faff;
+}
+body.embedded #gallery,
+body.embedded #custom #shapes {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));
+  gap:7px;
+}
+body.embedded #gallery button,
+body.embedded #custom #shapes button {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:5px;
+  padding:5px 7px 5px 4px;
+  min-height:58px;
+  min-width:0;
+  background:#0b1625;
+  border:1px solid #375067;
+  border-radius:10px;
+}
+body.embedded #gallery img,
+body.embedded #custom #shapes img {
+  flex:none;
+  width:42px;
+  height:42px;
+  object-fit:contain;
+}
+body.embedded #gallery button[aria-pressed=true],
+body.embedded #custom #shapes button[aria-pressed=true] {
+  background:#12353f;
+  border-color:var(--sea);
+}
+body.embedded #gallery button[aria-pressed=true]::after {
+  content:attr(data-order);
+  position:absolute;
+  inset:2px auto auto 2px;
+}
+body.embedded #gallery button[aria-pressed=true]::after,
+body.embedded .symbol-order {
+  display:grid;
+  place-items:center;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:var(--sea);
+  color:#071723;
+  font:bold 12px DM,Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  flex:none;
+}
+body.embedded #gallery button:focus,
+body.embedded #custom #shapes button:focus-visible {
+  outline:2px solid var(--gold);
+  outline-offset:-2px;
+}
+body.embedded .host-choice button,
+body.embedded .host-choice summary {
+  overflow-wrap:anywhere;
+  min-height:44px;
+  font-size:15px;
+}
+body.embedded.box:not(.host-fullscreen) #stage {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+body.embedded.box:not(.host-fullscreen) #scene {
+  position:relative;
+  flex:1 1 0;
+  min-height:0;
+}
+body.embedded.host-fullscreen #chosenSymbols { display:none!important }
+body.embedded #chosenSymbols {
+  display:flex;
+  gap:6px;
+  padding:4px 8px;
+  align-items:stretch;
+  flex:none;
+  overflow-x:auto;
+  touch-action:pan-x;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  background:#091823;
+  border-block-start:1px solid #283f56;
+}
+body.embedded #chosenSymbols button {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  flex:none;
+  min-height:44px;
+  max-width:calc(100% - 4px);
+  padding:3px 9px 3px 6px;
+  border-radius:12px;
+  touch-action:pan-x;
+  background:#102438;
+  border-color:#304a60;
+}
+body.embedded #chosenSymbols img {
+  flex:none;
+  width:32px;
+  height:32px;
+  object-fit:contain;
+}
+body.embedded #chosenSymbols button[aria-current=true] {
+  border-color:var(--gold);
+  background:#302a21;
+}
+body.embedded #chosenSymbols button[aria-current=true] .symbol-order {
+  background:var(--gold);
+}
+body.embedded #chosenSymbols button[aria-current=true] .symbol-name {
+  color:#ffe3b4;
+}
+body.embedded #boxCaption { font:600 17px/1.2 DM,Arial,sans-serif }
+body.embedded #tag { max-width:calc(100% - 72px) }
+body.embedded #tag .cap { display:none }
+body.embedded.box .toolbar button,
+body.embedded.box #tabs button { min-height:44px;overflow-wrap:anywhere;min-width:0 }
+body.embedded.box aside { min-width:0 }
+@media(max-width:374px){
+  body.embedded #gallery,body.embedded #custom #shapes {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,139px),1fr));
+  }
+  body.embedded #gallery img,body.embedded #custom #shapes img { width:35px;height:35px }
+  body.embedded .symbol-name { font-size:14px }
+  body.embedded.box .toolbar { padding:5px 8px 1px }
+  body.embedded.box .toolbar button,body.embedded.box #tabs button { padding:6px 4px }
+}
+@media(max-width:730px) and (max-height:570px){
+  body.embedded.box:not(.host-fullscreen) main {
+    grid-template-rows:minmax(0,44fr) minmax(0,56fr);
+  }
+  body.embedded.box aside { width:100% }
+  body.embedded.box .toolbar { padding:3px 8px }
+  body.embedded.box .toolbar button { padding:5px }
+  body.embedded #boxCaption { font-size:15px }
+}
+/* In a short landscape WebView, leave the whole right column for controls. */
+@media(min-width:520px) and (max-width:730px) and (orientation:landscape){
+  body.embedded.box:not(.host-fullscreen) main { display:flex }
+  body.embedded.box aside { width:min(47%,308px);height:100% }
+}
+/* Small WebViews during keyboard entry must retain a scrollable editor. */
+@media(max-height:345px) and (max-width:519px){
+  body.embedded.box:not(.host-fullscreen) main {
+    grid-template-rows:minmax(0,35fr) minmax(0,65fr);
+  }
+  body.embedded.box aside { display:block;overflow-y:auto }
+  body.embedded.box #scroll { overflow-y:visible }
+  body.embedded #chosenSymbols { padding-block:1px;max-height:55px;overflow-y:auto }
+  body.embedded #tag { display:none }
+}
 </style>
 </head>
 <body class="host-pending">
@@ -252,6 +417,7 @@ body.embedded .host-hex{width:100%;max-width:95px;min-width:0;font-size:12px;mar
 <main>
   <section id="stage">
     <canvas id="scene" aria-label="Interactive 3D visual. Drag to move, double tap to reset."></canvas>
+    <div id="chosenSymbols" class="boxOnly" role="group" hidden></div>
     <div id="tag" class="boxOnly"><span class="cap">Energy Conversion Box</span><div id="boxCaption"></div></div>
     <button id="home" aria-label="Reset camera" class="boxOnly icon" title="Reset camera"><svg viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 .2 7M4 3v6h6"/></svg></button>
     <div class="tripOnly" id="travelInfo"><div class="cap" id="which"></div><h1 id="tone"></h1><p id="prompt"></p></div>
@@ -323,7 +489,7 @@ body.embedded .host-hex{width:100%;max-width:95px;min-width:0;font-size:12px;mar
 </dialog>
 <div id="toast" role="status" hidden></div>
 <script>'use strict';
-const localeCatalog={"en":{"problem":"3D graphics are unavailable. Return to the app to use the lightweight option.","scene":"Scene","trip":"Focus 15 → 21","coffer":"Conversion Box","playback_settings":"Playback settings","fullscreen":"Full screen","visual_description":"Interactive 3D visual. Drag to move, double tap to reset.","energy_conversion_box":"Energy Conversion Box","reset_camera":"Reset camera","show_controls":"Tap to show controls","close_lid":"Close lid","open_lid":"Open lid","empty":"Empty","symbols":"Symbols","finishes":"Finishes","personalize":"Personalize","symbol_hint":"Tap a symbol to place it. Tap again to take it out.","practice_hint":"Press Play to practice with your selection. An empty box plays a sample.","finish_hint":"Pick a finish, then adjust the colors.","shell":"Shell","metal":"Metal","lining":"Lining","surface":"Surface","mineral":"Mineral","wood":"Wood grain","marble":"Marble","texture":"Personal texture","choose_texture":"Use a local image as texture","symbol":"Symbol","label":"Personal label","label_hint":"What are you setting aside?","tint":"Tint this symbol","symbol_color":"Symbol color","mark":"Medallion mark","choose_picture":"Choose a local picture","remove":"Remove","picture":"Chosen picture","add_medallion":"Add medallion","save_symbol":"Save symbol","reset":"Reset","new_medallion":"New medallion","text_object":"Text object","new_object":"New object","object_shape":"Object shape","text_on_object":"Text on object","type_a_word_or_short_phrase":"Type a word or short phrase","use_label":"Use label","duplicate":"Duplicate","add_object":"Add object","preview":"Preview","no_text":"No text","suggested_words":"Suggested words","remove_picture":"Remove picture","personal_number":"Personal","save_hint":"Save a design to keep your colors, labels, pictures and selection. Nothing is uploaded. The file contains your personal choices.","save_private":"Save private design","restore_private":"Restore private design","export":"Export design…","import":"Import design…","go_to_color":"Go to color","progress":"Progress","change_duration":"Change duration","previous":"Previous step","play":"Play","pause":"Pause","replay":"Replay","next":"Next step","loop":"Loop","loop_scene":"Loop scene","playback":"Playback","close_settings":"Close settings","duration":"Scene duration","minutes_range":"Minutes, from 0.25 to 60","repeat":"Repeat this scene","reduced":"Reduce motion","prompts":"Show prompts","fullscreen_hint":"Full screen hides controls. Tap the scene to bring them back. Drag to look around. Pinch to zoom the box.","return_scene":"Return to scene","focus":"Focus","color_15":"Blue","color_16":"Red","color_17":"Yellow","color_18":"Rose","color_19":"Green","color_20":"Purple","color_21":"White","cue_15":"Let the blue open out in front of you.","cue_16":"Move gently through the red light.","cue_17":"Pass through a field of bright yellow.","cue_18":"Let the rose light surround you.","cue_19":"Drift through the green.","cue_20":"Go through the deep purple light.","cue_21":"Rest in the white light. Take your time here.","skin_0":"Celestial","skin_1":"Walnut","skin_2":"Moonstone","skin_3":"Jade","skin_4":"Obsidian","skin_5":"Rosewood","symbol_thought":"Thoughts","symbol_concern":"Concerns","symbol_distraction":"Distractions","symbol_pain":"Pain","symbol_physical":"Physical matter","symbol_money":"Money","symbol_work":"Job","symbol_stress":"Stress","symbol_fear":"Bogeyman","symbol_time":"Time","symbol_relationship":"Relationships","symbol_memory":"Memories","symbol_expectations":"Expectations","open_the_lid":"Open the lid","close_the_lid":"Close the lid","leave_here":"Leave it here","choose_aside":"Choose what to set aside","opening":"Opening","closing":"Closing","tray_full":"The tray holds 13 symbols. Tap one to remove it.","max_medallions":"Remove a personal medallion to add another.","symbol_saved":"Symbol saved. Tap it to use it in the box.","symbols_updated":"Symbol list updated.","design_loaded":"Design loaded.","graphics_paused":"Graphics paused. Reload the viewer to restart.","local_load_failed":"That local picture or design could not be opened.","design_save_failed":"Design could not be saved.","design_unsupported":"Design is too large or unsupported.","no_private_design":"No saved private design is available.","private_restored":"Private design restored.","unsupported_operation":"Unsupported operation.","no_file":"No file selected.","choose_supported":"Choose a supported local picture or design.","picture_loaded":"Local picture loaded.","design_imported":"Design imported.","picker_failed":"Android document picker could not open.","private_saved":"Saved privately on this device.","no_export":"No export destination selected.","exported":"Design exported to your selected file.","export_failed":"Export failed.","load_failed":"Could not load the local data.","load_timeout":"Local image or design took too long to open.","hex_label":"hexadecimal color","custom":"Custom","saved_design":"Saved design","max_objects":"Remove a personal object to add another."},"es":{"problem":"Los gráficos 3D no están disponibles. Vuelve a la aplicación para usar la opción ligera.","scene":"Escena","trip":"Focus 15 → 21","coffer":"Caja de conversión","playback_settings":"Ajustes de reproducción","fullscreen":"Pantalla completa","visual_description":"Visual 3D interactivo. Arrastra para mover y toca dos veces para restablecer.","energy_conversion_box":"Caja de conversión de energía","reset_camera":"Restablecer cámara","show_controls":"Toca para mostrar controles","close_lid":"Cerrar tapa","open_lid":"Abrir tapa","empty":"Vaciar","symbols":"Símbolos","finishes":"Acabados","personalize":"Personalizar","symbol_hint":"Toca un símbolo para colocarlo. Toca de nuevo para retirarlo.","practice_hint":"Pulsa Reproducir para practicar con tu selección. Una caja vacía muestra un ejemplo.","finish_hint":"Elige un acabado y ajusta los colores.","shell":"Exterior","metal":"Metal","lining":"Forro","surface":"Superficie","mineral":"Mineral","wood":"Veta de madera","marble":"Mármol","texture":"Textura personal","choose_texture":"Usar una imagen local como textura","symbol":"Símbolo","label":"Etiqueta personal","label_hint":"¿Qué estás dejando de lado?","tint":"Colorear este símbolo","symbol_color":"Color del símbolo","mark":"Marca del medallón","choose_picture":"Elegir una imagen local","remove":"Eliminar","picture":"Imagen elegida","add_medallion":"Añadir medallón","save_symbol":"Guardar símbolo","reset":"Restablecer","new_medallion":"Nuevo medallón","text_object":"Objeto con texto","new_object":"Nuevo objeto","object_shape":"Forma del objeto","text_on_object":"Texto del objeto","type_a_word_or_short_phrase":"Escribe una palabra o frase corta","use_label":"Usar etiqueta","duplicate":"Duplicar","add_object":"Añadir objeto","preview":"Vista previa","no_text":"Sin texto","suggested_words":"Palabras sugeridas","remove_picture":"Quitar imagen","personal_number":"Personal","save_hint":"Guarda un diseño para conservar colores, etiquetas, imágenes y selección. No se sube nada. El archivo contiene tus elecciones personales.","save_private":"Guardar diseño privado","restore_private":"Restaurar diseño privado","export":"Exportar diseño…","import":"Importar diseño…","go_to_color":"Ir al color","progress":"Progreso","change_duration":"Cambiar duración","previous":"Paso anterior","play":"Reproducir","pause":"Pausa","replay":"Repetir","next":"Paso siguiente","loop":"Bucle","loop_scene":"Repetir escena","playback":"Reproducción","close_settings":"Cerrar ajustes","duration":"Duración de la escena","minutes_range":"Minutos, de 0,25 a 60","repeat":"Repetir esta escena","reduced":"Reducir movimiento","prompts":"Mostrar indicaciones","fullscreen_hint":"La pantalla completa oculta controles. Toca la escena para recuperarlos. Arrastra para mirar y pellizca para acercar la caja.","return_scene":"Volver a la escena","focus":"Focus","color_15":"Azul","color_16":"Rojo","color_17":"Amarillo","color_18":"Rosa","color_19":"Verde","color_20":"Morado","color_21":"Blanco","cue_15":"Deja que el azul se abra ante ti.","cue_16":"Avanza suavemente a través de la luz roja.","cue_17":"Atraviesa un campo de amarillo brillante.","cue_18":"Deja que la luz rosa te rodee.","cue_19":"Déjate llevar a través del verde.","cue_20":"Atraviesa la luz púrpura intensa.","cue_21":"Descansa en la luz blanca. Tómate tu tiempo aquí.","skin_0":"Celestial","skin_1":"Nogal","skin_2":"Piedra lunar","skin_3":"Jade","skin_4":"Obsidiana","skin_5":"Palo de rosa","symbol_thought":"Pensamientos","symbol_concern":"Preocupaciones","symbol_distraction":"Distracciones","symbol_pain":"Dolor","symbol_physical":"Materia física","symbol_money":"Dinero","symbol_work":"Trabajo","symbol_stress":"Estrés","symbol_fear":"Monstruo del miedo","symbol_time":"Tiempo","symbol_relationship":"Relaciones","symbol_memory":"Recuerdos","symbol_expectations":"Expectativas","open_the_lid":"Abre la tapa","close_the_lid":"Cierra la tapa","leave_here":"Déjalo aquí","choose_aside":"Elige qué dejar de lado","opening":"Abriendo","closing":"Cerrando","tray_full":"La bandeja admite 13 símbolos. Toca uno para quitarlo.","max_medallions":"Elimina un medallón personal para añadir otro.","symbol_saved":"Símbolo guardado. Tócalo para usarlo en la caja.","symbols_updated":"Lista de símbolos actualizada.","design_loaded":"Diseño cargado.","graphics_paused":"Gráficos en pausa. Vuelve a abrir el visor para reiniciar.","local_load_failed":"No se pudo abrir esa imagen o diseño local.","design_save_failed":"No se pudo guardar el diseño.","design_unsupported":"El diseño es demasiado grande o no compatible.","no_private_design":"No hay ningún diseño privado guardado.","private_restored":"Diseño privado restaurado.","unsupported_operation":"Operación no compatible.","no_file":"No se seleccionó un archivo.","choose_supported":"Elige una imagen o diseño local compatible.","picture_loaded":"Imagen local cargada.","design_imported":"Diseño importado.","picker_failed":"No se pudo abrir el selector de documentos de Android.","private_saved":"Guardado de forma privada en este dispositivo.","no_export":"No se seleccionó un destino de exportación.","exported":"Diseño exportado al archivo elegido.","export_failed":"La exportación falló.","load_failed":"No se pudieron cargar los datos locales.","load_timeout":"La imagen o diseño local tardó demasiado en abrirse.","hex_label":"color hexadecimal","custom":"Personalizado","saved_design":"Diseño guardado","max_objects":"Elimina un objeto personal para añadir otro."},"pt":{"problem":"Os gráficos 3D não estão disponíveis. Volte ao aplicativo para usar a opção leve.","scene":"Cena","trip":"Focus 15 → 21","coffer":"Caixa de conversão","playback_settings":"Configurações de reprodução","fullscreen":"Tela cheia","visual_description":"Visual 3D interativo. Arraste para mover e toque duas vezes para redefinir.","energy_conversion_box":"Caixa de conversão de energia","reset_camera":"Redefinir câmera","show_controls":"Toque para mostrar os controles","close_lid":"Fechar tampa","open_lid":"Abrir tampa","empty":"Esvaziar","symbols":"Símbolos","finishes":"Acabamentos","personalize":"Personalizar","symbol_hint":"Toque em um símbolo para colocá-lo. Toque novamente para retirá-lo.","practice_hint":"Toque em Reproduzir para praticar com sua seleção. Uma caixa vazia mostra um exemplo.","finish_hint":"Escolha um acabamento e ajuste as cores.","shell":"Exterior","metal":"Metal","lining":"Forro","surface":"Superfície","mineral":"Mineral","wood":"Veios da madeira","marble":"Mármore","texture":"Textura pessoal","choose_texture":"Usar uma imagem local como textura","symbol":"Símbolo","label":"Rótulo pessoal","label_hint":"O que você está deixando de lado?","tint":"Colorir este símbolo","symbol_color":"Cor do símbolo","mark":"Marca do medalhão","choose_picture":"Escolher uma imagem local","remove":"Remover","picture":"Imagem escolhida","add_medallion":"Adicionar medalhão","save_symbol":"Salvar símbolo","reset":"Redefinir","new_medallion":"Novo medalhão","text_object":"Objeto com texto","new_object":"Novo objeto","object_shape":"Forma do objeto","text_on_object":"Texto no objeto","type_a_word_or_short_phrase":"Digite uma palavra ou frase curta","use_label":"Usar rótulo","duplicate":"Duplicar","add_object":"Adicionar objeto","preview":"Prévia","no_text":"Sem texto","suggested_words":"Palavras sugeridas","remove_picture":"Remover imagem","personal_number":"Pessoal","save_hint":"Salve um design para manter cores, rótulos, imagens e seleção. Nada é enviado. O arquivo contém suas escolhas pessoais.","save_private":"Salvar design privado","restore_private":"Restaurar design privado","export":"Exportar design…","import":"Importar design…","go_to_color":"Ir para a cor","progress":"Progresso","change_duration":"Alterar duração","previous":"Etapa anterior","play":"Reproduzir","pause":"Pausar","replay":"Repetir","next":"Próxima etapa","loop":"Repetir","loop_scene":"Repetir cena","playback":"Reprodução","close_settings":"Fechar configurações","duration":"Duração da cena","minutes_range":"Minutos, de 0,25 a 60","repeat":"Repetir esta cena","reduced":"Reduzir movimento","prompts":"Mostrar instruções","fullscreen_hint":"A tela cheia oculta os controles. Toque na cena para exibi-los. Arraste para olhar e use pinça para ampliar a caixa.","return_scene":"Voltar à cena","focus":"Focus","color_15":"Azul","color_16":"Vermelho","color_17":"Amarelo","color_18":"Rosa","color_19":"Verde","color_20":"Roxo","color_21":"Branco","cue_15":"Deixe o azul se abrir diante de você.","cue_16":"Mova-se suavemente pela luz vermelha.","cue_17":"Passe por um campo de amarelo brilhante.","cue_18":"Deixe a luz rosa envolver você.","cue_19":"Flutue pelo verde.","cue_20":"Passe pela luz roxa profunda.","cue_21":"Descanse na luz branca. Fique aqui pelo tempo que desejar.","skin_0":"Celestial","skin_1":"Nogueira","skin_2":"Pedra da lua","skin_3":"Jade","skin_4":"Obsidiana","skin_5":"Pau-rosa","symbol_thought":"Pensamentos","symbol_concern":"Preocupações","symbol_distraction":"Distrações","symbol_pain":"Dor","symbol_physical":"Matéria física","symbol_money":"Dinheiro","symbol_work":"Trabalho","symbol_stress":"Estresse","symbol_fear":"Bicho-papão","symbol_time":"Tempo","symbol_relationship":"Relacionamentos","symbol_memory":"Memórias","symbol_expectations":"Expectativas","open_the_lid":"Abra a tampa","close_the_lid":"Feche a tampa","leave_here":"Deixe aqui","choose_aside":"Escolha o que deixar de lado","opening":"Abrindo","closing":"Fechando","tray_full":"A bandeja comporta 13 símbolos. Toque em um para removê-lo.","max_medallions":"Remova um medalhão pessoal para adicionar outro.","symbol_saved":"Símbolo salvo. Toque nele para usá-lo na caixa.","symbols_updated":"Lista de símbolos atualizada.","design_loaded":"Design carregado.","graphics_paused":"Gráficos pausados. Reabra o visualizador para reiniciar.","local_load_failed":"Não foi possível abrir essa imagem ou design local.","design_save_failed":"Não foi possível salvar o design.","design_unsupported":"O design é grande demais ou incompatível.","no_private_design":"Não há um design privado salvo.","private_restored":"Design privado restaurado.","unsupported_operation":"Operação não suportada.","no_file":"Nenhum arquivo selecionado.","choose_supported":"Escolha uma imagem ou design local compatível.","picture_loaded":"Imagem local carregada.","design_imported":"Design importado.","picker_failed":"Não foi possível abrir o seletor de documentos do Android.","private_saved":"Salvo de forma privada neste dispositivo.","no_export":"Nenhum destino de exportação selecionado.","exported":"Design exportado para o arquivo escolhido.","export_failed":"Falha na exportação.","load_failed":"Não foi possível carregar os dados locais.","load_timeout":"A imagem ou design local demorou demais para abrir.","hex_label":"cor hexadecimal","custom":"Personalizado","saved_design":"Design salvo","max_objects":"Remova um objeto pessoal para adicionar outro."},"fr":{"problem":"Les graphismes 3D ne sont pas disponibles. Revenez à l’application pour utiliser l’option légère.","scene":"Scène","trip":"Focus 15 → 21","coffer":"Boîte de conversion","playback_settings":"Paramètres de lecture","fullscreen":"Plein écran","visual_description":"Visuel 3D interactif. Faites glisser pour déplacer, touchez deux fois pour réinitialiser.","energy_conversion_box":"Boîte de conversion d’énergie","reset_camera":"Réinitialiser la caméra","show_controls":"Touchez pour afficher les commandes","close_lid":"Fermer le couvercle","open_lid":"Ouvrir le couvercle","empty":"Vider","symbols":"Symboles","finishes":"Finitions","personalize":"Personnaliser","symbol_hint":"Touchez un symbole pour le placer. Touchez à nouveau pour le retirer.","practice_hint":"Appuyez sur Lecture pour pratiquer avec votre sélection. Une boîte vide affiche un exemple.","finish_hint":"Choisissez une finition, puis ajustez les couleurs.","shell":"Coque","metal":"Métal","lining":"Doublure","surface":"Surface","mineral":"Minéral","wood":"Grain du bois","marble":"Marbre","texture":"Texture personnelle","choose_texture":"Utiliser une image locale comme texture","symbol":"Symbole","label":"Libellé personnel","label_hint":"Que mettez-vous de côté ?","tint":"Teinter ce symbole","symbol_color":"Couleur du symbole","mark":"Marque du médaillon","choose_picture":"Choisir une image locale","remove":"Supprimer","picture":"Image choisie","add_medallion":"Ajouter un médaillon","save_symbol":"Enregistrer le symbole","reset":"Réinitialiser","new_medallion":"Nouveau médaillon","text_object":"Objet avec texte","new_object":"Nouvel objet","object_shape":"Forme de l’objet","text_on_object":"Texte sur l’objet","type_a_word_or_short_phrase":"Saisissez un mot ou une courte phrase","use_label":"Utiliser le libellé","duplicate":"Dupliquer","add_object":"Ajouter un objet","preview":"Aperçu","no_text":"Sans texte","suggested_words":"Mots suggérés","remove_picture":"Supprimer l’image","personal_number":"Personnel","save_hint":"Enregistrez un modèle pour conserver les couleurs, libellés, images et sélections. Rien n’est téléversé. Le fichier contient vos choix personnels.","save_private":"Enregistrer le modèle privé","restore_private":"Restaurer le modèle privé","export":"Exporter le modèle…","import":"Importer le modèle…","go_to_color":"Aller à la couleur","progress":"Progression","change_duration":"Modifier la durée","previous":"Étape précédente","play":"Lecture","pause":"Pause","replay":"Relire","next":"Étape suivante","loop":"Boucle","loop_scene":"Répéter la scène","playback":"Lecture","close_settings":"Fermer les paramètres","duration":"Durée de la scène","minutes_range":"Minutes, de 0,25 à 60","repeat":"Répéter cette scène","reduced":"Réduire les animations","prompts":"Afficher les indications","fullscreen_hint":"Le plein écran masque les commandes. Touchez la scène pour les afficher. Faites glisser pour regarder et pincez pour zoomer sur la boîte.","return_scene":"Revenir à la scène","focus":"Focus","color_15":"Bleu","color_16":"Rouge","color_17":"Jaune","color_18":"Rose","color_19":"Vert","color_20":"Violet","color_21":"Blanc","cue_15":"Laissez le bleu s’ouvrir devant vous.","cue_16":"Avancez doucement à travers la lumière rouge.","cue_17":"Traversez un champ de jaune lumineux.","cue_18":"Laissez la lumière rose vous entourer.","cue_19":"Flottez à travers le vert.","cue_20":"Traversez la lumière violette profonde.","cue_21":"Reposez-vous dans la lumière blanche. Prenez votre temps ici.","skin_0":"Céleste","skin_1":"Noyer","skin_2":"Pierre de lune","skin_3":"Jade","skin_4":"Obsidienne","skin_5":"Bois de rose","symbol_thought":"Pensées","symbol_concern":"Inquiétudes","symbol_distraction":"Distractions","symbol_pain":"Douleur","symbol_physical":"Matière physique","symbol_money":"Argent","symbol_work":"Travail","symbol_stress":"Stress","symbol_fear":"Croquemitaine","symbol_time":"Temps","symbol_relationship":"Relations","symbol_memory":"Souvenirs","symbol_expectations":"Attentes","open_the_lid":"Ouvrez le couvercle","close_the_lid":"Fermez le couvercle","leave_here":"Laissez-le ici","choose_aside":"Choisissez ce que vous mettez de côté","opening":"Ouverture","closing":"Fermeture","tray_full":"Le plateau contient 13 symboles. Touchez-en un pour le retirer.","max_medallions":"Supprimez un médaillon personnel pour en ajouter un autre.","symbol_saved":"Symbole enregistré. Touchez-le pour l’utiliser dans la boîte.","symbols_updated":"Liste des symboles mise à jour.","design_loaded":"Modèle chargé.","graphics_paused":"Graphismes en pause. Rouvrez la visionneuse pour redémarrer.","local_load_failed":"Impossible d’ouvrir cette image ou ce modèle local.","design_save_failed":"Impossible d’enregistrer le modèle.","design_unsupported":"Le modèle est trop volumineux ou non pris en charge.","no_private_design":"Aucun modèle privé enregistré n’est disponible.","private_restored":"Modèle privé restauré.","unsupported_operation":"Opération non prise en charge.","no_file":"Aucun fichier sélectionné.","choose_supported":"Choisissez une image ou un modèle local compatible.","picture_loaded":"Image locale chargée.","design_imported":"Modèle importé.","picker_failed":"Impossible d’ouvrir le sélecteur de documents Android.","private_saved":"Enregistré en privé sur cet appareil.","no_export":"Aucune destination d’exportation sélectionnée.","exported":"Modèle exporté vers le fichier sélectionné.","export_failed":"Échec de l’exportation.","load_failed":"Impossible de charger les données locales.","load_timeout":"L’image ou le modèle local a mis trop de temps à s’ouvrir.","hex_label":"couleur hexadécimale","custom":"Personnalisé","saved_design":"Modèle enregistré","max_objects":"Supprimez un objet personnel pour en ajouter un autre."},"zh":{"problem":"3D 图形不可用。返回应用以使用轻量选项。","scene":"场景","trip":"Focus 15 → 21","coffer":"转换盒","playback_settings":"播放设置","fullscreen":"全屏","visual_description":"交互式 3D 画面。拖动移动，双击重置。","energy_conversion_box":"能量转换盒","reset_camera":"重置视角","show_controls":"点按显示控件","close_lid":"关闭盒盖","open_lid":"打开盒盖","empty":"清空","symbols":"象征物","finishes":"饰面","personalize":"个性化","symbol_hint":"点按象征物放入盒中，再次点按将其取出。","practice_hint":"点击播放以使用所选项目练习。空盒将播放示例。","finish_hint":"选择饰面，然后调整颜色。","shell":"外壳","metal":"金属","lining":"内衬","surface":"表面","mineral":"矿物纹理","wood":"木纹","marble":"大理石","texture":"个人纹理","choose_texture":"使用本地图片作为纹理","symbol":"象征物","label":"个人标签","label_hint":"你想暂时放下什么？","tint":"为此象征物着色","symbol_color":"象征物颜色","mark":"徽章标记","choose_picture":"选择本地图片","remove":"移除","picture":"已选图片","add_medallion":"添加徽章","save_symbol":"保存象征物","reset":"重置","new_medallion":"新徽章","text_object":"文字物件","new_object":"新物件","object_shape":"物件形状","text_on_object":"物件上的文字","type_a_word_or_short_phrase":"输入一个词或短语","use_label":"使用标签","duplicate":"复制","add_object":"添加物件","preview":"预览","no_text":"无文字","suggested_words":"推荐词语","remove_picture":"移除图片","personal_number":"个人","save_hint":"保存设计以保留颜色、标签、图片和选项。不会上传任何内容。文件包含你的个人选择。","save_private":"保存私人设计","restore_private":"恢复私人设计","export":"导出设计…","import":"导入设计…","go_to_color":"跳转到颜色","progress":"进度","change_duration":"更改时长","previous":"上一步","play":"播放","pause":"暂停","replay":"重新播放","next":"下一步","loop":"循环","loop_scene":"循环场景","playback":"播放","close_settings":"关闭设置","duration":"场景时长","minutes_range":"分钟，0.25 至 60","repeat":"循环此场景","reduced":"减少动态效果","prompts":"显示提示","fullscreen_hint":"全屏隐藏控件。点按场景恢复控件。拖动环视，捏合缩放盒子。","return_scene":"返回场景","focus":"Focus","color_15":"蓝色","color_16":"红色","color_17":"黄色","color_18":"玫瑰粉","color_19":"绿色","color_20":"紫色","color_21":"白色","cue_15":"让蓝色在你面前展开。","cue_16":"轻柔地穿过红色光芒。","cue_17":"穿过一片明亮的黄色光域。","cue_18":"让玫瑰色光芒环绕你。","cue_19":"悠然穿过绿色光芒。","cue_20":"穿过深紫色光芒。","cue_21":"在白色光芒中休息。无需着急。","skin_0":"天穹","skin_1":"胡桃木","skin_2":"月光石","skin_3":"翡翠","skin_4":"黑曜石","skin_5":"玫瑰木","symbol_thought":"思绪","symbol_concern":"忧虑","symbol_distraction":"干扰","symbol_pain":"疼痛","symbol_physical":"物质","symbol_money":"金钱","symbol_work":"工作","symbol_stress":"压力","symbol_fear":"恐惧怪兽","symbol_time":"时间","symbol_relationship":"人际关系","symbol_memory":"回忆","symbol_expectations":"期待","open_the_lid":"打开盒盖","close_the_lid":"关闭盒盖","leave_here":"将它留在这里","choose_aside":"选择要暂时放下的事物","opening":"正在打开","closing":"正在关闭","tray_full":"托盘最多容纳 13 个象征物。点按一个即可移除。","max_medallions":"移除一个个人徽章以添加新的。","symbol_saved":"象征物已保存。点按即可放入盒中。","symbols_updated":"象征物列表已更新。","design_loaded":"设计已加载。","graphics_paused":"图形已暂停。重新打开查看器以恢复。","local_load_failed":"无法打开该本地图片或设计。","design_save_failed":"无法保存设计。","design_unsupported":"设计过大或不受支持。","no_private_design":"没有已保存的私人设计。","private_restored":"私人设计已恢复。","unsupported_operation":"不支持此操作。","no_file":"未选择文件。","choose_supported":"请选择受支持的本地图片或设计。","picture_loaded":"本地图片已加载。","design_imported":"设计已导入。","picker_failed":"无法打开 Android 文档选择器。","private_saved":"已私密保存在此设备上。","no_export":"未选择导出位置。","exported":"设计已导出至所选文件。","export_failed":"导出失败。","load_failed":"无法加载本地数据。","load_timeout":"打开本地图片或设计耗时过长。","hex_label":"十六进制颜色","custom":"自定义","saved_design":"已保存设计","max_objects":"移除一个个人物件以添加新的。"}};
+const localeCatalog={"en":{"problem":"3D graphics are unavailable. Return to the app to use the lightweight option.","scene":"Scene","trip":"Focus 15 → 21","coffer":"Conversion Box","playback_settings":"Playback settings","fullscreen":"Full screen","visual_description":"Interactive 3D visual. Drag to move, double tap to reset.","energy_conversion_box":"Energy Conversion Box","reset_camera":"Reset camera","show_controls":"Tap to show controls","close_lid":"Close lid","open_lid":"Open lid","empty":"Empty","symbols":"Symbols","finishes":"Finishes","personalize":"Personalize","symbol_hint":"Tap a symbol to place it. Tap again to take it out.","practice_hint":"Press Play to practice with your selection. An empty box plays a sample.","finish_hint":"Pick a finish, then adjust the colors.","shell":"Shell","metal":"Metal","lining":"Lining","surface":"Surface","mineral":"Mineral","wood":"Wood grain","marble":"Marble","texture":"Personal texture","choose_texture":"Use a local image as texture","symbol":"Symbol","label":"Personal label","label_hint":"What are you setting aside?","tint":"Tint this symbol","symbol_color":"Symbol color","mark":"Medallion mark","choose_picture":"Choose a local picture","remove":"Remove","picture":"Chosen picture","add_medallion":"Add medallion","save_symbol":"Save symbol","reset":"Reset","new_medallion":"New medallion","text_object":"Text object","new_object":"New object","object_shape":"Object shape","text_on_object":"Text on object","type_a_word_or_short_phrase":"Type a word or short phrase","use_label":"Use label","duplicate":"Duplicate","add_object":"Add object","preview":"Preview","no_text":"No text","suggested_words":"Suggested words","remove_picture":"Remove picture","personal_number":"Personal","save_hint":"Save a design to keep your colors, labels, pictures and selection. Nothing is uploaded. The file contains your personal choices.","save_private":"Save private design","restore_private":"Restore private design","export":"Export design…","import":"Import design…","go_to_color":"Go to color","progress":"Progress","change_duration":"Change duration","previous":"Previous step","play":"Play","pause":"Pause","replay":"Replay","next":"Next step","loop":"Loop","loop_scene":"Loop scene","playback":"Playback","close_settings":"Close settings","duration":"Scene duration","minutes_range":"Minutes, from 0.25 to 60","repeat":"Repeat this scene","reduced":"Reduce motion","prompts":"Show prompts","fullscreen_hint":"Full screen hides controls. Tap the scene to bring them back. Drag to look around. Pinch to zoom the box.","return_scene":"Return to scene","focus":"Focus","color_15":"Blue","color_16":"Red","color_17":"Yellow","color_18":"Rose","color_19":"Green","color_20":"Purple","color_21":"White","cue_15":"Let the blue open out in front of you.","cue_16":"Move gently through the red light.","cue_17":"Pass through a field of bright yellow.","cue_18":"Let the rose light surround you.","cue_19":"Drift through the green.","cue_20":"Go through the deep purple light.","cue_21":"Rest in the white light. Take your time here.","skin_0":"Celestial","skin_1":"Walnut","skin_2":"Moonstone","skin_3":"Jade","skin_4":"Obsidian","skin_5":"Rosewood","symbol_thought":"Thoughts","symbol_concern":"Concerns","symbol_distraction":"Distractions","symbol_pain":"Pain","symbol_physical":"Physical matter","symbol_money":"Money","symbol_work":"Job","symbol_stress":"Stress","symbol_fear":"Bogeyman","symbol_time":"Time","symbol_relationship":"Relationships","symbol_memory":"Memories","symbol_expectations":"Expectations","open_the_lid":"Open the lid","close_the_lid":"Close the lid","leave_here":"Leave it here","choose_aside":"Choose what to set aside","opening":"Opening","closing":"Closing","tray_full":"The tray holds 13 symbols. Tap one to remove it.","max_medallions":"Remove a personal medallion to add another.","symbol_saved":"Symbol saved. Tap it to use it in the box.","symbols_updated":"Symbol list updated.","design_loaded":"Design loaded.","graphics_paused":"Graphics paused. Reload the viewer to restart.","local_load_failed":"That local picture or design could not be opened.","design_save_failed":"Design could not be saved.","design_unsupported":"Design is too large or unsupported.","no_private_design":"No saved private design is available.","private_restored":"Private design restored.","unsupported_operation":"Unsupported operation.","no_file":"No file selected.","choose_supported":"Choose a supported local picture or design.","picture_loaded":"Local picture loaded.","design_imported":"Design imported.","picker_failed":"Android document picker could not open.","private_saved":"Saved privately on this device.","no_export":"No export destination selected.","exported":"Design exported to your selected file.","export_failed":"Export failed.","load_failed":"Could not load the local data.","load_timeout":"Local image or design took too long to open.","hex_label":"hexadecimal color","custom":"Custom","saved_design":"Saved design","max_objects":"Remove a personal object to add another.","chosen_symbols":"Selected symbols in order","show_symbol":"Show in Symbols"},"es":{"problem":"Los gráficos 3D no están disponibles. Vuelve a la aplicación para usar la opción ligera.","scene":"Escena","trip":"Focus 15 → 21","coffer":"Caja de conversión","playback_settings":"Ajustes de reproducción","fullscreen":"Pantalla completa","visual_description":"Visual 3D interactivo. Arrastra para mover y toca dos veces para restablecer.","energy_conversion_box":"Caja de conversión de energía","reset_camera":"Restablecer cámara","show_controls":"Toca para mostrar controles","close_lid":"Cerrar tapa","open_lid":"Abrir tapa","empty":"Vaciar","symbols":"Símbolos","finishes":"Acabados","personalize":"Personalizar","symbol_hint":"Toca un símbolo para colocarlo. Toca de nuevo para retirarlo.","practice_hint":"Pulsa Reproducir para practicar con tu selección. Una caja vacía muestra un ejemplo.","finish_hint":"Elige un acabado y ajusta los colores.","shell":"Exterior","metal":"Metal","lining":"Forro","surface":"Superficie","mineral":"Mineral","wood":"Veta de madera","marble":"Mármol","texture":"Textura personal","choose_texture":"Usar una imagen local como textura","symbol":"Símbolo","label":"Etiqueta personal","label_hint":"¿Qué estás dejando de lado?","tint":"Colorear este símbolo","symbol_color":"Color del símbolo","mark":"Marca del medallón","choose_picture":"Elegir una imagen local","remove":"Eliminar","picture":"Imagen elegida","add_medallion":"Añadir medallón","save_symbol":"Guardar símbolo","reset":"Restablecer","new_medallion":"Nuevo medallón","text_object":"Objeto con texto","new_object":"Nuevo objeto","object_shape":"Forma del objeto","text_on_object":"Texto del objeto","type_a_word_or_short_phrase":"Escribe una palabra o frase corta","use_label":"Usar etiqueta","duplicate":"Duplicar","add_object":"Añadir objeto","preview":"Vista previa","no_text":"Sin texto","suggested_words":"Palabras sugeridas","remove_picture":"Quitar imagen","personal_number":"Personal","save_hint":"Guarda un diseño para conservar colores, etiquetas, imágenes y selección. No se sube nada. El archivo contiene tus elecciones personales.","save_private":"Guardar diseño privado","restore_private":"Restaurar diseño privado","export":"Exportar diseño…","import":"Importar diseño…","go_to_color":"Ir al color","progress":"Progreso","change_duration":"Cambiar duración","previous":"Paso anterior","play":"Reproducir","pause":"Pausa","replay":"Repetir","next":"Paso siguiente","loop":"Bucle","loop_scene":"Repetir escena","playback":"Reproducción","close_settings":"Cerrar ajustes","duration":"Duración de la escena","minutes_range":"Minutos, de 0,25 a 60","repeat":"Repetir esta escena","reduced":"Reducir movimiento","prompts":"Mostrar indicaciones","fullscreen_hint":"La pantalla completa oculta controles. Toca la escena para recuperarlos. Arrastra para mirar y pellizca para acercar la caja.","return_scene":"Volver a la escena","focus":"Focus","color_15":"Azul","color_16":"Rojo","color_17":"Amarillo","color_18":"Rosa","color_19":"Verde","color_20":"Morado","color_21":"Blanco","cue_15":"Deja que el azul se abra ante ti.","cue_16":"Avanza suavemente a través de la luz roja.","cue_17":"Atraviesa un campo de amarillo brillante.","cue_18":"Deja que la luz rosa te rodee.","cue_19":"Déjate llevar a través del verde.","cue_20":"Atraviesa la luz púrpura intensa.","cue_21":"Descansa en la luz blanca. Tómate tu tiempo aquí.","skin_0":"Celestial","skin_1":"Nogal","skin_2":"Piedra lunar","skin_3":"Jade","skin_4":"Obsidiana","skin_5":"Palo de rosa","symbol_thought":"Pensamientos","symbol_concern":"Preocupaciones","symbol_distraction":"Distracciones","symbol_pain":"Dolor","symbol_physical":"Materia física","symbol_money":"Dinero","symbol_work":"Trabajo","symbol_stress":"Estrés","symbol_fear":"Monstruo del miedo","symbol_time":"Tiempo","symbol_relationship":"Relaciones","symbol_memory":"Recuerdos","symbol_expectations":"Expectativas","open_the_lid":"Abre la tapa","close_the_lid":"Cierra la tapa","leave_here":"Déjalo aquí","choose_aside":"Elige qué dejar de lado","opening":"Abriendo","closing":"Cerrando","tray_full":"La bandeja admite 13 símbolos. Toca uno para quitarlo.","max_medallions":"Elimina un medallón personal para añadir otro.","symbol_saved":"Símbolo guardado. Tócalo para usarlo en la caja.","symbols_updated":"Lista de símbolos actualizada.","design_loaded":"Diseño cargado.","graphics_paused":"Gráficos en pausa. Vuelve a abrir el visor para reiniciar.","local_load_failed":"No se pudo abrir esa imagen o diseño local.","design_save_failed":"No se pudo guardar el diseño.","design_unsupported":"El diseño es demasiado grande o no compatible.","no_private_design":"No hay ningún diseño privado guardado.","private_restored":"Diseño privado restaurado.","unsupported_operation":"Operación no compatible.","no_file":"No se seleccionó un archivo.","choose_supported":"Elige una imagen o diseño local compatible.","picture_loaded":"Imagen local cargada.","design_imported":"Diseño importado.","picker_failed":"No se pudo abrir el selector de documentos de Android.","private_saved":"Guardado de forma privada en este dispositivo.","no_export":"No se seleccionó un destino de exportación.","exported":"Diseño exportado al archivo elegido.","export_failed":"La exportación falló.","load_failed":"No se pudieron cargar los datos locales.","load_timeout":"La imagen o diseño local tardó demasiado en abrirse.","hex_label":"color hexadecimal","custom":"Personalizado","saved_design":"Diseño guardado","max_objects":"Elimina un objeto personal para añadir otro.","chosen_symbols":"Símbolos seleccionados en orden","show_symbol":"Mostrar en Símbolos"},"pt":{"problem":"Os gráficos 3D não estão disponíveis. Volte ao aplicativo para usar a opção leve.","scene":"Cena","trip":"Focus 15 → 21","coffer":"Caixa de conversão","playback_settings":"Configurações de reprodução","fullscreen":"Tela cheia","visual_description":"Visual 3D interativo. Arraste para mover e toque duas vezes para redefinir.","energy_conversion_box":"Caixa de conversão de energia","reset_camera":"Redefinir câmera","show_controls":"Toque para mostrar os controles","close_lid":"Fechar tampa","open_lid":"Abrir tampa","empty":"Esvaziar","symbols":"Símbolos","finishes":"Acabamentos","personalize":"Personalizar","symbol_hint":"Toque em um símbolo para colocá-lo. Toque novamente para retirá-lo.","practice_hint":"Toque em Reproduzir para praticar com sua seleção. Uma caixa vazia mostra um exemplo.","finish_hint":"Escolha um acabamento e ajuste as cores.","shell":"Exterior","metal":"Metal","lining":"Forro","surface":"Superfície","mineral":"Mineral","wood":"Veios da madeira","marble":"Mármore","texture":"Textura pessoal","choose_texture":"Usar uma imagem local como textura","symbol":"Símbolo","label":"Rótulo pessoal","label_hint":"O que você está deixando de lado?","tint":"Colorir este símbolo","symbol_color":"Cor do símbolo","mark":"Marca do medalhão","choose_picture":"Escolher uma imagem local","remove":"Remover","picture":"Imagem escolhida","add_medallion":"Adicionar medalhão","save_symbol":"Salvar símbolo","reset":"Redefinir","new_medallion":"Novo medalhão","text_object":"Objeto com texto","new_object":"Novo objeto","object_shape":"Forma do objeto","text_on_object":"Texto no objeto","type_a_word_or_short_phrase":"Digite uma palavra ou frase curta","use_label":"Usar rótulo","duplicate":"Duplicar","add_object":"Adicionar objeto","preview":"Prévia","no_text":"Sem texto","suggested_words":"Palavras sugeridas","remove_picture":"Remover imagem","personal_number":"Pessoal","save_hint":"Salve um design para manter cores, rótulos, imagens e seleção. Nada é enviado. O arquivo contém suas escolhas pessoais.","save_private":"Salvar design privado","restore_private":"Restaurar design privado","export":"Exportar design…","import":"Importar design…","go_to_color":"Ir para a cor","progress":"Progresso","change_duration":"Alterar duração","previous":"Etapa anterior","play":"Reproduzir","pause":"Pausar","replay":"Repetir","next":"Próxima etapa","loop":"Repetir","loop_scene":"Repetir cena","playback":"Reprodução","close_settings":"Fechar configurações","duration":"Duração da cena","minutes_range":"Minutos, de 0,25 a 60","repeat":"Repetir esta cena","reduced":"Reduzir movimento","prompts":"Mostrar instruções","fullscreen_hint":"A tela cheia oculta os controles. Toque na cena para exibi-los. Arraste para olhar e use pinça para ampliar a caixa.","return_scene":"Voltar à cena","focus":"Focus","color_15":"Azul","color_16":"Vermelho","color_17":"Amarelo","color_18":"Rosa","color_19":"Verde","color_20":"Roxo","color_21":"Branco","cue_15":"Deixe o azul se abrir diante de você.","cue_16":"Mova-se suavemente pela luz vermelha.","cue_17":"Passe por um campo de amarelo brilhante.","cue_18":"Deixe a luz rosa envolver você.","cue_19":"Flutue pelo verde.","cue_20":"Passe pela luz roxa profunda.","cue_21":"Descanse na luz branca. Fique aqui pelo tempo que desejar.","skin_0":"Celestial","skin_1":"Nogueira","skin_2":"Pedra da lua","skin_3":"Jade","skin_4":"Obsidiana","skin_5":"Pau-rosa","symbol_thought":"Pensamentos","symbol_concern":"Preocupações","symbol_distraction":"Distrações","symbol_pain":"Dor","symbol_physical":"Matéria física","symbol_money":"Dinheiro","symbol_work":"Trabalho","symbol_stress":"Estresse","symbol_fear":"Bicho-papão","symbol_time":"Tempo","symbol_relationship":"Relacionamentos","symbol_memory":"Memórias","symbol_expectations":"Expectativas","open_the_lid":"Abra a tampa","close_the_lid":"Feche a tampa","leave_here":"Deixe aqui","choose_aside":"Escolha o que deixar de lado","opening":"Abrindo","closing":"Fechando","tray_full":"A bandeja comporta 13 símbolos. Toque em um para removê-lo.","max_medallions":"Remova um medalhão pessoal para adicionar outro.","symbol_saved":"Símbolo salvo. Toque nele para usá-lo na caixa.","symbols_updated":"Lista de símbolos atualizada.","design_loaded":"Design carregado.","graphics_paused":"Gráficos pausados. Reabra o visualizador para reiniciar.","local_load_failed":"Não foi possível abrir essa imagem ou design local.","design_save_failed":"Não foi possível salvar o design.","design_unsupported":"O design é grande demais ou incompatível.","no_private_design":"Não há um design privado salvo.","private_restored":"Design privado restaurado.","unsupported_operation":"Operação não suportada.","no_file":"Nenhum arquivo selecionado.","choose_supported":"Escolha uma imagem ou design local compatível.","picture_loaded":"Imagem local carregada.","design_imported":"Design importado.","picker_failed":"Não foi possível abrir o seletor de documentos do Android.","private_saved":"Salvo de forma privada neste dispositivo.","no_export":"Nenhum destino de exportação selecionado.","exported":"Design exportado para o arquivo escolhido.","export_failed":"Falha na exportação.","load_failed":"Não foi possível carregar os dados locais.","load_timeout":"A imagem ou design local demorou demais para abrir.","hex_label":"cor hexadecimal","custom":"Personalizado","saved_design":"Design salvo","max_objects":"Remova um objeto pessoal para adicionar outro.","chosen_symbols":"Símbolos selecionados em ordem","show_symbol":"Mostrar em Símbolos"},"fr":{"problem":"Les graphismes 3D ne sont pas disponibles. Revenez à l’application pour utiliser l’option légère.","scene":"Scène","trip":"Focus 15 → 21","coffer":"Boîte de conversion","playback_settings":"Paramètres de lecture","fullscreen":"Plein écran","visual_description":"Visuel 3D interactif. Faites glisser pour déplacer, touchez deux fois pour réinitialiser.","energy_conversion_box":"Boîte de conversion d’énergie","reset_camera":"Réinitialiser la caméra","show_controls":"Touchez pour afficher les commandes","close_lid":"Fermer le couvercle","open_lid":"Ouvrir le couvercle","empty":"Vider","symbols":"Symboles","finishes":"Finitions","personalize":"Personnaliser","symbol_hint":"Touchez un symbole pour le placer. Touchez à nouveau pour le retirer.","practice_hint":"Appuyez sur Lecture pour pratiquer avec votre sélection. Une boîte vide affiche un exemple.","finish_hint":"Choisissez une finition, puis ajustez les couleurs.","shell":"Coque","metal":"Métal","lining":"Doublure","surface":"Surface","mineral":"Minéral","wood":"Grain du bois","marble":"Marbre","texture":"Texture personnelle","choose_texture":"Utiliser une image locale comme texture","symbol":"Symbole","label":"Libellé personnel","label_hint":"Que mettez-vous de côté ?","tint":"Teinter ce symbole","symbol_color":"Couleur du symbole","mark":"Marque du médaillon","choose_picture":"Choisir une image locale","remove":"Supprimer","picture":"Image choisie","add_medallion":"Ajouter un médaillon","save_symbol":"Enregistrer le symbole","reset":"Réinitialiser","new_medallion":"Nouveau médaillon","text_object":"Objet avec texte","new_object":"Nouvel objet","object_shape":"Forme de l’objet","text_on_object":"Texte sur l’objet","type_a_word_or_short_phrase":"Saisissez un mot ou une courte phrase","use_label":"Utiliser le libellé","duplicate":"Dupliquer","add_object":"Ajouter un objet","preview":"Aperçu","no_text":"Sans texte","suggested_words":"Mots suggérés","remove_picture":"Supprimer l’image","personal_number":"Personnel","save_hint":"Enregistrez un modèle pour conserver les couleurs, libellés, images et sélections. Rien n’est téléversé. Le fichier contient vos choix personnels.","save_private":"Enregistrer le modèle privé","restore_private":"Restaurer le modèle privé","export":"Exporter le modèle…","import":"Importer le modèle…","go_to_color":"Aller à la couleur","progress":"Progression","change_duration":"Modifier la durée","previous":"Étape précédente","play":"Lecture","pause":"Pause","replay":"Relire","next":"Étape suivante","loop":"Boucle","loop_scene":"Répéter la scène","playback":"Lecture","close_settings":"Fermer les paramètres","duration":"Durée de la scène","minutes_range":"Minutes, de 0,25 à 60","repeat":"Répéter cette scène","reduced":"Réduire les animations","prompts":"Afficher les indications","fullscreen_hint":"Le plein écran masque les commandes. Touchez la scène pour les afficher. Faites glisser pour regarder et pincez pour zoomer sur la boîte.","return_scene":"Revenir à la scène","focus":"Focus","color_15":"Bleu","color_16":"Rouge","color_17":"Jaune","color_18":"Rose","color_19":"Vert","color_20":"Violet","color_21":"Blanc","cue_15":"Laissez le bleu s’ouvrir devant vous.","cue_16":"Avancez doucement à travers la lumière rouge.","cue_17":"Traversez un champ de jaune lumineux.","cue_18":"Laissez la lumière rose vous entourer.","cue_19":"Flottez à travers le vert.","cue_20":"Traversez la lumière violette profonde.","cue_21":"Reposez-vous dans la lumière blanche. Prenez votre temps ici.","skin_0":"Céleste","skin_1":"Noyer","skin_2":"Pierre de lune","skin_3":"Jade","skin_4":"Obsidienne","skin_5":"Bois de rose","symbol_thought":"Pensées","symbol_concern":"Inquiétudes","symbol_distraction":"Distractions","symbol_pain":"Douleur","symbol_physical":"Matière physique","symbol_money":"Argent","symbol_work":"Travail","symbol_stress":"Stress","symbol_fear":"Croquemitaine","symbol_time":"Temps","symbol_relationship":"Relations","symbol_memory":"Souvenirs","symbol_expectations":"Attentes","open_the_lid":"Ouvrez le couvercle","close_the_lid":"Fermez le couvercle","leave_here":"Laissez-le ici","choose_aside":"Choisissez ce que vous mettez de côté","opening":"Ouverture","closing":"Fermeture","tray_full":"Le plateau contient 13 symboles. Touchez-en un pour le retirer.","max_medallions":"Supprimez un médaillon personnel pour en ajouter un autre.","symbol_saved":"Symbole enregistré. Touchez-le pour l’utiliser dans la boîte.","symbols_updated":"Liste des symboles mise à jour.","design_loaded":"Modèle chargé.","graphics_paused":"Graphismes en pause. Rouvrez la visionneuse pour redémarrer.","local_load_failed":"Impossible d’ouvrir cette image ou ce modèle local.","design_save_failed":"Impossible d’enregistrer le modèle.","design_unsupported":"Le modèle est trop volumineux ou non pris en charge.","no_private_design":"Aucun modèle privé enregistré n’est disponible.","private_restored":"Modèle privé restauré.","unsupported_operation":"Opération non prise en charge.","no_file":"Aucun fichier sélectionné.","choose_supported":"Choisissez une image ou un modèle local compatible.","picture_loaded":"Image locale chargée.","design_imported":"Modèle importé.","picker_failed":"Impossible d’ouvrir le sélecteur de documents Android.","private_saved":"Enregistré en privé sur cet appareil.","no_export":"Aucune destination d’exportation sélectionnée.","exported":"Modèle exporté vers le fichier sélectionné.","export_failed":"Échec de l’exportation.","load_failed":"Impossible de charger les données locales.","load_timeout":"L’image ou le modèle local a mis trop de temps à s’ouvrir.","hex_label":"couleur hexadécimale","custom":"Personnalisé","saved_design":"Modèle enregistré","max_objects":"Supprimez un objet personnel pour en ajouter un autre.","chosen_symbols":"Symboles sélectionnés dans l’ordre","show_symbol":"Voir dans Symboles"},"zh":{"problem":"3D 图形不可用。返回应用以使用轻量选项。","scene":"场景","trip":"Focus 15 → 21","coffer":"转换盒","playback_settings":"播放设置","fullscreen":"全屏","visual_description":"交互式 3D 画面。拖动移动，双击重置。","energy_conversion_box":"能量转换盒","reset_camera":"重置视角","show_controls":"点按显示控件","close_lid":"关闭盒盖","open_lid":"打开盒盖","empty":"清空","symbols":"象征物","finishes":"饰面","personalize":"个性化","symbol_hint":"点按象征物放入盒中，再次点按将其取出。","practice_hint":"点击播放以使用所选项目练习。空盒将播放示例。","finish_hint":"选择饰面，然后调整颜色。","shell":"外壳","metal":"金属","lining":"内衬","surface":"表面","mineral":"矿物纹理","wood":"木纹","marble":"大理石","texture":"个人纹理","choose_texture":"使用本地图片作为纹理","symbol":"象征物","label":"个人标签","label_hint":"你想暂时放下什么？","tint":"为此象征物着色","symbol_color":"象征物颜色","mark":"徽章标记","choose_picture":"选择本地图片","remove":"移除","picture":"已选图片","add_medallion":"添加徽章","save_symbol":"保存象征物","reset":"重置","new_medallion":"新徽章","text_object":"文字物件","new_object":"新物件","object_shape":"物件形状","text_on_object":"物件上的文字","type_a_word_or_short_phrase":"输入一个词或短语","use_label":"使用标签","duplicate":"复制","add_object":"添加物件","preview":"预览","no_text":"无文字","suggested_words":"推荐词语","remove_picture":"移除图片","personal_number":"个人","save_hint":"保存设计以保留颜色、标签、图片和选项。不会上传任何内容。文件包含你的个人选择。","save_private":"保存私人设计","restore_private":"恢复私人设计","export":"导出设计…","import":"导入设计…","go_to_color":"跳转到颜色","progress":"进度","change_duration":"更改时长","previous":"上一步","play":"播放","pause":"暂停","replay":"重新播放","next":"下一步","loop":"循环","loop_scene":"循环场景","playback":"播放","close_settings":"关闭设置","duration":"场景时长","minutes_range":"分钟，0.25 至 60","repeat":"循环此场景","reduced":"减少动态效果","prompts":"显示提示","fullscreen_hint":"全屏隐藏控件。点按场景恢复控件。拖动环视，捏合缩放盒子。","return_scene":"返回场景","focus":"Focus","color_15":"蓝色","color_16":"红色","color_17":"黄色","color_18":"玫瑰粉","color_19":"绿色","color_20":"紫色","color_21":"白色","cue_15":"让蓝色在你面前展开。","cue_16":"轻柔地穿过红色光芒。","cue_17":"穿过一片明亮的黄色光域。","cue_18":"让玫瑰色光芒环绕你。","cue_19":"悠然穿过绿色光芒。","cue_20":"穿过深紫色光芒。","cue_21":"在白色光芒中休息。无需着急。","skin_0":"天穹","skin_1":"胡桃木","skin_2":"月光石","skin_3":"翡翠","skin_4":"黑曜石","skin_5":"玫瑰木","symbol_thought":"思绪","symbol_concern":"忧虑","symbol_distraction":"干扰","symbol_pain":"疼痛","symbol_physical":"物质","symbol_money":"金钱","symbol_work":"工作","symbol_stress":"压力","symbol_fear":"恐惧怪兽","symbol_time":"时间","symbol_relationship":"人际关系","symbol_memory":"回忆","symbol_expectations":"期待","open_the_lid":"打开盒盖","close_the_lid":"关闭盒盖","leave_here":"将它留在这里","choose_aside":"选择要暂时放下的事物","opening":"正在打开","closing":"正在关闭","tray_full":"托盘最多容纳 13 个象征物。点按一个即可移除。","max_medallions":"移除一个个人徽章以添加新的。","symbol_saved":"象征物已保存。点按即可放入盒中。","symbols_updated":"象征物列表已更新。","design_loaded":"设计已加载。","graphics_paused":"图形已暂停。重新打开查看器以恢复。","local_load_failed":"无法打开该本地图片或设计。","design_save_failed":"无法保存设计。","design_unsupported":"设计过大或不受支持。","no_private_design":"没有已保存的私人设计。","private_restored":"私人设计已恢复。","unsupported_operation":"不支持此操作。","no_file":"未选择文件。","choose_supported":"请选择受支持的本地图片或设计。","picture_loaded":"本地图片已加载。","design_imported":"设计已导入。","picker_failed":"无法打开 Android 文档选择器。","private_saved":"已私密保存在此设备上。","no_export":"未选择导出位置。","exported":"设计已导出至所选文件。","export_failed":"导出失败。","load_failed":"无法加载本地数据。","load_timeout":"打开本地图片或设计耗时过长。","hex_label":"十六进制颜色","custom":"自定义","saved_design":"已保存设计","max_objects":"移除一个个人物件以添加新的。","chosen_symbols":"按顺序排列的已选象征物","show_symbol":"在象征物中显示"}};
 // Stable IDs and original English are defined by the generated locale catalog.
 // Stored item labels remain user data, not translation inputs.
 let visualLocale='en',labelEdited=false;
@@ -1153,7 +1319,7 @@ function shapePictures(){
 function setupObjects(){
   for(const spec of forms.values()){
     const b=document.createElement('button'),image=new Image();
-    image.alt='';b.append(image,document.createTextNode(spec.names[0]));
+    image.alt='';b.append(image,symbolName(spec.names[0]));
     b.dataset.shape=spec.id;
     b.onclick=()=>setShape(spec.id);$('shapes').append(b);
   }
@@ -1280,7 +1446,7 @@ function render(now){
     const state=manual?manualState(now):sequence(u);
     if(!manual)lid=state.lid;
     chamber({...state,paint,...view,clock,soft:reduce});
-    captions('boxCaption',state.caption);
+    captions('boxCaption',state.caption);syncPlayingSymbol(state.items);
     captions('lid',(manual?manualLid:state.lid>.5)?tr('close_lid'):tr('open_lid'));
   }
   transport();dirty=false;
@@ -1335,14 +1501,14 @@ function empty(){chosen=[];manualQueue=[];setLid(true);updateSelection();}
 function updateSelection(){
   captions('count',chosen.length+' / '+trayCapacity);
   $('clear').disabled=!chosen.length;
-  [...$('gallery').children].forEach((b,i)=>mark(b,chosen.includes(catalog[i])));
+  syncSymbolNames();
 }
 function thumbnails(){
   const rev=++thumbVersion;
   $('gallery').replaceChildren();
   for(const item of catalog){
     const b=document.createElement('button'),im=new Image();
-    im.alt='';b.append(im,document.createTextNode(itemLabel(item)));b.title=itemLabel(item);
+    im.alt='';b.append(im,symbolName(itemLabel(item)));b.title=itemLabel(item);
     b.onclick=()=>place(item);$('gallery').append(b);
     if(thumbCache.has(item))im.src=thumbCache.get(item);
   }
@@ -1357,7 +1523,7 @@ function thumbnails(){
       const url=canvas.toDataURL('image/png');
       thumbCache.set(item,url);$('gallery').children[i].firstChild.src=url;
     }
-    shapePictures();resize();render(performance.now());
+    shapePictures();fillChosenPictures();resize();render(performance.now());
   });
 }
 function setMode(next){
@@ -1376,6 +1542,7 @@ function selectPanel(id){
   editingObject=false;dirty=true;
   $('objectActions').hidden=id!=='custom';
   if(id==='custom')showObject();
+  revealSelectedSymbol();
 }
 function duration(seconds){
   if(!Number.isFinite(seconds)||seconds<15||seconds>3600)return false;
@@ -1674,6 +1841,118 @@ if(location.hash!=='#film'){
 // OCF Android host adapter: the Flutter timeline is the only playback clock.
 // No native JavaScriptInterface, remote navigation or browser file downloads.
 let rendererStarted=false;
+
+// The gallery, the shape chooser and the selection strip share one text
+// treatment. User labels remain literal, including markup and RTL strings.
+function symbolName(value){
+  const name=document.createElement('bdi');
+  name.className='symbol-name';
+  name.textContent=value;
+  return name;
+}
+
+let traySizeObserver=null;
+let currentSymbol=null;
+let pickedSymbol=null;
+
+function installSymbolNames(){
+  const tray=$('chosenSymbols');
+  tray.setAttribute('aria-label',tr('chosen_symbols'));
+  // Only the available canvas height changes on the first/last selection
+  // or a line wrap. No second animation clock or viewport assumptions.
+  if(!traySizeObserver){
+    traySizeObserver=new ResizeObserver(()=>{resize();revealSelectedSymbol();});
+    traySizeObserver.observe(canvas);
+  }
+}
+
+function fillChosenPictures(){
+  for(const chip of $('chosenSymbols').children){
+    const image=chip.querySelector('img');
+    const src=thumbCache.get(catalog[Number(chip.dataset.index)]);
+    if(src&&!image.hasAttribute('src'))image.src=src;
+  }
+}
+
+function revealSelectedSymbol(){
+  const tray=$('chosenSymbols');
+  tray.hidden=!chosen.length||!$('custom').hidden;
+  if(tray.hidden||!tray.clientWidth)return;
+  const chip=tray.querySelector('[aria-current="true"]');
+  if(!chip)return;
+  const row=tray.getBoundingClientRect(),item=chip.getBoundingClientRect();
+  if(item.left<row.left+8)tray.scrollLeft-=row.left+8-item.left;
+  else if(item.right>row.right-8)tray.scrollLeft+=item.right-row.right+8;
+}
+
+function setCurrentSymbol(item){
+  if(item===currentSymbol)return;
+  currentSymbol=item;
+  for(const chip of $('chosenSymbols').children){
+    const active=item===catalog[Number(chip.dataset.index)];
+    chip.setAttribute('aria-current',String(active));
+  }
+  revealSelectedSymbol();
+}
+
+function syncSymbolNames(){
+  const tray=$('chosenSymbols'),gallery=$('gallery');
+  // References, not names, disambiguate two personal objects with the same
+  // label. A gallery thumbnail gets the same ordinal as the matching chip.
+  const previousCount=tray.childElementCount;
+  tray.replaceChildren();
+  for(const [i,tile] of [...gallery.children].entries()){
+    const order=chosen.indexOf(catalog[i]);
+    mark(tile,order!==-1);
+    tile.setAttribute('aria-label',itemLabel(catalog[i]));
+    if(order===-1)delete tile.dataset.order;
+    else tile.dataset.order=String(order+1);
+  }
+  for(const [position,item] of chosen.entries()){
+    const index=catalog.indexOf(item);
+    const button=document.createElement('button'),icon=new Image();
+    button.type='button';
+    button.dataset.index=String(index);
+    const rank=document.createElement('span');
+    rank.className='symbol-order';
+    rank.textContent=String(position+1);
+    icon.alt='';
+    button.append(rank,icon,symbolName(itemLabel(item)));
+    button.setAttribute('aria-label',
+      tr('show_symbol')+' · '+(position+1)+' · '+itemLabel(item));
+    // Reviewing an item must not remove it or restart playback.
+    button.onclick=()=>{
+      if($('symbols').hidden)selectPanel('symbols');
+      pickedSymbol=item;
+      if(manual)setCurrentSymbol(item);
+      const tile=gallery.children[index];
+      tile.focus({preventScroll:true});
+      tile.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    };
+    tray.append(button);
+  }
+  fillChosenPictures();
+  if(chosen.length>previousCount||!chosen.includes(pickedSymbol)){
+    pickedSymbol=chosen.at(-1)??null;
+  }
+  currentSymbol=null;
+  tray.hidden=!chosen.length||!$('custom').hidden;
+  if(manual)setCurrentSymbol(pickedSymbol);
+}
+
+// The authored scene supplies actual item progress for both hand placement
+// and timed practice. Only touch the DOM when the highlighted object changes.
+function syncPlayingSymbol(items){
+  if(!chosen.length)return;
+  const moving=items.findIndex(item=>item.progress>0&&item.progress<1);
+  if(moving!==-1)setCurrentSymbol(chosen[moving]);
+  else if(manual)setCurrentSymbol(pickedSymbol);
+  else{
+    const phase=Math.floor(u*(items.length+2.5))-1;
+    setCurrentSymbol(chosen[phase]??null);
+  }
+}
+
 let bridgeCommand=null, bridgeBusy=false, manualRevision=0, savedSnapshot='', incoming='', incomingKind='', incomingResult='idle';
 const bridgeModes=['trip','box'];
 function requestHost(command){
@@ -1721,6 +2000,7 @@ function installHex(id){
 }
 function embeddedSetup(initialMode,locale){
   applyVisualLocale(locale);
+  installSymbolNames();
   document.body.classList.remove('host-pending');document.body.classList.add('embedded');
   setMode(initialMode); durations[mode]=600; repeats[mode]=true;transport();
   $('chooseSkin').onclick=()=>requestHost('texture');

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'cosmic_art.dart';
+import 'preparation_art.dart';
 import 'guided_visual_slots.dart';
 import 'guided_native_practice.dart';
 import 'stillwater_labs.dart' show stillwaterLabsBuild, energyBallPhaseLabel;
@@ -137,57 +138,70 @@ String guidedSceneLabel(BuildContext c, GuidedSceneChoice choice) => switch (cho
   GuidedSceneChoice.lightTunnel => pacingCopy(c, 'Light tunnel', 'Túnel de luz', 'Túnel de luz', 'Tunnel de lumière', '光之隧道'),
 };
 
-/// Calm, lightweight procedural ambient scenes; not recording cue maps.
-/// The existing transport drives the clock only, so pause/seek never starts audio.
-class GuidedCosmicSurface extends StatelessWidget {
-  const GuidedCosmicSurface({super.key, required this.scene, required this.seconds, required this.reduced});
-  final GuidedSceneChoice scene;
+/// The practice clock remains authoritative. Animate only between successive
+/// transport samples. Seeks, pausing and reduced motion take effect at once.
+class _SampledVisual extends StatefulWidget {
+  const _SampledVisual({super.key, required this.seconds,
+    required this.running, required this.builder});
   final double seconds;
-  final bool reduced;
+  final bool running;
+  final Widget Function(double time) builder;
+
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _CosmicPainter(scene, reduced || !seconds.isFinite ? 0 : seconds),
-    child: const SizedBox.expand(),
-  );
+  State<_SampledVisual> createState() => _SampledVisualState();
 }
-class _CosmicPainter extends CustomPainter {
-  const _CosmicPainter(this.scene, this.time);
-  final GuidedSceneChoice scene;
-  final double time;
+
+class _SampledVisualState extends State<_SampledVisual>
+    with SingleTickerProviderStateMixin {
+  late final _time = AnimationController.unbounded(
+    vsync: this, value: widget.seconds,
+  );
+
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final center = size.center(Offset.zero);
-    final short = size.shortestSide;
-    canvas.drawRect(rect, Paint()..color = const Color(0xff070b20));
-    if (scene == GuidedSceneChoice.nebula) {
-      for (var i = 0; i < 5; i++) {
-        final phase = i * 1.7 + time / 35;
-        final at = Alignment(.55 * math.sin(phase), .55 * math.cos(phase * .72));
-        final hue = [const Color(0xff57379a), const Color(0xff134b85), const Color(0xff68296e)][i % 3];
-        canvas.drawRect(rect, Paint()..shader = RadialGradient(center: at, radius: .72,
-          colors: [hue.withValues(alpha: .35), hue.withValues(alpha: 0)]).createShader(rect));
-      }
-    }
-    if (scene == GuidedSceneChoice.lightTunnel) {
-      for (var i = 0; i < 14; i++) {
-        final t = ((i / 14 + time / 45) % 1);
-        final radius = short * (.03 + t * .65);
-        canvas.drawOval(Rect.fromCenter(center: center, width: radius * 2, height: radius * 2.7),
-          Paint()..style = PaintingStyle.stroke..strokeWidth = .7 + t * 2
-            ..color = Color.lerp(const Color(0xff19377d), const Color(0xff8a57d0), t)!.withValues(alpha: .45 * (1 - t)));
-      }
-    }
-    for (var i = 0; i < 100; i++) {
-      final x = (((i * 0.6180339887) + time / (600 + i * 17)) % 1) * size.width;
-      final y = ((i * 0.7548776662) % 1) * size.height;
-      final brightness = .25 + .55 * (1 + math.sin(i * 2.31 + time / 8)) / 2;
-      canvas.drawCircle(Offset(x, y), .65 + (i % 4) * .32,
-        Paint()..color = const Color(0xffd9e8ff).withValues(alpha: brightness));
+  void didUpdateWidget(_SampledVisual oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final delta = widget.seconds - oldWidget.seconds;
+    if (widget.running && oldWidget.running && delta == 0) return;
+    if (widget.running && oldWidget.running && delta > 0 && delta <= .35) {
+      _time.animateTo(widget.seconds, duration: const Duration(milliseconds: 150));
+    } else {
+      _time.value = widget.seconds;
     }
   }
+
   @override
-  bool shouldRepaint(_CosmicPainter old) => old.scene != scene || old.time != time;
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(
+      animation: _time,
+      builder: (_, _) => widget.builder(_time.value),
+    ),
+  );
+
+  @override
+  void dispose() {
+    _time.dispose();
+    super.dispose();
+  }
+}
+
+/// Animated offline sky for gaps and for the user's manual scene choice.
+class GuidedCosmicSurface extends StatelessWidget {
+  const GuidedCosmicSurface({super.key, required this.scene,
+    required this.seconds, required this.reduced, this.running = false});
+  final GuidedSceneChoice scene;
+  final double seconds;
+  final bool reduced, running;
+
+  @override
+  Widget build(BuildContext context) => _SampledVisual(
+    key: ValueKey(scene),
+    seconds: reduced || !seconds.isFinite ? 0 : seconds,
+    running: running && !reduced,
+    builder: (time) => CustomPaint(
+      painter: CosmicArtPainter(scene.name, time),
+      child: const SizedBox.expand(),
+    ),
+  );
 }
 
 String guidedPlaybackTitle(BuildContext context) => pacingCopy(
@@ -349,7 +363,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                   children: [
                     if (cosmic)
                       GuidedCosmicSurface(key: const Key('guided-cosmic-surface'), scene: cosmicScene,
-                        seconds: _transport.seconds, reduced: reduced),
+                        seconds: _transport.seconds, reduced: reduced, running: running),
                     if (background)
                       PathsSurface(
                         key: const Key('guided-live-background'),
@@ -358,6 +372,21 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                         seconds: _transport.seconds,
                         running: running,
                         forceLightweight: widget.forceLightweight,
+                      ),
+                    if (background && PreparationArtPainter.supports(slot))
+                      IgnorePointer(
+                        child: _SampledVisual(
+                          key: ValueKey('guided-prep-$slot'),
+                          seconds: reduced ? 0 : phase,
+                          running: running && !reduced,
+                          builder: (time) => CustomPaint(
+                            painter: PreparationArtPainter(
+                              slot: slot, seconds: time, duration: duration,
+                              reduced: reduced, transparent: true,
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
                       ),
                     if (nativeForeground)
                       GuidedNativePractice(

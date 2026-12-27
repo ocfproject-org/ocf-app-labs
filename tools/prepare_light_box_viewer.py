@@ -81,7 +81,7 @@ def prepare(kit,root=ROOT):
        "captions('which','Focus '+n);captions('tone',title);captions('prompt',word);":"captions('which',tr('focus')+' '+n);captions('tone',tr('color_'+n));captions('prompt',tr('cue_'+n));",
        "? 'Close lid':'Open lid'":"?tr('close_lid'):tr('open_lid')",
        "?'Close lid':'Open lid'":"?tr('close_lid'):tr('open_lid')",
-       "document.createTextNode(item.label));b.title=item.label":"document.createTextNode(itemLabel(item)));b.title=itemLabel(item)",
+       "document.createTextNode(item.label));b.title=item.label":"symbolName(itemLabel(item)));b.title=itemLabel(item)",
        "new Option('New object',-1)":"new Option(tr('new_object'),-1)",
        "new Option(it.label,i)":"new Option(itemLabel(it),i)",
        "$('label').value=it?.label||'';":"$('label').value=itemLabel(it);labelEdited=false;",
@@ -97,6 +97,21 @@ def prepare(kit,root=ROOT):
     # The upstream source uses the compact exact ternary without whitespace.
     del changes["? 'Close lid':'Open lid'"]
     for old,new in changes.items():text=replace(text,old,new)
+    # Keep the artwork, slot indices and the original click handlers intact.
+    # Selection gets a second, always-readable key beside the live canvas.
+    text=replace(text,'<div id="tag" class="boxOnly">',
+                 '<div id="chosenSymbols" class="boxOnly" role="group" hidden></div>\n'
+                 '    <div id="tag" class="boxOnly">')
+    text=replace(text,'b.append(image,document.createTextNode(spec.names[0]));',
+                 'b.append(image,symbolName(spec.names[0]));')
+    text=replace(text,"[...$('gallery').children].forEach((b,i)=>mark(b,chosen.includes(catalog[i])));",
+                 'syncSymbolNames();')
+    text=replace(text,'shapePictures();resize();render(performance.now());',
+                 'shapePictures();fillChosenPictures();resize();render(performance.now());')
+    text=replace(text,"captions('boxCaption',state.caption);",
+                 "captions('boxCaption',state.caption);syncPlayingSymbol(state.items);")
+    text=replace(text,"if(id==='custom')showObject();",
+                 "if(id==='custom')showObject();\n  revealSelectedSymbol();")
     for sentence,key in [
        ('The tray holds 13 symbols. Tap one to remove it.','tray_full'),
        ('Remove a personal object to add another.','max_objects'),

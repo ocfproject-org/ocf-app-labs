@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -209,6 +210,9 @@ class LightBoxLabsPage extends StatefulWidget {
 class _LightBoxLabsPageState extends State<LightBoxLabsPage>
     with WidgetsBindingObserver {
   final LightBoxClock _clock = LightBoxClock();
+  // Only the painted star field needs sub-second refreshes on this route.
+  // This is a repaint signal from the existing clock, not a second timer.
+  final _flightFrames = ValueNotifier<double>(0);
   late final GuidedPracticePacingStore _store = GuidedPracticePacingStore(
     widget.root,
     widget.scene.pacingScene,
@@ -410,8 +414,14 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
     _lastMicros = now;
     if (_backgrounded || _busy || _pickerActive) return;
     final before = _clock.position.floor(), running = _clock.running;
+    final previousPhase = _trip ? _clock.flightPhase : 0;
     _clock.advance(dt);
-    if (_clock.position.floor() != before || _clock.running != running) {
+    if (_fallback && _trip && running && !_reduced && !_systemReduced) {
+      _flightFrames.value = _clock.progress;
+    }
+    if (_clock.position.floor() != before ||
+        _clock.running != running ||
+        (_trip && previousPhase != _clock.flightPhase)) {
       if (mounted) setState(() {});
     }
     if (!_ready || _sending) return;
@@ -750,6 +760,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
     _generation++;
     _timer?.cancel();
     _audioTimer?.cancel();
+    _flightFrames.dispose();
     _channel?.setMethodCallHandler(null);
     unawaited(_send('pause'));
     if (_audioOwned) {
@@ -771,43 +782,63 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
           alignment: Alignment.center,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final size = (constraints.maxHeight * .45).clamp(24.0, 160.0);
-              return SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: size,
-                      height: size,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: flightColors[phase],
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      key: const Key('light-box-flight-sky'),
+                      painter: LightweightFlightPainter(
+                        clock: _clock,
+                        reduced: _reduced || _systemReduced,
+                        frames: _flightFrames,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Focus ' +
-                          (15 + phase).toString() +
-                          ' · ' +
-                          flightColorName(context, phase),
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(
-                        t(
-                          'Lightweight color display. Interactive 3D is unavailable.',
-                          'Vista sencilla de color. El 3D interactivo no está disponible.',
-                          'Vista simples de cor. O 3D interativo está indisponível.',
-                          'Affichage de couleur simple. La 3D interactive est indisponible.',
-                          '简易颜色显示。交互式 3D 不可用。',
+                  ),
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: constraints.maxHeight * .40,
+                      ),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
                         ),
-                        style: const TextStyle(color: Colors.white),
-                        textAlign: TextAlign.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Focus ' +
+                                  (15 + phase).toString() +
+                                  ' · ' +
+                                  flightColorName(context, phase),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 18,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              t(
+                                'Lightweight color display. Interactive 3D is unavailable.',
+                                'Vista sencilla de color. El 3D interactivo no está disponible.',
+                                'Vista simples de cor. O 3D interativo está indisponível.',
+                                'Affichage de couleur simple. La 3D interactive est indisponible.',
+                                '简易颜色显示。交互式 3D 不可用。',
+                              ),
+                              style: const TextStyle(color: Color(0xffc7daea)),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               );
             },
           ),
@@ -1211,4 +1242,162 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
 
   void _stepPrevious() => unawaited(_step(-1));
   void _stepNext() => unawaited(_step(1));
+}
+
+/// A tunnel of light drawn entirely in Flutter. The original seven color
+/// boundaries come from LightBoxClock. Motion is a function of that same
+/// timeline, so seeking a frame is deterministic and pause is truly still.
+class LightweightFlightPainter extends CustomPainter {
+  LightweightFlightPainter({
+    required this.clock,
+    required this.reduced,
+    Listenable? frames,
+  }) : _progressAtBuild = clock.progress,
+       _phaseAtBuild = clock.flightPhase,
+       super(repaint: frames);
+
+  final LightBoxClock clock;
+  final bool reduced;
+  final double _progressAtBuild;
+  final int _phaseAtBuild;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final bounds = Offset.zero & size;
+    final unit = math.min(size.width, size.height);
+    final horizon = Offset(size.width * .5, size.height * .39);
+    final hue = flightColors[clock.flightPhase];
+    final edge = Color.lerp(hue, Colors.white, .47)!;
+    final seconds = reduced ? 0.0 : clock.position;
+    final bend = seconds * .041;
+    final paint = Paint();
+    canvas.save();
+    canvas.clipRect(bounds);
+    canvas.drawRect(
+      bounds,
+      paint
+        ..shader = RadialGradient(
+          radius: .94,
+          colors: [
+            Color.lerp(edge, Colors.white, .86)!,
+            hue,
+            Color.lerp(const Color(0xff0b1635), hue, .41)!,
+            const Color(0xff101532),
+            const Color(0xff050b18),
+          ],
+          stops: const [0, .073, .255, .53, 1],
+        ).createShader(Rect.fromCircle(center: horizon, radius: unit * .5)),
+    );
+
+    // Each sweep tapers to the vanishing point. The ribbons rotate as one
+    // continuous layer, with no per-frame particle buffers or blur passes.
+    canvas.save();
+    canvas.translate(horizon.dx, horizon.dy);
+    canvas.rotate(bend);
+    final reach = size.longestSide;
+    final strandBounds = Rect.fromCircle(center: Offset.zero, radius: unit);
+    final filament = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(.55, unit * .0017)
+      ..shader = RadialGradient(
+        colors: [
+          Colors.white.withValues(alpha: .55),
+          edge.withValues(alpha: .42),
+          hue.withValues(alpha: 0),
+        ],
+        stops: const [0, .28, .91],
+      ).createShader(strandBounds);
+    paint.shader = RadialGradient(
+      colors: [
+        Colors.white.withValues(alpha: .04),
+        edge.withValues(alpha: .21),
+        hue.withValues(alpha: .09),
+        hue.withValues(alpha: 0),
+      ],
+      stops: const [0, .15, .39, .84],
+    ).createShader(strandBounds);
+    for (var i = 0; i < 9; i++) {
+      final width = i.isEven ? .086 : .041;
+      final ribbon = Path()
+        ..moveTo(unit * .024, 0)
+        ..cubicTo(
+          unit * .17,
+          unit * .018,
+          unit * .28,
+          -unit * .25,
+          reach,
+          -reach * .23,
+        );
+      canvas.drawPath(ribbon, filament);
+      ribbon
+        ..cubicTo(
+          reach * .48,
+          reach * (width - .21),
+          unit * .2,
+          unit * width,
+          unit * .024,
+          0,
+        )
+        ..close();
+      canvas.drawPath(ribbon, paint);
+      canvas.rotate(2 * math.pi / 9);
+    }
+    canvas.restore();
+
+    // Depth increases outward. Soft fades at both ends hide the wrap, and
+    // a small fixed seed keeps the stars stable across layout or orientation.
+    paint
+      ..shader = null
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 104; i++) {
+      final z = (i * .754877666 + seconds * .052) % 1.0;
+      final a = i * 2.39996323 + bend * .33;
+      final zoom = z * z;
+      final distance = unit * (.06 + zoom * (.62 + (i % 9) * .053));
+      final ray = Offset(math.cos(a), math.sin(a));
+      final end = horizon + ray * distance;
+      if (!bounds.contains(end)) continue;
+      final brightness = math.min(1.0, math.min(z * 5, (1 - z) * 6));
+      paint
+        ..color = (i % 4 == 0 ? edge : Colors.white).withValues(
+          alpha: brightness * (.32 + .082 * (i % 7)),
+        )
+        ..strokeWidth = .62 + zoom * (i % 5 == 1 ? 1.75 : .88);
+      final tail = reduced ? .1 : unit * (.001 + zoom * zoom * .038);
+      canvas.drawLine(end - ray * tail, end, paint);
+    }
+
+    // A horizontal flare makes the central light easy to locate. The darker
+    // lower third preserves text contrast, including on the white final step.
+    final flare = Rect.fromCenter(
+      center: horizon,
+      width: unit * .79,
+      height: unit * .012,
+    );
+    canvas.drawOval(
+      flare,
+      paint
+        ..shader = const LinearGradient(
+          colors: [Color(0x00ffffff), Colors.white, Color(0x00ffffff)],
+        ).createShader(flare),
+    );
+    canvas.drawRect(
+      bounds,
+      paint
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00050b18), Color(0xb5050b18), Color(0xff050b18)],
+          stops: [.49, .66, 1],
+        ).createShader(bounds),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant LightweightFlightPainter old) =>
+      old.reduced != reduced ||
+      old._phaseAtBuild != _phaseAtBuild ||
+      (!reduced && old._progressAtBuild != _progressAtBuild);
 }

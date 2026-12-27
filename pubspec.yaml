@@ -24,6 +24,10 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
+    - assets/labs/poses/seated.webp
+    - assets/labs/poses/standing.webp
+    - assets/labs/poses/supine.webp
+    - assets/labs/cosmos/
     - CHANGELOG.md
     - assets/help/release-notes-es.json
     - assets/help/release-notes-pt-BR.json

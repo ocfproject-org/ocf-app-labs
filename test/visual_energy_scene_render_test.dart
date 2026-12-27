@@ -30,6 +30,7 @@ void main() {
         await font.load();
       }
       for (final pose in HumanoidPose.values) {
+        await renderer.prepare(pose);
         for (final fieldOnly in [
           false,
           if (pose == HumanoidPose.standing) true,

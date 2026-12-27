@@ -25,14 +25,15 @@ void main() {
         ),
     ];
     await t.runAsync(() async {
-      for (final simple in [false, true]) {
+      await renderer.prepare(const EnergySceneSettings().pose);
+      for (final quality in SceneQuality.values) {
         final record = <int>[], readback = <int>[];
         for (var i = 0; i < 31; i++) {
           final watch = Stopwatch()..start();
           final recorder = ui.PictureRecorder();
           final canvas = Canvas(recorder);
-          const settings = EnergySceneSettings();
-          if (simple) {
+          final settings = EnergySceneSettings(quality: quality);
+          if (quality == SceneQuality.simple) {
             renderer.paintSimple(
               canvas,
               const Size(360, 420),
@@ -71,7 +72,7 @@ void main() {
         record.sort();
         readback.sort();
         print(
-          '${simple ? "simple" : "detailed"} cached 30 frames 360x420 record median/p95 '
+          '${quality.name} cached 30 frames 360x420 record median/p95 '
           '${record[14]}/${record[28]}us, record+raster median/p95 ${readback[14]}/${readback[28]}us',
         );
         expect(record.length, 30);

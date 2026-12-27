@@ -2,6 +2,31 @@
 
 **Verified visual baseline: [Labs .15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15).** Start with the [current user guide](LABS_USER_GUIDE.md) for the actual installed Stillwater 3D and Learn Energy Bar Tool features, optional audio and screenshots. The chronological draft notes below preserve earlier design/build checkpoints; their historical signing holds and statements about not-yet-implemented features are not current release status. Current packaging and update rules are in [Android Labs releases](ANDROID_LABS_RELEASES.md).
 
+## Lightweight visual practices
+
+In Stillwater 3D, use **Lightweight views** to open the native Flutter
+practices. **Auto** and **Simple** use the same three offline illustrations
+and body landmarks. Simple draws fewer strands and stars. **Detailed 3D**
+retains the separately credited MPFB model. Device timing can lower detail
+during Auto without changing the selected posture or saved colors.
+
+The seven centers use a small rosette for the selection. Use **Use traditional
+colors for all seven** to switch a saved neutral palette to the spectrum.
+REBAL speed is independent of the session length. At 1× each circuit takes
+12 seconds. A guided overlay shares the seated Energy Ball figure. The
+lightweight chest uses a hinged lid and an opal for placement. The separate
+full box editor keeps its user-defined symbols and labels.
+
+The three transparent, fully covered pose illustrations in
+`assets/labs/poses/` were generated for OCF Labs and encoded as WebP.
+The local painter decodes each once on demand, up to 896 pixels on the
+long side. The vector silhouette is available during decoding. Fields,
+captions, the Energy Bar lesson, color flight and eight still landscapes
+are drawn by the app. No network, WebView or extra runtime package is
+required by these lightweight drawings.
+
+## Earlier implementation notes
+
 This branch starts at current App main and carries forward the existing
 `org.ocfproject.ocf.labs` application identity and ProjectM native renderer.
 It does not modify an installed Preview/Play app or its app-private data. It
@@ -371,7 +396,7 @@ vendor-specific feature, medical/physiological claim or audio is required.
   All colors are optional symbolic visual choices.
 - **Auto / Detailed 3D / Simple:** the Auto view records only recent local
   frame-duration timings while actively animating; 8 of the latest 12
-  frames over 33 ms triggers a stable simple pose-aware stick display for
+  frames over 33 ms triggers a stable Simple display for
   the rest of the route, rather than oscillating or dropping the practice.
   A manual Detailed 3D override is available; an actual rendering failure
   still falls back. Simple needs no mesh decode or shaded triangles. Manual
@@ -490,12 +515,12 @@ package proof. No new release or signature is authorized by this draft.
 
 ### Refined CC0 humanoid checkpoint (subsequent source draft)
 
-The detailed renderer now selects the verified higher-fidelity
+This earlier checkpoint selected the verified higher-fidelity
 [MPFB-derived geometry](third-party/mpfb-humanoid/INTEGRATION.md) by default.
 The previous original procedural model and two-pose proof above describe
 the earlier source checkpoint, not the new default. Three distinct
 full-coverage neutral-satin poses, precise conceptual surface/internal
-chakra anchors, feet/crown convergence, and actual body-map stick fallback
+chakra anchors, feet/crown convergence, and the earlier body-map fallback
 are bound to the same scene/cue model. The exact supine asset is pre-posed;
 its single verified coordinate conversion prevents double rotation. The
 field adds soft convergence glows, direction-travelling trails and a
@@ -524,3 +549,13 @@ no-image/reduced-motion controls preserve independent sound and Focus
 selection. Source, package gates and installed-device validation are
 separate; this entry does not claim any new signed/public APK until
 release evidence exists.
+
+## Opal figures and guided practice
+
+1. Stillwater 3D renders the three Opal GLBs with a satin finish, pearl highlights and softer contours. Select an individual center to see its spiral, or use All centers for seven small rings. The anchors, named body regions, hand targets, REBAL cycle and Energy Bar clocks are shared with Stillwater.
+2. Detailed 3D in Flutter projects simplified versions of these same three meshes. Its lights are baked per vertex for the fixed camera. Simple and Auto keep the three offline pose illustrations. Saved pose, quality, speed, color and direction retain their existing meanings.
+3. In Guided Visualization, Automatic follows the typed Settle in, Relaxation, Resonant Tuning and Focus 10 entry blocks. Their foreground responds to the audio position. The selected landscape stays underneath. Switching that block's background off also hides its overlay. Existing Box and Energy Ball cues retain their own controls.
+4. Stars fills the gaps between verified cues. Nebula and Light Tunnel remain manual choices. All three skies use local artwork. Pausing holds the current frame, seeking selects a new frame and reduced motion selects a still composition. The visual clock never changes playback or adds narration.
+5. The 3D Energy Conversion Box displays localized names for its symbols and personalized shapes. The numbered selection strip shows the order and highlights the current object. A custom object name can differ from the inscription. Fullscreen hides the tray.
+
+For example, add Settle in and Relaxation to a Focus Journey, start playback, and open Guided Visualization with Automatic selected. Seek into Relaxation to see a horizontal body scan. Select Stars to keep a sky across the same interval, then return to Automatic to resume the scan at the current position.

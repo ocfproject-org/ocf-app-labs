@@ -1,6 +1,118 @@
 // OCF Android host adapter: the Flutter timeline is the only playback clock.
 // No native JavaScriptInterface, remote navigation or browser file downloads.
 let rendererStarted=false;
+
+// The gallery, the shape chooser and the selection strip share one text
+// treatment. User labels remain literal, including markup and RTL strings.
+function symbolName(value){
+  const name=document.createElement('bdi');
+  name.className='symbol-name';
+  name.textContent=value;
+  return name;
+}
+
+let traySizeObserver=null;
+let currentSymbol=null;
+let pickedSymbol=null;
+
+function installSymbolNames(){
+  const tray=$('chosenSymbols');
+  tray.setAttribute('aria-label',tr('chosen_symbols'));
+  // Only the available canvas height changes on the first/last selection
+  // or a line wrap. No second animation clock or viewport assumptions.
+  if(!traySizeObserver){
+    traySizeObserver=new ResizeObserver(()=>{resize();revealSelectedSymbol();});
+    traySizeObserver.observe(canvas);
+  }
+}
+
+function fillChosenPictures(){
+  for(const chip of $('chosenSymbols').children){
+    const image=chip.querySelector('img');
+    const src=thumbCache.get(catalog[Number(chip.dataset.index)]);
+    if(src&&!image.hasAttribute('src'))image.src=src;
+  }
+}
+
+function revealSelectedSymbol(){
+  const tray=$('chosenSymbols');
+  tray.hidden=!chosen.length||!$('custom').hidden;
+  if(tray.hidden||!tray.clientWidth)return;
+  const chip=tray.querySelector('[aria-current="true"]');
+  if(!chip)return;
+  const row=tray.getBoundingClientRect(),item=chip.getBoundingClientRect();
+  if(item.left<row.left+8)tray.scrollLeft-=row.left+8-item.left;
+  else if(item.right>row.right-8)tray.scrollLeft+=item.right-row.right+8;
+}
+
+function setCurrentSymbol(item){
+  if(item===currentSymbol)return;
+  currentSymbol=item;
+  for(const chip of $('chosenSymbols').children){
+    const active=item===catalog[Number(chip.dataset.index)];
+    chip.setAttribute('aria-current',String(active));
+  }
+  revealSelectedSymbol();
+}
+
+function syncSymbolNames(){
+  const tray=$('chosenSymbols'),gallery=$('gallery');
+  // References, not names, disambiguate two personal objects with the same
+  // label. A gallery thumbnail gets the same ordinal as the matching chip.
+  const previousCount=tray.childElementCount;
+  tray.replaceChildren();
+  for(const [i,tile] of [...gallery.children].entries()){
+    const order=chosen.indexOf(catalog[i]);
+    mark(tile,order!==-1);
+    tile.setAttribute('aria-label',itemLabel(catalog[i]));
+    if(order===-1)delete tile.dataset.order;
+    else tile.dataset.order=String(order+1);
+  }
+  for(const [position,item] of chosen.entries()){
+    const index=catalog.indexOf(item);
+    const button=document.createElement('button'),icon=new Image();
+    button.type='button';
+    button.dataset.index=String(index);
+    const rank=document.createElement('span');
+    rank.className='symbol-order';
+    rank.textContent=String(position+1);
+    icon.alt='';
+    button.append(rank,icon,symbolName(itemLabel(item)));
+    button.setAttribute('aria-label',
+      tr('show_symbol')+' · '+(position+1)+' · '+itemLabel(item));
+    // Reviewing an item must not remove it or restart playback.
+    button.onclick=()=>{
+      if($('symbols').hidden)selectPanel('symbols');
+      pickedSymbol=item;
+      if(manual)setCurrentSymbol(item);
+      const tile=gallery.children[index];
+      tile.focus({preventScroll:true});
+      tile.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    };
+    tray.append(button);
+  }
+  fillChosenPictures();
+  if(chosen.length>previousCount||!chosen.includes(pickedSymbol)){
+    pickedSymbol=chosen.at(-1)??null;
+  }
+  currentSymbol=null;
+  tray.hidden=!chosen.length||!$('custom').hidden;
+  if(manual)setCurrentSymbol(pickedSymbol);
+}
+
+// The authored scene supplies actual item progress for both hand placement
+// and timed practice. Only touch the DOM when the highlighted object changes.
+function syncPlayingSymbol(items){
+  if(!chosen.length)return;
+  const moving=items.findIndex(item=>item.progress>0&&item.progress<1);
+  if(moving!==-1)setCurrentSymbol(chosen[moving]);
+  else if(manual)setCurrentSymbol(pickedSymbol);
+  else{
+    const phase=Math.floor(u*(items.length+2.5))-1;
+    setCurrentSymbol(chosen[phase]??null);
+  }
+}
+
 let bridgeCommand=null, bridgeBusy=false, manualRevision=0, savedSnapshot='', incoming='', incomingKind='', incomingResult='idle';
 const bridgeModes=['trip','box'];
 function requestHost(command){
@@ -48,6 +160,7 @@ function installHex(id){
 }
 function embeddedSetup(initialMode,locale){
   applyVisualLocale(locale);
+  installSymbolNames();
   document.body.classList.remove('host-pending');document.body.classList.add('embedded');
   setMode(initialMode); durations[mode]=600; repeats[mode]=true;transport();
   $('chooseSkin').onclick=()=>requestHost('texture');

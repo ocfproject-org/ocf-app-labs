@@ -22,7 +22,7 @@ Rebuild the exact Android asset with
 The generator verifies ZIP and manifest digests, checks embedded mesh identities,
 applies narrow host adapter changes, and emits the runtime receipt. Exact
 handoff runtime SHA-256:
-`938622c902aaad3d78941367284becfdd9568ea69e75034c51de801aa1177323`.
+`4826431a67106b44db1de0187001afc1f6f6ed42fca7cc8549f390eaa9dbc952`.
 The APK admission scanner rejects the asset in ordinary builds and missing or
 changed assets in Labs. It also verifies the public source and template registry.
 
@@ -73,6 +73,21 @@ names are selected by stable ID. An explicitly edited personal label is
 stored verbatim (including an English name identical to a default), preserved
 by the optional boolean `customLabel` flag. Imported picture/texture pixels and
 initials are never translated or transmitted.
+
+## Reading symbol names
+
+In Symbols, each icon has a wrapping text label. Numbered badges match the
+selection order beneath the box. Swipe this strip to review all 13 slots.
+Tap a name to focus its matching tile, then tap the tile to remove it.
+Reviewing the name keeps the selection and timeline intact. The gold outline
+follows the symbol being placed. Emptying the box removes the strip. The
+object editor and fullscreen presentation hide it to preserve the preview.
+
+Each of the ten text-object shapes has a visible name. A personal object's
+label identifies it in the picker and the strip. Its inscription stays on
+the 3D object. Two identical names retain separate positions and actions.
+The browser fixture checks wrapping at 320 CSS pixels, all five languages,
+literal personal text, rotation, and selection after a save and restore.
 
 ## Expectation candidate verification
 
