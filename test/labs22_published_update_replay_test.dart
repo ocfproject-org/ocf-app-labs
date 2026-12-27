@@ -25,7 +25,7 @@ const target = 'v0.1.0-labs.22';
 
 Map<String, dynamic> published22() => jsonDecode(
   File('test/fixtures/labs22-public-release.json').readAsStringSync(),
-);
+) as Map<String, dynamic>;
 Map<String, dynamic> historic(int number) => {
   'tag_name': 'v0.1.0-labs.$number',
   'draft': false,
