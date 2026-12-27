@@ -1,6 +1,6 @@
 # OCF Labs visual practice — user guide
 
-**Verified visual baseline:** [0.1.0-labs.15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) (Android ARM64, build 5015). This separate experimental edition is even more bleeding edge than [regular OCF Preview](https://github.com/ocfproject-org/ocf-app/releases). Use Preview for ordinary practice. Labs is not distributed in Google Play, F-Droid or Apple/desktop stores. All visual fields, colors and body centers are optional symbolic teaching aids, not anatomical measurements, physical effects or medical claims. No ability to visualize an image is required.
+**Current public Labs release:** [0.1.0-labs.20](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.20) (signed Android ARM64, build 5020). **Earlier visual screenshot baseline:** [0.1.0-labs.15](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) (Android ARM64, build 5015). This separate experimental edition is even more bleeding edge than [regular OCF Preview](https://github.com/ocfproject-org/ocf-app/releases). Use Preview for ordinary practice. Labs is not distributed in Google Play, F-Droid or Apple/desktop stores. All visual fields, colors and body centers are optional symbolic teaching aids, not anatomical measurements, physical effects or medical claims. No ability to visualize an image is required.
 
 ## Install or update
 
@@ -17,6 +17,15 @@ Stop an active playback session and open **Play → Visual practice (Labs)**. Th
 - **Energy Ball**, **Energy Conversion Box**, **REBAL circulation**, **Seven chakra centers:** earlier standalone visual studies with simpler/alternative renderers. They remain available even when the richer 3D viewer is unsuitable.
 
 <img src="screenshots/labs15/visual-practice.png" alt="The actual Labs visual study selector" width="300">
+
+### New in Labs .20
+
+- **Focus 15 → 21:** choose an interactive seven-color guided flight with stars, clouds and ribbons. Set the duration (including 20 or 30 minutes), repeat, use full screen or reduced motion, and start at a selected stage. Audio remains independently selected; supported authored cue timestamps can drive visuals, but a movie preview is not a timed recording.
+- **Energy Conversion Box → Stillwater 3D style:** open the actual hinged chest and its personalization controls. Choose a finish or custom color/texture, select and place symbolic figures, rename/tint them, create local picture or initial medallions, and save or restore your private design. The lightweight box remains available. Do not share design exports accidentally: they may include your chosen local pictures.
+- **Paths · Guided backgrounds:** choose from eight interactive surroundings. Assign them by preparation or Focus cue, pin one continuously, select natural/rainbow/energy/custom/Follow Focus colors, set walking and water speeds independently, or use a stationary camera. The settings and map can be saved/restored. Audio and foreground visual practices remain independent.
+- The original [editable source kits and browser viewers](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.20) are public. Extract either kit and open its included HTML in a WebGL 2 browser offline; these silent viewers are not native desktop or TV builds.
+
+The final signed .20 was verified by a real public .16 in-app download, Android permission, Play Protect scan and installer on an isolated ARM64-compatible Android guest. It opened offline with the new routes. The native scene interactions were tested on .18/.19; physical Android performance remains unverified.
 
 ### Stillwater 3D
 
