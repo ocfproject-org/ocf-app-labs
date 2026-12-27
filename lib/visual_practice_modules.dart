@@ -1656,6 +1656,28 @@ Path _polygon(List<Offset> points) {
 Color _shade(Color c, double t) =>
     Color.lerp(c, t >= 0 ? Colors.white : Colors.black, t.abs())!;
 
+/// Block-bound closed chest illustration; no narration-phase lid timing is
+/// inferred. Existing private appearance preferences remain in use.
+class GuidedBlockBox extends StatelessWidget {
+  const GuidedBlockBox({
+    super.key,
+    required this.preferences,
+    required this.transparentBackground,
+  });
+  final BoxChoices preferences;
+  final bool transparentBackground;
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _BoxPainter(
+      preferences,
+      BoxStage.ready,
+      const AlwaysStoppedAnimation(0),
+      transparentBackground: transparentBackground,
+    ),
+    child: const SizedBox.expand(),
+  );
+}
+
 class _BoxPainter extends CustomPainter {
   _BoxPainter(this.prefs, this.stage, this.action,{this.transparentBackground=false}) : super(repaint: action);
   final BoxChoices prefs;

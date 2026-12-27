@@ -653,6 +653,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
 
   Future<void> _stopAudio() async {
     if (!_audioActive) return;
+    final wasFollowing = _usingAudioClock;
+    final lastPosition = _playback.positionMs;
     _audioTimer?.cancel();
     _audioTimer = null;
     try {
@@ -660,6 +662,12 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
       widget.audio?.changed();
     } catch (_) {}
     _audioActive = false;
+    if (wasFollowing && mounted) {
+      _pause();
+      _playback.seek(lastPosition);
+      _clock.value = lastPosition / _playback.track.durationMs;
+      _queue(force: true);
+    }
     if (mounted) setState(() {});
   }
 
@@ -748,7 +756,9 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     final f = _playback.frame;
     if (!_guided || !_ready || _lightweightOpen || f == null) return;
     final playing = _playback.playing;
-    final actualSeconds = f.positionMs / _playback.track.durationMs * _pacing.seconds;
+    final actualSeconds = _usingAudioClock
+        ? visualCyclePosition(_audioPosition, _pacing)
+        : _clock.value * _pacing.seconds;
     final shownSecond = actualSeconds.floor();
     if (force || shownSecond != _lastShownSecond) {
       _lastShownSecond = shownSecond;
@@ -925,7 +935,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     }
     final ms = (seconds / _pacing.seconds * _playback.track.durationMs).round();
     _playback.seek(ms);
-    _clock.value = ms / _playback.track.durationMs;
+    _clock.value = (seconds / _pacing.seconds).clamp(0.0, 1.0).toDouble();
     if (_running && !_clock.isCompleted) _clock.forward();
     _queue(force: true);
     setState(() {});
@@ -1281,8 +1291,12 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                                             ? _audioState ==
                                                   PlaybackState.playing
                                             : _running)
-                                        ? pacingCopy(context, 'Pause visuals', 'Pausar visuales', 'Pausar visuais', 'Pause visuelle', '暂停画面')
-                                        : pacingCopy(context, 'Play visuals', 'Iniciar visuales', 'Iniciar visuais', 'Lancer les visuels', '播放画面'),
+                                        ? (_usingAudioClock
+                                            ? pacingCopy(context, 'Pause audio and visuals', 'Pausar audio y visuales', 'Pausar áudio e visuais', 'Mettre en pause son et visuels', '暂停音频和画面')
+                                            : pacingCopy(context, 'Pause visuals', 'Pausar visuales', 'Pausar visuais', 'Pause visuelle', '暂停画面'))
+                                        : (_usingAudioClock
+                                            ? pacingCopy(context, 'Resume audio and visuals', 'Reanudar audio y visuales', 'Retomar áudio e visuais', 'Reprendre son et visuels', '继续音频和画面')
+                                            : pacingCopy(context, 'Play visuals', 'Iniciar visuales', 'Iniciar visuais', 'Lancer les visuels', '播放画面')),
                                   ),
                                 ),
                                 OutlinedButton(
@@ -1308,7 +1322,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                                 onChanged: _setFollowAudioClock,
                               ),
                             if (!_full) Text(
-                              t(
+                              pacingCopy(
+                                context,
                                 _usingAudioClock
                                     ? 'Original visual example follows the chosen practice cycle on the audio session clock. It is not timestamp-matched to a recording; audio continues independently.'
                                     : 'Self-paced visual cycle. Choose Audio settings and Play optional audio to listen too; no recording sync is available.',
@@ -1321,6 +1336,9 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                                 _usingAudioClock
                                     ? 'L’exemple visuel suit le cycle choisi selon l’horloge audio. Il ne correspond pas aux repères d’un enregistrement ; le son continue indépendamment.'
                                     : 'Cycle visuel à votre rythme. Choisissez Réglages audio puis Lire le son facultatif pour écouter ; pas de synchronisation avec un enregistrement.',
+                                _usingAudioClock
+                                    ? '原始视觉示例跟随音频播放时钟上的自选练习循环。它不匹配录音提示时间；音频独立继续。'
+                                    : '自主节奏视觉循环。选择音频设置并播放可选音频即可同时聆听；不支持录音同步。',
                               ),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
@@ -1339,11 +1357,13 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                                 'Voltar à visualização manual',
                                 'Revenir à la vue manuelle',
                               )
-                            : t(
+                            : pacingCopy(
+                                context,
                                 'Choose guided visual practice',
                                 'Elegir práctica visual guiada',
                                 'Escolher prática visual guiada',
                                 'Choisir une pratique visuelle guidée',
+                                '选择引导视觉练习',
                               ),
                       ),
                     ),

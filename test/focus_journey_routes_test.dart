@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/guided_playback.dart';
 import 'package:ocf_preview/focus_journey.dart';
 import 'package:ocf_preview/focus_journey_files.dart';
 import 'package:ocf_preview/focus_journey_library.dart';
@@ -462,6 +463,7 @@ void main() {
               onThemeChanged: null,
               welcome: welcome,
               stereoPrompt: stereo,
+              visualPracticeLabs: true,
             ),
             const Locale('en'),
           ),
@@ -565,6 +567,28 @@ void main() {
         () => find.text(en.playerRestart).evaluate().isNotEmpty,
         'native Now Playing',
       );
+      await _tap(t, find.byKey(const Key('now-playing-guided-visualization')));
+      await _until(
+        t,
+        () => find.byKey(const Key('guided-current-block')).evaluate().isNotEmpty,
+        'actual Now Playing guided visualization',
+      );
+      expect(engine.state, PlaybackState.playing);
+      expect(find.text('Settle in'), findsOneWidget);
+      await t.pageBack();
+      // Wait for the guided route's outgoing modal barrier to be disposed,
+      // not just the underlying Now Playing label becoming visible.
+      await _until(
+        t,
+        () => find.byType(GuidedPlaybackPage, skipOffstage: false).evaluate().isEmpty,
+        'guided visualization route fully removed',
+      );
+      await _until(
+        t,
+        () => find.text(en.playerRestart).evaluate().isNotEmpty,
+        'return from guided visualization',
+      );
+      expect(engine.state, PlaybackState.playing);
       await _tap(t, find.text(en.playerRestart));
       await _until(
         t,

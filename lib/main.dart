@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_identity.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
+import 'guided_playback.dart';
 import 'visual_practice_modules.dart';
 import 'energy_bar_audio.dart';
 import 'stillwater_labs.dart' show stillwaterLabsBuild;
@@ -609,6 +610,7 @@ class _ListeningPageState extends State<ListeningPage>
   OfficialTransfer? _artworkTransfer;
   Uint8List? _playingArtwork;
   CustomPresentation? _playingCustom;
+  GuidedPlaybackPlan? _playingGuidedTimeline;
   Future<Uint8List?>? _generatedCover;
 
   OfficialFocusBed? _playingQuickFocusBed;
@@ -628,6 +630,7 @@ class _ListeningPageState extends State<ListeningPage>
     _artworkTransfer = null;
     _playingArtwork = null;
     _playingCustom = null;
+    _playingGuidedTimeline = null;
     _generatedCover = null;
   }
 
@@ -2160,6 +2163,11 @@ class _ListeningPageState extends State<ListeningPage>
       _playingBackgroundTitle = backgroundTitle;
       final custom = CustomPresentation.fromTimeline(chosen, plan.durations);
       _playingCustom = custom;
+      if (widget.visualPracticeLabs) {
+        _playingGuidedTimeline = GuidedPlaybackPlan.fromTimeline(
+          chosen, plan.durations, plan.stop,
+        );
+      }
       _playingArtwork = selection.artwork;
       if (_playingArtwork == null) {
         _generatedCover = custom
@@ -3916,6 +3924,53 @@ class _ListeningPageState extends State<ListeningPage>
     });
   }
 
+  Future<void> _openGuidedPlayback() async {
+    final library = _library;
+    final plan = _playingGuidedTimeline;
+    final engine = _engine;
+    if (!widget.visualPracticeLabs || library == null || engine == null) return;
+    if (plan == null) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(guidedPlaybackTitle(context)),
+          content: Text(guidedPlaybackUnavailable(context)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(MaterialLocalizations.of(context).okButtonLabel),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'now-playing/guided-visualization'),
+        builder: (_) => GuidedPlaybackPage(
+          root: library.root,
+          plan: plan,
+          readTransport: () {
+            final same = identical(_playingGuidedTimeline, plan) && identical(_engine, engine);
+            final active = same && _hasPlayback(engine.state);
+            return (
+              seconds: active ? engine.timelineElapsed : 0.0,
+              active: active,
+              playing: active && engine.state == PlaybackState.playing,
+            );
+          },
+          onToggle: () {
+            if (identical(_playingGuidedTimeline, plan) &&
+                identical(_engine, engine) && _hasPlayback(engine.state)) {
+              _toggleActive();
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildNowPlaying() {
     final l10n = ocfStrings(context);
     final mode = PlaybackCopy(l10n).playbackMode(_playingMode);
@@ -3935,6 +3990,13 @@ class _ListeningPageState extends State<ListeningPage>
     final timer = timerSeconds <= 0
         ? null
         : '${timerSeconds ~/ 60}:${(timerSeconds % 60).toString().padLeft(2, '0')}';
+    final showGuided = widget.visualPracticeLabs && _hasPlayback(_state);
+    final showEyesOpen = canShowEyesOpen(
+      isAndroid: Platform.isAndroid,
+      hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,
+      hasAudioEngine: _engine != null,
+      hasPlayback: _hasPlayback(_state),
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.nowPlaying),
@@ -3981,13 +4043,18 @@ class _ListeningPageState extends State<ListeningPage>
                     : (v) => _changeQuickLevel(v, primary: false),
               )
             : null,
-        extraControls: canShowEyesOpen(
-          isAndroid: Platform.isAndroid,
-          hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,
-          hasAudioEngine: _engine != null,
-          hasPlayback: _hasPlayback(_state),
-        )
-            ? Padding(
+        extraControls: !showGuided && !showEyesOpen ? null : Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showGuided)
+              OutlinedButton.icon(
+                key: const Key('now-playing-guided-visualization'),
+                onPressed: _preparing ? null : _openGuidedPlayback,
+                icon: const Icon(Icons.auto_awesome),
+                label: Text(guidedPlaybackTitle(context)),
+              ),
+            if (showEyesOpen)
+              Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: LabsProjectMInline(
                   audioPlaying: _state == PlaybackState.playing,
@@ -4011,8 +4078,9 @@ class _ListeningPageState extends State<ListeningPage>
                     );
                   },
                 ),
-              )
-            : null,
+              ),
+          ],
+        ),
         timerLabel: wallTimer ??
             (timer == null
                 ? null

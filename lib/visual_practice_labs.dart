@@ -1049,6 +1049,44 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
   }
 }
 
+/// Block-bound illustration. It deliberately does not invent expansion or
+/// withdrawal phases for a recording whose actual phase timestamps are absent.
+class GuidedBlockEnergyBall extends StatelessWidget {
+  const GuidedBlockEnergyBall({
+    super.key,
+    required this.preferences,
+    required this.elapsedSeconds,
+    required this.playing,
+    required this.reducedMotion,
+    required this.transparentBackground,
+  });
+  final VisualPracticePreferences preferences;
+  final double elapsedSeconds;
+  final bool playing, reducedMotion, transparentBackground;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: elapsedSeconds),
+    // Smooth ordinary transport samples; paused frames settle immediately.
+    // Block selection itself is taken from the exact native seek position.
+    duration: playing && !reducedMotion && preferences.motion
+        ? const Duration(milliseconds: 150)
+        : Duration.zero,
+    builder: (_, seconds, _) => CustomPaint(
+      painter: _BallPainter(
+        preferences,
+        const AlwaysStoppedAnimation(1),
+        AlwaysStoppedAnimation(
+          reducedMotion || !preferences.motion ? 0 : (seconds / 20) % 1,
+        ),
+        BallVisualStage.retained,
+        transparentBackground: transparentBackground,
+      ),
+      child: const SizedBox.expand(),
+    ),
+  );
+}
+
 /// Stylized, low-cost 2D projection of one surrounding sphere, not a handheld
 /// object. Uses only bounded procedural canvas primitives and no GPU compute.
 class _BallPainter extends CustomPainter {
