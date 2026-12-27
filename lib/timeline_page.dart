@@ -16,6 +16,7 @@ import 'mix.dart';
 import 'recording_removal.dart';
 import 'session_page.dart';
 import 'timeline.dart';
+import 'guided_visual_slots.dart';
 import 'template_origin.dart';
 import 'navigation_path.dart';
 import 'official_focus_beds.dart';
@@ -315,6 +316,12 @@ class _TimelinePageState extends State<TimelinePage> {
         if (open != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
+              // Labs inherits the same action snackbar behavior as Preview.
+              // Do not let a persistent save message obscure player controls.
+              persist: false,
+              duration: Duration(
+                seconds: MediaQuery.accessibleNavigationOf(context) ? 12 : 6,
+              ),
               content: Text(l10n.savedSessionsConfirmation),
               action: SnackBarAction(
                 label: l10n.savedSessionsTitle,
@@ -1461,7 +1468,19 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         tailFrames: !widget.contentOnly && _fit ? _parseTime(_tail.text) : 0,
       );
       if (!widget.contentOnly) block.resolveFrames(widget.media);
-      Navigator.of(context).pop((block: block, addToOrder: addToOrder));
+      Navigator.of(context).pop((
+        block: widget.initial == null
+            ? block
+            : withGuidedFocusLevel(
+                withGuidedPreparationSlot(block, guidedPreparationSlot(widget.initial!)),
+                // Retain the original explicit Journey hold only if its
+                // typed Focus selection was not changed in the editor.
+                block.focusLevel == widget.initial!.focusLevel
+                    ? guidedFocusLevel(widget.initial!)
+                    : null,
+              ),
+        addToOrder: addToOrder,
+      ));
     } on FormatException catch (e) {
       setState(
         () =>
