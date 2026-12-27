@@ -196,6 +196,27 @@ bool isVisualFocusBed(
     (officialBedKeys.contains(audio.key) &&
         isGenericBed(audio, acceptedTakeKeys: acceptedTakeKeys));
 
+/// File imports can return an existing content-addressed Library row with its
+/// original role. Do not silently save a choice that the playback resolver
+/// would subsequently reject, or rewrite the user's existing media role.
+bool isVisualAudioChoice(
+  LocalAudio audio,
+  MediaRole requested,
+  Set<String> acceptedTakeKeys,
+  Set<String> officialBedKeys,
+) => switch (requested) {
+  MediaRole.signalBed => isVisualFocusBed(
+    audio,
+    acceptedTakeKeys,
+    officialBedKeys,
+  ),
+  MediaRole.narration => isOrdinaryNarration(
+    audio,
+    acceptedTakeKeys: acceptedTakeKeys,
+  ),
+  _ => false,
+};
+
 Future<List<OfficialFocusBed>> visualOfficialBeds() async {
   try {
     return await loadQuickPlayFocusBeds();
@@ -226,7 +247,7 @@ resolveVisualAudioForPlayback(
       .firstOrNull;
   if (pinned != null) {
     final bed = resolved.bed!;
-    if (!library.isStandalone(bed) ||
+    if ((bed.role == MediaRole.ambience && !library.isStandalone(bed)) ||
         await File(library.pathOf(bed)).length() != pinned.bytes ||
         (bed.seconds - pinned.seconds).abs() > .005) {
       throw const FormatException(
@@ -385,7 +406,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
   late double _bedGain = widget.initial.bedGain,
       _narrationGain = widget.initial.narrationGain;
   late int _duration = widget.initial.durationSeconds;
-  bool _busy = true, _saving = false, _missing = false;
+  bool _busy = true, _saving = false, _missing = false, _roleConflict = false;
   @override
   void initState() {
     super.initState();
@@ -420,7 +441,8 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
 
   Iterable<LocalAudio> get _beds => _media.where(
     (x) =>
-        isVisualFocusBed(x, widget.access.acceptedTakeKeys, _officialBedKeys),
+        isVisualFocusBed(x, widget.access.acceptedTakeKeys, _officialBedKeys) &&
+        (x.role != MediaRole.ambience || widget.access.library.isStandalone(x)),
   );
   Iterable<LocalAudio> get _narrations => _media.where(
     (x) => isOrdinaryNarration(
@@ -439,7 +461,21 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
   Future<AudioSourceChoice<LocalAudio>?> _file(MediaRole role) async {
     final audio = await widget.access.library.pickAndImport(role);
     if (!mounted || audio == null) return null;
-    setState(() => _include(audio));
+    if (!isVisualAudioChoice(
+          audio,
+          role,
+          widget.access.acceptedTakeKeys,
+          _officialBedKeys,
+        ) ||
+        (audio.role == MediaRole.ambience &&
+            !widget.access.library.isStandalone(audio))) {
+      setState(() => _roleConflict = true);
+      return null;
+    }
+    setState(() {
+      _roleConflict = false;
+      _include(audio);
+    });
     return _choice(audio, AudioSourceKind.file);
   }
 
@@ -533,6 +569,15 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
                 'Une source enregistrée est indisponible ou les réglages n’ont pas été enregistrés. Sélectionnez à nouveau.',
               ),
             ),
+          if (_roleConflict)
+            Text(
+              t(
+                'This file already exists in Library with a different audio role. Choose an eligible sound bed or narration. Your existing file was not changed.',
+                'Este archivo ya existe en la biblioteca con otra función de audio. Elige una base o narración compatible. No se cambió el archivo existente.',
+                'Este arquivo já existe na Biblioteca com outra função de áudio. Escolha uma base ou narração compatível. O arquivo existente não foi alterado.',
+                'Ce fichier existe déjà dans la bibliothèque avec un autre rôle audio. Choisissez un fond sonore ou une narration compatible. Le fichier existant n’a pas été modifié.',
+              ),
+            ),
           AudioSourceChooser<LocalAudio>(
             key: const Key('energy-bar-bed-source'),
             label: t(
@@ -550,7 +595,10 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
               choose(_choice(audio, AudioSourceKind.preset));
             }),
             chooseFile: () => _file(MediaRole.signalBed),
-            onChanged: (x) => setState(() => _bed = x?.value),
+            onChanged: (x) => setState(() {
+              _bed = x?.value;
+              _roleConflict = false;
+            }),
           ),
           if (_bed != null) ...[
             Text('${copy.quickFocusBedVolume}: ${levelDisplay(_bedGain)}'),
@@ -573,7 +621,10 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
             allowNone: true,
             enabled: !_busy && !_saving,
             chooseFile: () => _file(MediaRole.narration),
-            onChanged: (x) => setState(() => _narration = x?.value),
+            onChanged: (x) => setState(() {
+              _narration = x?.value;
+              _roleConflict = false;
+            }),
           ),
           if (_narration != null) ...[
             Text(
