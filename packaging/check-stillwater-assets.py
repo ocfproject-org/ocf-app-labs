@@ -8,6 +8,7 @@ import base64
 import hashlib
 import json
 import re
+import struct
 
 def require(condition,message="Stillwater asset admission rejected"):
     if not condition: raise AssertionError(message)
@@ -44,6 +45,35 @@ def check(root:Path,apk:Path,present:bool):
         require(set(assets)=={'seated','standing','supine'})
         for pose,b64 in assets.items():
             require(sha(base64.b64decode(b64,validate=True))==receipt['reviewed_source_sha256'][f'models/{pose}.glb'])
+        if 'opal' in receipt:
+            opal_root=root/'docs/third-party/opal'
+            source=json.loads((opal_root/'receipt.json').read_text())
+            require(source['kit_sha256']=='9467fbbec2d326297d72709dc531948a285ef61ddd80888dc85a26c53d5c6d8e')
+            require(source['base_revision']=='be060d6129b248232eb005b8cd86f878dc150fab' and source['user_authorized_public_authored_source'] is True)
+            for name,digest in source['source_files_sha256'].items():
+                relative=PurePosixPath(name)
+                require(not relative.is_absolute() and '..' not in relative.parts)
+                item=opal_root/name
+                require(item.is_file() and not item.is_symlink() and item.resolve().is_relative_to(opal_root.resolve()))
+                require(sha(item.read_bytes())==digest, 'Opal public source differs: '+name)
+            anchors_raw=(opal_root/'models/anchors.json').read_bytes()
+            require(sha(anchors_raw)==receipt['reviewed_source_sha256']['models/anchors.json'])
+            require(sha((opal_root/'build/opal.glsl').read_bytes())==receipt['opal']['shader_sha256'])
+            anchors=json.loads(anchors_raw)['poses']
+            require(set(anchors)==set(assets))
+            for pose,b64 in assets.items():
+                raw=base64.b64decode(b64,validate=True)
+                require(raw==(opal_root/'models'/f'{pose}.glb').read_bytes())
+                magic,version,total,size,tag=struct.unpack_from('<4sIII4s',raw)
+                require(magic==b'glTF' and version==2 and total==len(raw) and tag==b'JSON')
+                document=json.loads(raw[20:20+size]); frame=anchors[pose]
+                require(document['nodes'][0]['extras']==frame['frame'])
+                nodes={n['name']:n for n in document['nodes'][1:] if 'mesh' not in n}
+                require(len(nodes)==63 and set(nodes)==set(frame['points']))
+                require(sum(name.startswith('chakra-') for name in nodes)==7)
+                for name,node in nodes.items():
+                    require(len(node['translation'])==3 and dict(node['extras'],position=node['translation'])==frame['points'][name])
+            print('Exact three sculpted Opal GLBs and all 189 attachment anchors verified against public source.')
         if 'energy_bar' in receipt:
             e=receipt['energy_bar']
             require(e['kit_sha256']=='ac3d6ef1a8b25f2c019c96e2bb52b4f8c2c93a059f28840a0009858e6b9183b1')

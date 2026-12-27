@@ -11,6 +11,10 @@ root=$1 archive=$2 format=$3 channel=$4 revision=$5 version=$6 code=$7 digest=$8
 [[ $revision =~ ^[0-9a-f]{40}$ && $digest =~ ^[0-9a-f]{64}$ ]]
 [[ $code =~ ^[1-9][0-9]{0,8}$ ]]
 case "$channel:$format" in github-preview:apk|play:aab|private-labs:apk) ;; *) exit 2 ;; esac
+lightweight_args=()
+if [[ $channel == private-labs ]]; then lightweight_args=(--expect-present); fi
+python3 "$root/packaging/check-lightweight-assets.py" "$root" "$archive" "${lightweight_args[@]}"
+
 python3 "$root/packaging/regular-locale-payload.py" --channel "$channel" \
   --app-revision "$revision" --version-name "$version" --version-code "$code" \
   verify --archive-format "$format" "$archive"

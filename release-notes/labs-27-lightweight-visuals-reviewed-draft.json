@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "version": "0.1.0-labs.27",
+  "title": "0.1.0-labs.27 — public experimental prerelease",
+  "source_sha256": "b09524e2d066fb52b71934c5120f6af0466b38b15f2f55c50c2548994c26a478",
+  "blocks": [
+    "Experimental Labs. Use regular OCF Preview for normal use.",
+    "New features",
+    "• Auto and Simple now share three offline seated, standing and lying illustrations with aligned seven-center landmarks. Detailed 3D, saved colors, abstract and no-image choices remain available.",
+    "• REBAL completes a circuit every 12 seconds at 1× independently of the practice duration. Speed and direction remain adjustable; the guided overlay shares one Energy Ball figure without drawing a duplicate.",
+    "• Overall Volume remains visible during visual practice playback, including full screen. Open Live audio mix and expand Individual audio levels to adjust the three separate sources; the sliders start collapsed and adjustments do not restart playback.",
+    "• Stillwater 3D and Detailed 3D now use sculpted seated, standing and lying Opal bodies, with softer facial contours, indigo satin and matching 63 attachment points per pose. Seven centers use small rings, and an individually selected center retains its 3D spiral.",
+    "• Guided Visualization now depicts Settle in, Relaxation, Resonant Tuning and Focus 10 entry from their typed blocks over the assigned landscape. Pause and seek follow the existing audio transport; no new recording timing is inferred. Unguided gaps use Stars, with Nebula and Light Tunnel available manually and still frames for reduced motion.",
+    "• The 3D Energy Conversion Box now labels all thirteen symbols and ten personal shapes. Numbered selection chips identify the active object; names remain separate from inscriptions and the tray hides during editing and immersive fullscreen.",
+    "Fixes",
+    "• Improves the hinged lightweight box, Energy Bar lesson, Focus 15 to 21 flight, and eight distinct still landscapes. Pause, seek, reduced motion, background colors, and existing local preferences remain available.",
+    "• All six pose and sky WebPs are bundled offline only in Labs. Original Opal models and anchor source remain available in the repository but raw model and video files are not packaged. Existing personal designs, source selections and saved preferences are retained.",
+    "Verification",
+    "• See this release's exact package and Android test evidence. Physical-device performance is reported separately."
+  ],
+  "status": "Source-level reviewed notes; exact packaged and Android acceptance recorded in the release verification separately.",
+  "locales": {
+    "es": {
+      "title": "0.1.0-labs.27 — prelanzamiento experimental público",
+      "source_sha256": "b09524e2d066fb52b71934c5120f6af0466b38b15f2f55c50c2548994c26a478",
+      "blocks": [
+        "Labs experimental. Usa OCF Preview normal para el uso habitual.",
+        "Novedades",
+        "• Auto y Simple comparten tres ilustraciones sin conexión de las posturas sentada, de pie y tumbada, con los siete centros alineados. Se conservan 3D detallado, los colores guardados, la vista abstracta y la opción sin imagen.",
+        "• REBAL completa un circuito cada 12 segundos a 1×, independientemente de la duración de la práctica. Se pueden ajustar la velocidad y la dirección; la superposición guiada utiliza una sola figura de la Bola de energía sin duplicarla.",
+        "• El volumen general permanece visible durante la reproducción de la práctica visual, incluso en pantalla completa. Abre la mezcla de audio en directo y despliega los niveles de audio individuales para ajustar las tres fuentes; los controles están plegados al principio y los ajustes no reinician la reproducción.",
+        "• Stillwater 3D y 3D detallado utilizan ahora los cuerpos Opal esculpidos en posturas sentada, de pie y tumbada, con facciones más suaves, satén índigo y 63 puntos de anclaje por postura. Los siete centros muestran anillos pequeños y el centro seleccionado conserva su espiral 3D.",
+        "• La visualización guiada representa ahora Acomodarse, Relajación, Sintonización resonante y Entrada a Focus 10 a partir de sus bloques tipados sobre el paisaje asignado. La pausa y la búsqueda siguen la reproducción existente; no se deducen nuevos tiempos de las grabaciones. Los intervalos sin guía muestran Estrellas, con Nebulosa y Túnel de luz disponibles manualmente e imágenes fijas para movimiento reducido.",
+        "• La Caja de conversión de energía 3D identifica los trece símbolos y las diez formas personales. Las fichas numeradas señalan el objeto activo; sus nombres siguen separados de las inscripciones y la bandeja se oculta durante la edición y la pantalla completa inmersiva.",
+        "Correcciones",
+        "• Mejora la caja ligera con bisagras, la lección de la Barra de energía, el vuelo de Focus 15 a 21 y ocho paisajes estáticos distintos. Se conservan la pausa, la búsqueda, el movimiento reducido, los colores de fondo y las preferencias locales.",
+        "• Los seis WebP de posturas y cielos se incluyen sin conexión solo en Labs. Los modelos Opal originales y los puntos de anclaje siguen disponibles en el repositorio; los archivos de modelos y vídeo no se empaquetan. Se conservan los diseños personales, las selecciones de audio y las preferencias guardadas.",
+        "Verificación",
+        "• Consulta las pruebas del paquete exacto y de Android de esta versión. El rendimiento en dispositivos físicos se informa por separado."
+      ]
+    },
+    "pt-BR": {
+      "title": "0.1.0-labs.27 — pré-lançamento experimental público",
+      "source_sha256": "b09524e2d066fb52b71934c5120f6af0466b38b15f2f55c50c2548994c26a478",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Novidades",
+        "• Auto e Simples passam a compartilhar três ilustrações offline das posturas sentada, em pé e deitada, com os sete centros alinhados. As opções 3D detalhado, cores salvas, visual abstrato e sem imagem continuam disponíveis.",
+        "• O REBAL completa um circuito a cada 12 segundos em 1×, independentemente da duração da prática. Velocidade e direção continuam ajustáveis; a sobreposição guiada compartilha uma única figura da Bola de energia, sem duplicá-la.",
+        "• O volume geral permanece visível durante a reprodução da prática visual, inclusive em tela cheia. Abra a mixagem de áudio ao vivo e expanda os níveis de áudio individuais para ajustar as três fontes; os controles começam recolhidos e os ajustes não reiniciam a reprodução.",
+        "• Stillwater 3D e 3D detalhado agora usam os corpos Opal esculpidos nas posturas sentada, em pé e deitada, com traços faciais suaves, cetim índigo e 63 pontos de ancoragem por postura. Os sete centros exibem pequenos anéis e o centro selecionado mantém sua espiral 3D.",
+        "• A visualização guiada agora representa Acomodação, Relaxamento, Sintonia ressonante e Entrada em Focus 10 a partir dos blocos tipados sobre a paisagem atribuída. Pausa e busca acompanham a reprodução existente; não são inferidos novos tempos de gravação. Intervalos não guiados usam Estrelas, com Nebulosa e Túnel de luz disponíveis manualmente e quadros estáticos para movimento reduzido.",
+        "• A Caixa de conversão de energia 3D agora identifica os treze símbolos e as dez formas pessoais. Fichas numeradas identificam o objeto ativo; os nomes continuam separados das inscrições e a bandeja se oculta durante a edição e a tela cheia imersiva.",
+        "Correções",
+        "• Melhora a caixa leve com dobradiça, a lição da Barra de energia, o voo de Focus 15 a 21 e oito paisagens estáticas distintas. Pausa, busca, movimento reduzido, cores de fundo e preferências locais continuam disponíveis.",
+        "• Os seis WebPs de posturas e céus são incluídos offline somente no Labs. Os modelos Opal originais e os pontos de ancoragem estão disponíveis no repositório, mas arquivos brutos de modelos e vídeo não são empacotados. Projetos pessoais, escolhas de áudio e preferências salvas são preservados.",
+        "Verificação",
+        "• Consulte as evidências do pacote exato e dos testes Android desta versão. O desempenho em dispositivos físicos é informado separadamente."
+      ]
+    },
+    "fr": {
+      "title": "0.1.0-labs.27 — préversion expérimentale publique",
+      "source_sha256": "b09524e2d066fb52b71934c5120f6af0466b38b15f2f55c50c2548994c26a478",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Nouveautés",
+        "• Auto et Simple partagent désormais trois illustrations hors ligne des postures assise, debout et allongée, avec les sept centres alignés. Le mode 3D détaillé, les couleurs enregistrées, la représentation abstraite et l'option sans image restent disponibles.",
+        "• Le REBAL effectue un circuit toutes les 12 secondes à 1×, quelle que soit la durée de la pratique. La vitesse et le sens restent réglables ; la superposition guidée utilise une seule figure de la Boule d'énergie sans la dupliquer.",
+        "• Le volume général reste visible durant la lecture de la pratique visuelle, même en plein écran. Ouvrez le mixage audio en direct et déployez les niveaux audio individuels pour régler les trois sources ; les commandes sont repliées au départ et les réglages ne relancent pas la lecture.",
+        "• Stillwater 3D et 3D détaillée utilisent désormais les corps Opal sculptés assis, debout et allongés, avec des traits plus doux, un satin indigo et 63 points d’ancrage par posture. Les sept centres présentent de petits anneaux et le centre sélectionné conserve sa spirale 3D.",
+        "• La visualisation guidée représente désormais Installation, Relaxation, Accordage résonant et Entrée dans Focus 10 depuis leurs blocs typés sur le paysage attribué. La pause et le déplacement suivent la lecture existante ; aucun nouveau repère temporel d’enregistrement n’est déduit. Les intervalles non guidés utilisent Étoiles, avec Nébuleuse et Tunnel de lumière disponibles manuellement et des images fixes en mouvement réduit.",
+        "• La boîte de conversion énergétique 3D identifie les treize symboles et les dix formes personnelles. Des pastilles numérotées désignent l’objet actif ; les noms restent distincts des inscriptions et le plateau est masqué pendant l’édition et le plein écran immersif.",
+        "Corrections",
+        "• Améliore la boîte légère à charnière, la leçon de la Barre d'énergie, le vol de Focus 15 à 21 et huit paysages fixes distincts. La pause, la navigation temporelle, le mouvement réduit, les couleurs d'arrière-plan et les préférences locales sont conservés.",
+        "• Les six WebP des postures et ciels sont inclus hors connexion uniquement dans Labs. Les modèles Opal originaux et les points d’ancrage sont disponibles dans le dépôt, sans fichiers bruts de modèles ou vidéos dans le paquet. Les créations personnelles, les choix audio et les préférences enregistrées sont conservés.",
+        "Vérification",
+        "• Consultez les preuves du paquet exact et des tests Android de cette version. Les performances sur appareil physique sont indiquées séparément."
+      ]
+    },
+    "zh-Hans": {
+      "title": "0.1.0-labs.27 — 公开实验预发行版",
+      "source_sha256": "b09524e2d066fb52b71934c5120f6af0466b38b15f2f55c50c2548994c26a478",
+      "blocks": [
+        "实验性 Labs。日常使用请使用普通 OCF Preview。",
+        "新增功能",
+        "• 自动和简易模式现在共享三幅离线坐姿、站姿和平躺插图，七个能量中心位置一致。详细三维模式、已保存颜色、抽象显示及无图像选项继续保留。",
+        "• REBAL 在 1× 速度时每 12 秒完成一次循环，不受练习总时长影响。速度和方向仍可调整；引导叠加层共用能量球中的同一个人物，不会重复绘制。",
+        "• 可视化练习播放期间（包括全屏）总音量始终可见。打开实时音频混音并展开独立音频音量，即可调节三个独立音源；滑块默认收起，调整不会重新启动播放。",
+        "• Stillwater 3D 和精细 3D 现使用雕塑化的 Opal 坐姿、站姿及卧姿人体，采用更柔和的面部轮廓和靛蓝缎面，每种姿态配有 63 个匹配的锚点。七个能量中心显示小环，单独选中的中心保留 3D 螺旋。",
+        "• 引导可视化现根据已标记的片段，在指定背景上展示安顿、放松、共振调谐及进入 Focus 10。暂停和跳转遵循现有音频进度，不推断新的录音时间点。无引导间隙使用星空，也可手动选择星云和光之隧道；减少动态效果时使用静止画面。",
+        "• 3D 能量转换箱现标记全部 13 个符号和 10 种个性形状。带编号的选择标签标识当前物品，名称与铭文保持独立，编辑和沉浸式全屏时隐藏托盘。",
+        "修复",
+        "• 改进带铰链的轻量版能量转换箱、能量棒课程、Focus 15 至 21 飞行以及八种独特的静态背景。继续支持暂停、跳转、减少动态效果、背景颜色及现有本地偏好。",
+        "• 六张姿态和天空 WebP 图片仅随 Labs 离线提供。原始 Opal 模型与锚点源文件在代码仓库中可用，但应用包不包含原始模型或视频文件。保留个人设计、音源选择及已保存的偏好。",
+        "验证",
+        "• 请参阅本版本的确切安装包和 Android 测试证据。实际设备性能单独报告。"
+      ]
+    }
+  }
+}

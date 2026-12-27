@@ -24,10 +24,24 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
-    - assets/labs/poses/seated.webp
-    - assets/labs/poses/standing.webp
-    - assets/labs/poses/supine.webp
-    - assets/labs/cosmos/
+    - path: assets/labs/cosmos/lightTunnel.webp
+      flavors:
+        - ocf-labs
+    - path: assets/labs/cosmos/nebula.webp
+      flavors:
+        - ocf-labs
+    - path: assets/labs/cosmos/stars.webp
+      flavors:
+        - ocf-labs
+    - path: assets/labs/poses/seated.webp
+      flavors:
+        - ocf-labs
+    - path: assets/labs/poses/standing.webp
+      flavors:
+        - ocf-labs
+    - path: assets/labs/poses/supine.webp
+      flavors:
+        - ocf-labs
     - CHANGELOG.md
     - assets/help/release-notes-es.json
     - assets/help/release-notes-pt-BR.json

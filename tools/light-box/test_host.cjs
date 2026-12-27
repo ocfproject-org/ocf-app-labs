@@ -168,6 +168,40 @@ const {chromium}=require('playwright');
   assert.deepEqual(roundTrip.chosen,[12,14,6,13,11]);
   assert.deepEqual(roundTrip.catalog[12],upgraded.catalog[12]);
   assert.equal(roundTrip.catalog.length,15);
+  // Combined migration/locale/playback witness: the old slot12 personal item
+  // remains different from newly inserted built-in Expectations at index12.
+  const combined=structuredClone(upgraded);
+  combined.catalog[12].label='Expectations';
+  combined.catalog[12].customLabel=false;
+  const oldPersonal=combined.catalog[13];
+  oldPersonal.label='Old keys';oldPersonal.shape='card';oldPersonal.inscription='Keep calm';
+  oldPersonal.color='#4080c0';
+  combined.catalog.push({...oldPersonal,color:'#d07050',label:'Old keys copy'});
+  combined.chosen=[12,13,15];
+  await page.goto(pathToFileURL(target).href);
+  assert.equal(await ev(()=>OCFLightBox.init('box','fr')),true);
+  await receive('design',JSON.stringify(combined));await settle();
+  const translated=await ev(()=>OCFVisual.design());
+  assert.deepEqual(translated.chosen,[12,13,15]);
+  assert.equal(translated.catalog[12].id,'expectations');
+  assert.deepEqual(translated.catalog[13],combined.catalog[13]);
+  assert.deepEqual(translated.catalog[15],combined.catalog[15]);
+  assert.equal(await ev(()=>document.querySelector('#gallery button:nth-child(13) .symbol-name').textContent),'Attentes');
+  assert.deepEqual(await trayNames(),['Attentes','Old keys','Old keys copy']);
+  await ev(()=>{OCFLightBox.duration(1200);OCFLightBox.motion(false);});
+  for(const [ordinal,index,label] of [[1,12,'Attentes'],[2,13,'Old keys'],[3,15,'Old keys copy']]){
+    await page.evaluate(ordinal=>{OCFLightBox.position(1200*(ordinal+.5)/5.5);OCFLightBox.play();},ordinal);
+    await settle();
+    assert.ok(await ev(()=>OCFLightBox.status().playing));
+    assert.deepEqual(await ev(()=>{
+      const chip=$('chosenSymbols').querySelector('[aria-current=true]');
+      return [Number(chip.querySelector('.symbol-order').textContent),Number(chip.dataset.index),chip.querySelector('.symbol-name').textContent];
+    }),[ordinal,index,label]);
+    await ev(()=>OCFLightBox.pause());
+    assert.equal(await ev(()=>OCFLightBox.status().playing),false);
+  }
+  assert.deepEqual(await ev(()=>OCFVisual.design().chosen),[12,13,15]);
+  console.log('PASS slot12→13 migration, built-in Expectations localized independently, personal label/inscription/tints preserved, numbered entering chips follow real timed placement');
   await page.setViewportSize({width:844,height:390});await settle();
   assert.equal(await ev(()=>document.body.scrollWidth<=innerWidth),true);
   await ev(()=>OCFLightBox.presentationFullscreen(true));await settle();

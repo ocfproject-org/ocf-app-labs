@@ -206,30 +206,34 @@ void main() {
     );
   });
 
-  for (final (locale, label, level, title) in [
+  for (final (locale, label, level, title, individual) in [
     (
       const Locale('en'),
       'Optional background ambience',
       'Background volume',
       'Live audio mix',
+      'Individual audio levels',
     ),
     (
       const Locale('es'),
       'Sonido ambiental opcional',
       'Volumen del ambiente',
       'Mezcla de audio en directo',
+      'Niveles de audio individuales',
     ),
     (
       const Locale('pt', 'BR'),
       'Som ambiente opcional',
       'Volume do ambiente',
       'Mixagem de áudio ao vivo',
+      'Níveis de áudio individuais',
     ),
     (
       const Locale('fr'),
       'Ambiance sonore facultative',
       'Volume de l’ambiance',
       'Mixage audio en direct',
+      'Niveaux audio individuels',
     ),
   ]) {
     testWidgets('Audio source and live mix labels in $locale', (tester) async {
@@ -293,11 +297,36 @@ void main() {
           locale,
         ),
       );
-      await tap(tester, find.text(title));
+      expect(
+        find.byKey(const Key('visual-audio-master-inline')),
+        findsOneWidget,
+      );
+      await tap(tester, find.byKey(const Key('visual-audio-volume')));
+      final dialog = find.byType(AlertDialog);
+      expect(
+        find.descendant(of: dialog, matching: find.text(title)),
+        findsOneWidget,
+      );
+      final sliders = find.descendant(
+        of: dialog,
+        matching: find.byType(LevelSlider),
+      );
+      expect(sliders, findsOneWidget);
+      expect(find.text(individual), findsOneWidget);
+      await tap(tester, find.text(individual));
+      expect(sliders, findsNWidgets(4));
       expect(
         find.byWidgetPredicate((w) => w is LevelSlider && w.label == level),
         findsOneWidget,
       );
+      await tap(tester, find.text(individual));
+      expect(sliders, findsOneWidget);
+      await tap(
+        tester,
+        find.descendant(of: dialog, matching: find.byType(TextButton)),
+      );
+      await tap(tester, find.byKey(const Key('visual-audio-volume')));
+      expect(sliders, findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     }, skip: Platform.environment['OCF_VISUAL_MIX_PACED_NULL'] != '1');
   }
@@ -550,6 +579,23 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(410, 850));
       await tester.pump();
       expect(find.byIcon(Icons.fullscreen_exit), findsOneWidget);
+      final inline = find.descendant(
+        of: find.byKey(const Key('visual-audio-master-inline')),
+        matching: find.byType(Slider),
+      );
+      expect(inline, findsOneWidget);
+      await tester.ensureVisible(inline);
+      final inlineBounds = tester.getRect(inline);
+      await tester.tapAt(
+        Offset(
+          inlineBounds.left + inlineBounds.width * .6,
+          inlineBounds.center.dy,
+        ),
+      );
+      await tester.pump();
+      expect(master, closeTo(.6, .08));
+      expect(engine.state, PlaybackState.playing);
+      expect(starts, 1);
       await tap(tester, find.byKey(const Key('visual-audio-volume')));
       final dialog = find.byType(AlertDialog);
       expect(find.text('Live audio mix'), findsWidgets);
@@ -557,6 +603,8 @@ void main() {
         of: dialog,
         matching: find.byType(LevelSlider),
       );
+      expect(sliders, findsOneWidget);
+      await tap(tester, find.byKey(const Key('visual-audio-individual-mixer')));
       expect(sliders, findsNWidgets(4));
       for (var i = 0; i < 4; i++) {
         final slider = find.descendant(
@@ -564,11 +612,22 @@ void main() {
           matching: find.byType(Slider),
         );
         await tester.ensureVisible(slider);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(
+          slider.hitTestable(),
+          findsOneWidget,
+          reason: 'lane $i must be reachable',
+        );
         final bounds = tester.getRect(slider);
         await tester.tapAt(
           Offset(bounds.left + bounds.width * .23, bounds.center.dy),
         );
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(
+          dialog,
+          findsOneWidget,
+          reason: 'lane $i must not dismiss the dialog',
+        );
       }
       expect(engine.state, PlaybackState.playing);
       expect(starts, 1);

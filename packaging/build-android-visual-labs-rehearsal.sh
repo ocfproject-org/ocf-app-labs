@@ -45,6 +45,7 @@ if [[ -n $locale_payload ]]; then
     "$root" private-labs "$revision" "$version" "$build" "$digest"
   locale_args=("-Pocf-regular-locale-channel=private-labs" "-Pocf-regular-locale-receipt-sha256=$digest" "-Pocf-regular-locale-app-revision=$revision")
 fi
+python3 "$root/packaging/check-lightweight-assets.py" "$root" --stage
 lock=$(sha256sum pubspec.lock)
 "$FLUTTER_SDK/bin/flutter" pub get --offline --enforce-lockfile
 [[ $(sha256sum pubspec.lock) == "$lock" ]]
@@ -95,6 +96,7 @@ PY
 for abi in "${abis[@]}"; do
   python3 "$root/packaging/check_android_visual_labs_engine.py" "$verify/$abi/libocf_engine.so"
 done
+python3 "$root/packaging/check-lightweight-assets.py" "$root" "$apk" --expect-present
 sha256sum "$apk"
 if [[ -n $previous ]]; then
   bash "$root/packaging/check-regular-android-package.sh" "$root" "$apk" apk private-labs "$revision" "$version" "$build" "$digest"

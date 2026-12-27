@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -360,7 +361,7 @@ String visualNarrationVolume(BuildContext context) => pacingCopy(
 /// Real live native layer gains and master output. Source selection remains
 /// separate; this menu never stops audio, starts a new timeline or navigates
 /// away from the visual practice. A saved choice can be replayed as adjusted.
-class VisualAudioVolumeButton extends StatelessWidget {
+class VisualAudioVolumeButton extends StatefulWidget {
   const VisualAudioVolumeButton({
     super.key,
     required this.access,
@@ -374,6 +375,54 @@ class VisualAudioVolumeButton extends StatelessWidget {
   final ValueChanged<EnergyBarAudioPreferences> onSaved;
 
   @override
+  State<VisualAudioVolumeButton> createState() =>
+      _VisualAudioVolumeButtonState();
+}
+
+class _VisualAudioVolumeButtonState extends State<VisualAudioVolumeButton> {
+  // Serialize durable live saves across fullscreen transitions. Native gains
+  // change immediately; the last deliberate drag must win on disk too.
+  static final _writes = <String, Future<void>>{};
+  EnergyBarAudioAccess get access => widget.access;
+  EnergyBarAudioPreferences get settings => widget.settings;
+  VisualAudioScene get scene => widget.scene;
+
+  void _save(EnergyBarAudioPreferences selected) {
+    widget.onSaved(selected);
+    final store = EnergyBarAudioStore(access.library.root, scene: scene);
+    final key = '${access.library.root.absolute.path}:${scene.name}';
+    final previous = _writes[key] ?? Future<void>.value();
+    final next = previous.then((_) async {
+      try {
+        await store.save(selected);
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                pacingCopy(
+                  context,
+                  'Audio levels could not be saved.',
+                  'No se pudieron guardar los niveles.',
+                  'Não foi possível salvar os níveis.',
+                  'Les niveaux audio n’ont pas été enregistrés.',
+                  '无法保存音量。',
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    });
+    _writes[key] = next;
+    unawaited(
+      next.whenComplete(() {
+        if (identical(_writes[key], next)) _writes.remove(key);
+      }),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
     final title = pacingCopy(
@@ -384,138 +433,158 @@ class VisualAudioVolumeButton extends StatelessWidget {
       'Mixage audio en direct',
       '实时音频混音',
     );
-    return OutlinedButton.icon(
-      key: const Key('visual-audio-volume'),
-      icon: const Icon(Icons.tune),
-      label: Text(title),
-      onPressed: () async {
-        var volume = access.masterVolume();
-        var selected = settings;
-        bool error = false;
-        final store = EnergyBarAudioStore(access.library.root, scene: scene);
-        await showDialog<void>(
-          context: context,
-          builder: (dialog) => StatefulBuilder(
-            builder: (dialog, setState) {
-              Widget level(
-                int lane,
-                String label,
-                double value,
-                bool hasSource,
-              ) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('$label: ${levelDisplay(value)}'),
-                  LevelSlider(
-                    label: label,
-                    value: value,
-                    onChanged: !hasSource
-                        ? null
-                        : (gain) {
-                            try {
-                              final state = access.engine.state;
-                              if (state == PlaybackState.playing ||
-                                  state == PlaybackState.paused) {
-                                access.engine.setVisualPracticeGain(lane, gain);
-                              }
-                              setState(() {
-                                selected = selected.withGain(lane, gain);
-                                error = false;
-                              });
-                            } catch (_) {
-                              setState(() => error = true);
-                            }
-                          },
-                  ),
-                ],
-              );
-              return AlertDialog(
-                scrollable: true,
-                title: Text(title),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(copy.playerLevel(levelDisplay(volume))),
-                    LevelSlider(
-                      label: copy.playerVolume,
-                      value: volume,
-                      onChanged: (value) {
-                        access.setMasterVolume(value);
-                        setState(() {
-                          volume = value;
-                          selected = selected.withGain(3, value);
-                        });
-                      },
-                    ),
-                    Text(copy.playerVolumeHelp),
-                    level(
-                      0,
-                      copy.quickFocusBedVolume,
-                      selected.bedGain,
-                      selected.bedKey != null,
-                    ),
-                    level(
-                      1,
-                      visualNarrationVolume(dialog),
-                      selected.narrationGain,
-                      selected.narrationKey != null,
-                    ),
-                    level(
-                      2,
-                      visualAmbienceVolume(dialog),
-                      selected.ambienceGain,
-                      selected.ambienceKey != null,
-                    ),
-                    if (error)
-                      Text(
-                        pacingCopy(
-                          dialog,
-                          'Could not adjust the active audio mix.',
-                          'No se pudo ajustar la mezcla activa.',
-                          'Não foi possível ajustar a mixagem ativa.',
-                          'Impossible d’ajuster le mixage actif.',
-                          '无法调整当前混音。',
-                        ),
-                      ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialog).pop(),
-                    child: Text(
-                      MaterialLocalizations.of(dialog).closeButtonLabel,
-                    ),
-                  ),
-                ],
-              );
+    final volume = access.masterVolume();
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 250),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(copy.playerLevel(levelDisplay(volume))),
+          LevelSlider(
+            key: const Key('visual-audio-master-inline'),
+            label: copy.playerVolume,
+            value: volume,
+            onChanged: (gain) {
+              access.setMasterVolume(gain);
+              setState(() {});
+              _save(settings.withGain(3, gain));
             },
           ),
-        );
-        if (selected == settings) return;
-        // Keep the visible in-memory choices consistent even if the durable
-        // write fails; do not claim persistence in that case.
-        if (context.mounted) onSaved(selected);
-        try {
-          await store.save(selected);
-        } catch (_) {
-          if (context.mounted)
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  pacingCopy(
-                    context,
-                    'Audio levels could not be saved.',
-                    'No se pudieron guardar los niveles.',
-                    'Não foi possível salvar os níveis.',
-                    'Les niveaux audio n’ont pas été enregistrés.',
-                    '无法保存音量。',
-                  ),
+          OutlinedButton.icon(
+            key: const Key('visual-audio-volume'),
+            icon: const Icon(Icons.tune),
+            label: Text(title),
+            onPressed: () async {
+              var volume = access.masterVolume();
+              var selected = settings;
+              bool error = false;
+              await showDialog<void>(
+                context: context,
+                barrierDismissible: false,
+                builder: (dialog) => StatefulBuilder(
+                  builder: (dialog, setState) {
+                    Widget level(
+                      int lane,
+                      String label,
+                      double value,
+                      bool hasSource,
+                    ) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('$label: ${levelDisplay(value)}'),
+                        LevelSlider(
+                          label: label,
+                          value: value,
+                          onChanged: !hasSource
+                              ? null
+                              : (gain) {
+                                  try {
+                                    final state = access.engine.state;
+                                    if (state == PlaybackState.playing ||
+                                        state == PlaybackState.paused) {
+                                      access.engine.setVisualPracticeGain(
+                                        lane,
+                                        gain,
+                                      );
+                                    }
+                                    setState(() {
+                                      selected = selected.withGain(lane, gain);
+                                      error = false;
+                                    });
+                                  } catch (_) {
+                                    setState(() => error = true);
+                                  }
+                                },
+                        ),
+                      ],
+                    );
+                    return AlertDialog(
+                      scrollable: true,
+                      title: Text(title),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(copy.playerLevel(levelDisplay(volume))),
+                          LevelSlider(
+                            label: copy.playerVolume,
+                            value: volume,
+                            onChanged: (value) {
+                              access.setMasterVolume(value);
+                              setState(() {
+                                volume = value;
+                                selected = selected.withGain(3, value);
+                              });
+                            },
+                          ),
+                          Text(copy.playerVolumeHelp),
+                          ExpansionTile(
+                            key: const Key('visual-audio-individual-mixer'),
+                            title: Text(
+                              pacingCopy(
+                                dialog,
+                                'Individual audio levels',
+                                'Niveles de audio individuales',
+                                'Níveis de áudio individuais',
+                                'Niveaux audio individuels',
+                                '独立音频音量',
+                              ),
+                            ),
+                            initiallyExpanded: false,
+                            tilePadding: EdgeInsets.zero,
+                            childrenPadding: EdgeInsets.zero,
+                            children: [
+                              level(
+                                0,
+                                copy.quickFocusBedVolume,
+                                selected.bedGain,
+                                selected.bedKey != null,
+                              ),
+                              level(
+                                1,
+                                visualNarrationVolume(dialog),
+                                selected.narrationGain,
+                                selected.narrationKey != null,
+                              ),
+                              level(
+                                2,
+                                visualAmbienceVolume(dialog),
+                                selected.ambienceGain,
+                                selected.ambienceKey != null,
+                              ),
+                            ],
+                          ),
+                          if (error)
+                            Text(
+                              pacingCopy(
+                                dialog,
+                                'Could not adjust the active audio mix.',
+                                'No se pudo ajustar la mezcla activa.',
+                                'Não foi possível ajustar a mixagem ativa.',
+                                'Impossible d’ajuster le mixage actif.',
+                                '无法调整当前混音。',
+                              ),
+                            ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(dialog).pop(),
+                          child: Text(
+                            MaterialLocalizations.of(dialog).closeButtonLabel,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-              ),
-            );
-        }
-      },
+              );
+              if (selected == settings) return;
+              if (mounted) _save(selected);
+            },
+          ),
+        ],
+      ),
     );
   }
 }

@@ -2,6 +2,25 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-labs.27": {
+      "title": "0.1.0-labs.27 — préversion expérimentale publique",
+      "source_sha256": "b09524e2d066fb52b71934c5120f6af0466b38b15f2f55c50c2548994c26a478",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Nouveautés",
+        "• Auto et Simple partagent désormais trois illustrations hors ligne des postures assise, debout et allongée, avec les sept centres alignés. Le mode 3D détaillé, les couleurs enregistrées, la représentation abstraite et l'option sans image restent disponibles.",
+        "• Le REBAL effectue un circuit toutes les 12 secondes à 1×, quelle que soit la durée de la pratique. La vitesse et le sens restent réglables ; la superposition guidée utilise une seule figure de la Boule d'énergie sans la dupliquer.",
+        "• Le volume général reste visible durant la lecture de la pratique visuelle, même en plein écran. Ouvrez le mixage audio en direct et déployez les niveaux audio individuels pour régler les trois sources ; les commandes sont repliées au départ et les réglages ne relancent pas la lecture.",
+        "• Stillwater 3D et 3D détaillée utilisent désormais les corps Opal sculptés assis, debout et allongés, avec des traits plus doux, un satin indigo et 63 points d’ancrage par posture. Les sept centres présentent de petits anneaux et le centre sélectionné conserve sa spirale 3D.",
+        "• La visualisation guidée représente désormais Installation, Relaxation, Accordage résonant et Entrée dans Focus 10 depuis leurs blocs typés sur le paysage attribué. La pause et le déplacement suivent la lecture existante ; aucun nouveau repère temporel d’enregistrement n’est déduit. Les intervalles non guidés utilisent Étoiles, avec Nébuleuse et Tunnel de lumière disponibles manuellement et des images fixes en mouvement réduit.",
+        "• La boîte de conversion énergétique 3D identifie les treize symboles et les dix formes personnelles. Des pastilles numérotées désignent l’objet actif ; les noms restent distincts des inscriptions et le plateau est masqué pendant l’édition et le plein écran immersif.",
+        "Corrections",
+        "• Améliore la boîte légère à charnière, la leçon de la Barre d'énergie, le vol de Focus 15 à 21 et huit paysages fixes distincts. La pause, la navigation temporelle, le mouvement réduit, les couleurs d'arrière-plan et les préférences locales sont conservés.",
+        "• Les six WebP des postures et ciels sont inclus hors connexion uniquement dans Labs. Les modèles Opal originaux et les points d’ancrage sont disponibles dans le dépôt, sans fichiers bruts de modèles ou vidéos dans le paquet. Les créations personnelles, les choix audio et les préférences enregistrées sont conservés.",
+        "Vérification",
+        "• Consultez les preuves du paquet exact et des tests Android de cette version. Les performances sur appareil physique sont indiquées séparément."
+      ]
+    },
     "0.1.0-labs.26": {
       "title": "0.1.0-labs.26 — préversion expérimentale publique",
       "source_sha256": "3c85b67138a058ad1fd01bc960f12c1d09c02a5f8dc1bc763e964fb295b6b68f",
