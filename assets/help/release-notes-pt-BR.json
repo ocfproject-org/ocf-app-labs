@@ -4,7 +4,7 @@
   "notes": {
     "0.1.0-labs.24": {
       "title": "0.1.0-labs.24 — pré-lançamento experimental público",
-      "source_sha256": "e881c1bd7c76c0b3340a2130f704af572844ae94b783318c83eb6289d7cb77fe",
+      "source_sha256": "cb39e98006bd6d1e96f642698b21a5b364862ef5182447f22ace243d2ad2b605",
       "blocks": [
         "Labs experimental. Use o OCF Preview normal para uso habitual.",
         "Novidades",
@@ -13,7 +13,20 @@
         "Correções",
         "• O salvamento, a restauração, a importação e a exportação de designs privados aceitam v1 e v2. Imagens, ordem de seleção, rótulos e cores são preservados; objetos pessoais antigos mudam de índice uma vez para dar espaço a Expectativas. O áudio e o voo Focus 15 → 21 permanecem independentes.",
         "Verificação",
-        "• Os testes de geometria, renderização offline no navegador, validação Kotlin, Flutter e admissão de recursos passaram. A aceitação nativa no Android e em telefone físico continua pendente."
+        "• Os testes de geometria, renderização offline no navegador, validação Kotlin, Flutter e admissão de recursos passaram; edição da caixa nativa, migração v1/v2 e reprodução independente passaram na compilação provisória de controle de qualidade. A aceitação em telefone físico não foi verificada."
+      ]
+    },
+    "0.1.0-labs.23": {
+      "title": "0.1.0-labs.23 — pré-lançamento experimental público",
+      "source_sha256": "f352f6fa4743ca46a56e2415760b1ad45a5b8e6675c8c51f9890f61afbf2bc9d",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Correções",
+        "• As ofertas de atualização do Labs mostram as notas publicadas com mudanças importantes desde sua versão instalada, incluindo detalhes das práticas visuais de versões puladas. As notas de manutenção e repetidas continuam acessíveis separadamente.",
+        "• Aceita os formatos reais das notas publicadas do Labs .20, .21 e .22. Exclui versões já instaladas, posteriores e Alpha comuns; o histórico incompleto é identificado, em vez de ser apresentado como ausência de mudanças.",
+        "• O diálogo mantém os links exatos da versão e do histórico do Labs no GitHub, os controles de download verificado e a permissão explícita do instalador. O registro do aplicativo destaca mudanças importantes recentes.",
+        "Verificação",
+        "• Os testes de corpos de versões publicadas e recibos de atualização, diálogos de atualização localizados e notas incluídas passaram. A aceitação nativa da .23 está pendente."
       ]
     },
     "0.1.0-alpha.288": {

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "channel": "github-labs",
+  "tag": "v0.1.0-labs.23",
+  "source": "89e701d6f930a687d2cef39575dc4cbecbd34c5f",
+  "assets": [
+    {
+      "file": "ocf-labs_0.1.0-labs.23_android_arm64.apk",
+      "package": "org.ocfproject.ocf.labs",
+      "abi": "arm64-v8a",
+      "build": 5023,
+      "minimumSdk": 24,
+      "signerSha256": "768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c",
+      "bytes": 64322161,
+      "sha256": "a7cbf168770a27eb17dc170082acd2eaa0a5598e23ac6ff7f1543cf41105e3a3"
+    }
+  ]
+}
