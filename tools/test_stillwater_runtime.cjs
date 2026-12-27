@@ -144,12 +144,20 @@ const fieldSample=(field,overlay,motionMs,playing,extra={})=>({
   motion_ms:motionMs,playing,...extra
 });
 for(const quality of ['full','balanced','auto']){
-  api.manual();api.set({quality,pose:'seated',field:'sphere',overlay:false,play:true,expansion:.75});
+  api.manual();api.set({quality,pose:'seated',field:'sphere',overlay:false,play:false,expansion:.75});
+  get('play').onclick(); // Actual in-page Play control.
   const manualSphere=motionTick();
   assert.notEqual(motionTick(),manualSphere,'Manual sphere only must animate');
-  api.set({field:'rebal',overlay:false,play:true});
+  get('overlay').checked=true;get('overlay').oninput();
+  const manualCombined=motionTick();
+  assert.notEqual(motionTick(),manualCombined,'Manual sphere and overlay must animate');
+  get('overlay').checked=false;get('overlay').oninput();
+  get('fields').children.find(el=>el.dataset.f==='rebal').onclick();
   const manualRebal=motionTick();
   assert.notEqual(motionTick(),manualRebal,'Manual REBAL must animate');
+  get('play').onclick();motionTick();
+  const stopped=api.status().clock;motionTick();assert.equal(api.status().clock,stopped);
+  get('play').onclick();motionTick();assert.ok(api.status().clock>stopped);
   for(const minutes of [20,30])for(const [field,overlay] of [['sphere',false],['sphere',true],['rebal',false]]){
     api.manual();api.set({quality});
     const real=minutes*60*1000*5000/26000;
@@ -181,7 +189,7 @@ for(let i=0;i<30;i++)tick(motionNow+=120);
 assert.equal(api.status().playing,true);
 assert.ok(Math.abs(api.status().clock-beforeSlow-3.6)<.01);
 api.manual();captureMotion=false;
-console.log('Live motion regression: manual sphere-only and REBAL plus 18 timed field/overlay/duration/quality combinations; independent cue/phase clocks, changing geometry between native samples, pause/resume/loop/seek and reduced motion.');
+console.log('Live motion regression: manual sphere alone/overlay and REBAL plus 18 timed field/overlay/duration/quality combinations; independent cue/phase clocks, changing geometry between native samples, pause/resume/loop/seek and reduced motion.');
 
 assert.equal(api.status().energyBar,false);
 api.energyBarMode();tick(300);assert.equal(api.status().energyBar,true);assert.equal(api.status().field,'off');
