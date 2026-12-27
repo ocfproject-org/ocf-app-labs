@@ -20,28 +20,32 @@ REQUIRED_EXPORTS = frozenset({
 })
 
 
-def verify_symbols(output: str) -> None:
+VISUAL_MIX_EXPORTS = frozenset({"ocf_labs_play_visual_mix", "ocf_labs_visual_mix_gain"})
+
+
+def verify_symbols(output: str, *, require_visual_mix: bool = False) -> None:
     exports = set(re.findall(r"(?m)^\s*[a-fA-F0-9]+\s+T\s+(ocf_[A-Za-z0-9_]+)\s*$", output))
-    missing = REQUIRED_EXPORTS - exports
+    missing = (REQUIRED_EXPORTS | (VISUAL_MIX_EXPORTS if require_visual_mix else frozenset())) - exports
     if missing:
         raise ValueError("Missing current Labs engine exports: " + ", ".join(sorted(missing)))
 
 
-def verify_engine(engine: Path, sdk: Path) -> None:
+def verify_engine(engine: Path, sdk: Path, *, require_visual_mix: bool = False) -> None:
     nm = sdk / "ndk/27.1.12297006/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
     if not engine.is_file() or engine.is_symlink():
         raise ValueError("Expected a regular native library")
     result = subprocess.run([str(nm), "--dynamic", "--defined-only", str(engine)],
                             check=True, text=True, capture_output=True)
-    verify_symbols(result.stdout)
+    verify_symbols(result.stdout, require_visual_mix=require_visual_mix)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", type=Path)
+    parser.add_argument("--require-visual-mix", action="store_true")
     args = parser.parse_args()
     try:
-        verify_engine(args.engine, Path(os.environ["ANDROID_HOME"]))
+        verify_engine(args.engine, Path(os.environ["ANDROID_HOME"]), require_visual_mix=args.require_visual_mix)
     except (OSError, KeyError, subprocess.CalledProcessError, ValueError) as exc:
         print("Labs engine ABI rejected: " +
               (str(exc) if isinstance(exc, ValueError) else "verification failed"),

@@ -26,8 +26,10 @@ esac
 [[ $(git -C "$FLUTTER_SDK" rev-parse HEAD) = ae9b586f34a8443573f82ef57c3bf914a908cbf7 ]]
 [[ $("$GRADLE_BIN" --version) == *'Gradle 9.5.0'* ]]
 (cd "$stage" && sha256sum --strict -c SHA256SUMS.txt)
+engine_args=()
+if [[ $build -ge 5026 ]]; then engine_args=(--require-visual-mix); fi
 for abi in "${abis[@]}"; do
-  python3 "$root/packaging/check_android_visual_labs_engine.py" "$stage/libs/$abi/libocf_engine.so"
+  python3 "$root/packaging/check_android_visual_labs_engine.py" "$stage/libs/$abi/libocf_engine.so" "${engine_args[@]}"
 done
 export OCF_LABS_NATIVE_LIBS="$stage/libs" OCF_PROJECTM_NOTICES="$stage/assets"
 export CI=true FLUTTER_SUPPRESS_ANALYTICS=true
@@ -108,7 +110,7 @@ with ZipFile(apk) as z:
         assert z.read('assets/ocf-eyes-open-notices/'+notice.name) == notice.read_bytes()
 PY
 for abi in "${abis[@]}"; do
-  python3 "$root/packaging/check_android_visual_labs_engine.py" "$verify/$abi/libocf_engine.so"
+  python3 "$root/packaging/check_android_visual_labs_engine.py" "$verify/$abi/libocf_engine.so" "${engine_args[@]}"
 done
 if [[ ${#stillwater_args[@]} != 0 ]]; then
   python3 "$root/packaging/check-stillwater-assets.py" "$root" "$apk" --expect-present

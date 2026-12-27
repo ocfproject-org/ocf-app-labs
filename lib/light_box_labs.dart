@@ -911,6 +911,11 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                   ),
                 ),
               ),
+            if (_audioOwned)
+              VisualAudioVolumeButton(access: widget.audio!, settings: _audio,
+                scene: widget.scene.audioScene, onSaved: (value) {
+                  if (mounted) setState(() => _audio = value);
+                }),
             FilledButton(
               onPressed:
                   _audioLoaded &&

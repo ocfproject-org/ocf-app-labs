@@ -11,6 +11,8 @@ import 'engine.dart';
 import 'l10n/strings.dart';
 import 'level_slider.dart';
 import 'media.dart';
+import 'managed_source_picker.dart';
+import 'visual_guided_pacing.dart';
 import 'official_focus_beds.dart';
 import 'portable_store_access.dart';
 import 'timeline.dart';
@@ -30,21 +32,42 @@ class EnergyBarAudioPreferences {
   const EnergyBarAudioPreferences({
     this.bedKey,
     this.narrationKey,
+    this.ambienceKey,
     this.bedGain = .65,
     this.narrationGain = 1,
+    this.ambienceGain = .25,
+    this.masterGain,
     this.durationSeconds = 300,
   });
-  final String? bedKey, narrationKey;
-  final double bedGain, narrationGain;
+  final String? bedKey, narrationKey, ambienceKey;
+  final double bedGain, narrationGain, ambienceGain;
+  // Explicit saved overall practice level; null retains the global output.
+  final double? masterGain;
   final int durationSeconds;
-  bool get hasAudio => bedKey != null || narrationKey != null;
+  bool get hasAudio =>
+      bedKey != null || narrationKey != null || ambienceKey != null;
+
+  EnergyBarAudioPreferences withGain(int lane, double value) =>
+      EnergyBarAudioPreferences(
+        bedKey: bedKey,
+        narrationKey: narrationKey,
+        ambienceKey: ambienceKey,
+        bedGain: lane == 0 ? value : bedGain,
+        narrationGain: lane == 1 ? value : narrationGain,
+        ambienceGain: lane == 2 ? value : ambienceGain,
+        masterGain: lane == 3 ? value : masterGain,
+        durationSeconds: durationSeconds,
+      );
 
   Map<String, Object?> toJson() => {
-    'schema': 1,
+    'schema': 2,
     'bed': bedKey,
     'narration': narrationKey,
+    'ambience': ambienceKey,
     'bedGain': bedGain,
     'narrationGain': narrationGain,
+    'ambienceGain': ambienceGain,
+    'masterGain': masterGain,
     'durationSeconds': durationSeconds,
   };
   static EnergyBarAudioPreferences decode(String raw) {
@@ -59,6 +82,9 @@ class EnergyBarAudioPreferences {
           'bedGain',
           'narrationGain',
           'durationSeconds',
+          'ambience',
+          'ambienceGain',
+          'masterGain',
         }).isNotEmpty ||
         !x.keys.toSet().containsAll({
           'schema',
@@ -67,7 +93,13 @@ class EnergyBarAudioPreferences {
           'bedGain',
           'narrationGain',
         }) ||
-        x['schema'] != 1)
+        (x['schema'] != 1 && x['schema'] != 2) ||
+        (x['schema'] == 1 &&
+            (x.containsKey('ambience') ||
+                x.containsKey('ambienceGain') ||
+                x.containsKey('masterGain'))) ||
+        (x['schema'] == 2 &&
+            !x.keys.toSet().containsAll({'ambience', 'ambienceGain'})))
       throw const FormatException('Audio preferences');
     String? key(String field) {
       final value = x[field];
@@ -92,8 +124,11 @@ class EnergyBarAudioPreferences {
       durationSeconds: duration,
       bedKey: key('bed'),
       narrationKey: key('narration'),
+      ambienceKey: key('ambience'),
       bedGain: gain('bedGain'),
       narrationGain: gain('narrationGain'),
+      ambienceGain: x['schema'] == 2 ? gain('ambienceGain') : .25,
+      masterGain: x['masterGain'] == null ? null : gain('masterGain'),
     );
   }
 }
@@ -102,36 +137,42 @@ class EnergyBarAudioStore {
   EnergyBarAudioStore(this.root, {this.scene = VisualAudioScene.energyBar});
   final VisualAudioScene scene;
   final Directory root;
-  File get _file => File(
+  File _versionFile(int schema) => File(
     '${root.path}/${switch (scene) {
       VisualAudioScene.energyBar => 'energy-bar',
       VisualAudioScene.stillwater => 'stillwater',
       VisualAudioScene.focusFlight => 'focus-flight',
       VisualAudioScene.conversionBox3D => 'conversion-box-3d',
       VisualAudioScene.paths => 'paths',
-    }}-audio-v1.json',
+    }}-audio-v$schema.json',
   );
-  Future<EnergyBarAudioPreferences> load() =>
-      PortableStoreAccess.read(root, () async {
-        if (await FileSystemEntity.type(_file.path, followLinks: false) !=
-                FileSystemEntityType.file ||
-            await _file.length() > 1024)
-          return const EnergyBarAudioPreferences();
-        try {
-          return EnergyBarAudioPreferences.decode(await _file.readAsString());
-        } catch (_) {
-          return const EnergyBarAudioPreferences();
-        }
-      });
+  Future<EnergyBarAudioPreferences> load() => PortableStoreAccess.read(
+    root,
+    () async {
+      // A new v2 file never overwrites the retained legacy v1 file.
+      final latest = _versionFile(2);
+      final type = await FileSystemEntity.type(latest.path, followLinks: false);
+      final file = type == FileSystemEntityType.notFound
+          ? _versionFile(1)
+          : latest;
+      if (await FileSystemEntity.type(file.path, followLinks: false) !=
+              FileSystemEntityType.file ||
+          await file.length() > 1024)
+        return const EnergyBarAudioPreferences();
+      try {
+        return EnergyBarAudioPreferences.decode(await file.readAsString());
+      } catch (_) {
+        return const EnergyBarAudioPreferences();
+      }
+    },
+  );
   Future<void> save(EnergyBarAudioPreferences value) =>
       PortableStoreAccess.write(root, () async {
         final validated = EnergyBarAudioPreferences.decode(
           jsonEncode(value.toJson()),
         );
-        final type = await FileSystemEntity.type(
-          _file.path,
-          followLinks: false,
-        );
+        final file = _versionFile(2);
+        final type = await FileSystemEntity.type(file.path, followLinks: false);
         if (type != FileSystemEntityType.file &&
             type != FileSystemEntityType.notFound)
           throw const FileSystemException('Invalid audio preferences target');
@@ -139,7 +180,7 @@ class EnergyBarAudioStore {
         try {
           final output = await File('${temp.path}/selection')
               .writeAsString(jsonEncode(validated.toJson()), flush: true);
-          await output.rename(_file.path);
+          await output.rename(file.path);
         } finally {
           await temp.delete(recursive: true);
         }
@@ -174,9 +215,8 @@ class EnergyBarAudioAccess {
   final double Function() masterVolume;
   final ValueChanged<double> setMasterVolume;
 
-  Future<({LocalAudio? bed, LocalAudio? narration})> resolve(
-    EnergyBarAudioPreferences selection,
-  ) async => resolveEnergyBarAudio(
+  Future<({LocalAudio? bed, LocalAudio? narration, LocalAudio? ambience})>
+  resolve(EnergyBarAudioPreferences selection) async => resolveEnergyBarAudio(
     selection,
     await library.list(),
     acceptedTakeKeys,
@@ -210,12 +250,26 @@ bool isVisualAudioChoice(
     acceptedTakeKeys,
     officialBedKeys,
   ),
+  MediaRole.ambience => isVisualAmbience(
+    audio,
+    acceptedTakeKeys,
+    officialBedKeys,
+  ),
   MediaRole.narration => isOrdinaryNarration(
     audio,
     acceptedTakeKeys: acceptedTakeKeys,
   ),
   _ => false,
 };
+
+bool isVisualAmbience(
+  LocalAudio audio,
+  Set<String> acceptedTakeKeys,
+  Set<String> officialBedKeys,
+) =>
+    audio.role == MediaRole.ambience &&
+    !isScriptedTake(audio, acceptedTakeKeys: acceptedTakeKeys) &&
+    !officialBedKeys.contains(audio.key);
 
 Future<List<OfficialFocusBed>> visualOfficialBeds() async {
   try {
@@ -228,7 +282,7 @@ Future<List<OfficialFocusBed>> visualOfficialBeds() async {
 
 /// Resolve again immediately before opening the engine. A source removed or
 /// truncated after a selection was saved cannot produce a misleading run.
-Future<({LocalAudio? bed, LocalAudio? narration})>
+Future<({LocalAudio? bed, LocalAudio? narration, LocalAudio? ambience})>
 resolveVisualAudioForPlayback(
   EnergyBarAudioPreferences settings,
   ManagedLibrary library,
@@ -261,7 +315,10 @@ resolveVisualAudioForPlayback(
       throw const FormatException('Selected Focus bed is unavailable.');
     }
   }
-  for (final source in [resolved.bed, resolved.narration]) {
+  if (resolved.ambience != null && !library.isStandalone(resolved.ambience!)) {
+    throw const FormatException('Selected background is unavailable.');
+  }
+  for (final source in [resolved.bed, resolved.narration, resolved.ambience]) {
     if (source == null) continue;
     final path = library.pathOf(source);
     if (await FileSystemEntity.type(path, followLinks: false) !=
@@ -275,58 +332,196 @@ resolveVisualAudioForPlayback(
   return resolved;
 }
 
-/// Global output remains the same as ordinary OCF playback. Expose it without
-/// leaving the scene or changing the separately saved source gains.
+String visualAmbienceLabel(BuildContext context) => pacingCopy(
+  context,
+  'Optional background ambience',
+  'Sonido ambiental opcional',
+  'Som ambiente opcional',
+  'Ambiance sonore facultative',
+  '可选背景环境音',
+);
+String visualAmbienceVolume(BuildContext context) => pacingCopy(
+  context,
+  'Background volume',
+  'Volumen del ambiente',
+  'Volume do ambiente',
+  'Volume de l’ambiance',
+  '环境音音量',
+);
+String visualNarrationVolume(BuildContext context) => pacingCopy(
+  context,
+  'Narration volume',
+  'Volumen de narración',
+  'Volume da narração',
+  'Volume de narration',
+  '旁白音量',
+);
+
+/// Real live native layer gains and master output. Source selection remains
+/// separate; this menu never stops audio, starts a new timeline or navigates
+/// away from the visual practice. A saved choice can be replayed as adjusted.
 class VisualAudioVolumeButton extends StatelessWidget {
-  const VisualAudioVolumeButton({super.key, required this.access});
+  const VisualAudioVolumeButton({
+    super.key,
+    required this.access,
+    required this.settings,
+    required this.scene,
+    required this.onSaved,
+  });
   final EnergyBarAudioAccess access;
+  final EnergyBarAudioPreferences settings;
+  final VisualAudioScene scene;
+  final ValueChanged<EnergyBarAudioPreferences> onSaved;
 
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
+    final title = pacingCopy(
+      context,
+      'Live audio mix',
+      'Mezcla de audio en directo',
+      'Mixagem de áudio ao vivo',
+      'Mixage audio en direct',
+      '实时音频混音',
+    );
     return OutlinedButton.icon(
       key: const Key('visual-audio-volume'),
-      icon: const Icon(Icons.volume_up_outlined),
-      label: Text(copy.playerVolume),
+      icon: const Icon(Icons.tune),
+      label: Text(title),
       onPressed: () async {
         var volume = access.masterVolume();
+        var selected = settings;
+        bool error = false;
+        final store = EnergyBarAudioStore(access.library.root, scene: scene);
         await showDialog<void>(
           context: context,
           builder: (dialog) => StatefulBuilder(
-            builder: (context, setState) => AlertDialog(
-              title: Text(copy.playerVolume),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
+            builder: (dialog, setState) {
+              Widget level(
+                int lane,
+                String label,
+                double value,
+                bool hasSource,
+              ) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(copy.playerLevel(levelDisplay(volume))),
+                  Text('$label: ${levelDisplay(value)}'),
                   LevelSlider(
-                    label: copy.playerVolume,
-                    value: volume,
-                    onChanged: (value) {
-                      access.setMasterVolume(value);
-                      setState(() => volume = value);
-                    },
+                    label: label,
+                    value: value,
+                    onChanged: !hasSource
+                        ? null
+                        : (gain) {
+                            try {
+                              final state = access.engine.state;
+                              if (state == PlaybackState.playing ||
+                                  state == PlaybackState.paused) {
+                                access.engine.setVisualPracticeGain(lane, gain);
+                              }
+                              setState(() {
+                                selected = selected.withGain(lane, gain);
+                                error = false;
+                              });
+                            } catch (_) {
+                              setState(() => error = true);
+                            }
+                          },
                   ),
-                  Text(copy.playerVolumeHelp),
                 ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialog).pop(),
-                  child: Text(
-                    MaterialLocalizations.of(dialog).closeButtonLabel,
-                  ),
+              );
+              return AlertDialog(
+                scrollable: true,
+                title: Text(title),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(copy.playerLevel(levelDisplay(volume))),
+                    LevelSlider(
+                      label: copy.playerVolume,
+                      value: volume,
+                      onChanged: (value) {
+                        access.setMasterVolume(value);
+                        setState(() {
+                          volume = value;
+                          selected = selected.withGain(3, value);
+                        });
+                      },
+                    ),
+                    Text(copy.playerVolumeHelp),
+                    level(
+                      0,
+                      copy.quickFocusBedVolume,
+                      selected.bedGain,
+                      selected.bedKey != null,
+                    ),
+                    level(
+                      1,
+                      visualNarrationVolume(dialog),
+                      selected.narrationGain,
+                      selected.narrationKey != null,
+                    ),
+                    level(
+                      2,
+                      visualAmbienceVolume(dialog),
+                      selected.ambienceGain,
+                      selected.ambienceKey != null,
+                    ),
+                    if (error)
+                      Text(
+                        pacingCopy(
+                          dialog,
+                          'Could not adjust the active audio mix.',
+                          'No se pudo ajustar la mezcla activa.',
+                          'Não foi possível ajustar a mixagem ativa.',
+                          'Impossible d’ajuster le mixage actif.',
+                          '无法调整当前混音。',
+                        ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialog).pop(),
+                    child: Text(
+                      MaterialLocalizations.of(dialog).closeButtonLabel,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         );
+        if (selected == settings) return;
+        // Keep the visible in-memory choices consistent even if the durable
+        // write fails; do not claim persistence in that case.
+        if (context.mounted) onSaved(selected);
+        try {
+          await store.save(selected);
+        } catch (_) {
+          if (context.mounted)
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  pacingCopy(
+                    context,
+                    'Audio levels could not be saved.',
+                    'No se pudieron guardar los niveles.',
+                    'Não foi possível salvar os níveis.',
+                    'Les niveaux audio n’ont pas été enregistrés.',
+                    '无法保存音量。',
+                  ),
+                ),
+              ),
+            );
+        }
       },
     );
   }
 }
 
-({LocalAudio? bed, LocalAudio? narration}) resolveEnergyBarAudio(
+({LocalAudio? bed, LocalAudio? narration, LocalAudio? ambience})
+resolveEnergyBarAudio(
   EnergyBarAudioPreferences settings,
   Iterable<LocalAudio> media,
   Set<String> acceptedTakeKeys, {
@@ -346,12 +541,20 @@ class VisualAudioVolumeButton extends StatelessWidget {
             isOrdinaryNarration(x, acceptedTakeKeys: acceptedTakeKeys),
       )
       .firstOrNull;
+  final ambience = media
+      .where(
+        (x) =>
+            x.key == settings.ambienceKey &&
+            isVisualAmbience(x, acceptedTakeKeys, officialBedKeys),
+      )
+      .firstOrNull;
   if ((settings.bedKey != null && bed == null) ||
-      (settings.narrationKey != null && narration == null))
+      (settings.narrationKey != null && narration == null) ||
+      (settings.ambienceKey != null && ambience == null))
     throw const FormatException(
       'Selected lesson audio is missing or no longer has the correct role.',
     );
-  return (bed: bed, narration: narration);
+  return (bed: bed, narration: narration, ambience: ambience);
 }
 
 /// An absolute timeline, not a track clock. Short beds repeat and narration
@@ -401,10 +604,13 @@ class EnergyBarAudioSettings extends StatefulWidget {
 class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
   List<LocalAudio> _media = [];
   Set<String> _officialBedKeys = {};
-  late double _masterVolume = widget.access.masterVolume();
-  LocalAudio? _bed, _narration;
+  late double _masterVolume =
+      widget.initial.masterGain ?? widget.access.masterVolume();
+  bool _masterChanged = false;
+  LocalAudio? _bed, _narration, _ambience;
   late double _bedGain = widget.initial.bedGain,
-      _narrationGain = widget.initial.narrationGain;
+      _narrationGain = widget.initial.narrationGain,
+      _ambienceGain = widget.initial.ambienceGain;
   late int _duration = widget.initial.durationSeconds;
   bool _busy = true, _saving = false, _missing = false, _roleConflict = false;
   @override
@@ -425,7 +631,11 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
         _narration = _narrations
             .where((x) => x.key == widget.initial.narrationKey)
             .firstOrNull;
+        _ambience = _ambiences
+            .where((x) => x.key == widget.initial.ambienceKey)
+            .firstOrNull;
         _missing =
+            (widget.initial.ambienceKey != null && _ambience == null) ||
             (widget.initial.bedKey != null && _bed == null) ||
             (widget.initial.narrationKey != null && _narration == null);
         _busy = false;
@@ -443,6 +653,11 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
     (x) =>
         isVisualFocusBed(x, widget.access.acceptedTakeKeys, _officialBedKeys) &&
         (x.role != MediaRole.ambience || widget.access.library.isStandalone(x)),
+  );
+  Iterable<LocalAudio> get _ambiences => _media.where(
+    (x) =>
+        isVisualAmbience(x, widget.access.acceptedTakeKeys, _officialBedKeys) &&
+        widget.access.library.isStandalone(x),
   );
   Iterable<LocalAudio> get _narrations => _media.where(
     (x) => isOrdinaryNarration(
@@ -484,8 +699,11 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
     final settings = EnergyBarAudioPreferences(
       bedKey: _bed?.key,
       narrationKey: _narration?.key,
+      ambienceKey: _ambience?.key,
       bedGain: _bedGain,
       narrationGain: _narrationGain,
+      ambienceGain: _ambienceGain,
+      masterGain: _masterChanged ? _masterVolume : widget.initial.masterGain,
       durationSeconds: _duration,
     );
     try {
@@ -530,11 +748,13 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            t(
-              'Both sound sources are optional. Choose your own audio; no recording is included. The bed repeats for the full audio timeline. Narration plays once.',
-              'Las dos fuentes son opcionales. Elige tu propio audio; no se incluyen grabaciones. La base se repite durante todo el audio y la narración suena una vez.',
-              'As duas fontes são opcionais. Escolha seu áudio; não há gravações inclusas. A base se repete durante todo o áudio e a narração toca uma vez.',
-              'Les deux sources sont facultatives. Choisissez vos fichiers ; aucun enregistrement n’est fourni. Le fond se répète pendant tout le son et la narration est jouée une fois.',
+            pacingCopy(
+              context,
+              'All three sound sources are optional. The Focus bed and background repeat for the full audio timeline; narration plays once. Choose bundled background presets or your own audio.',
+              'Las tres fuentes son opcionales. La base Focus y el sonido ambiental se repiten durante todo el audio; la narración suena una vez. Elige sonidos ambientales incluidos o tu propio audio.',
+              'As três fontes são opcionais. A base Focus e o som ambiente se repetem durante todo o áudio; a narração toca uma vez. Escolha sons ambientes incluídos ou seu próprio áudio.',
+              'Les trois sources sont facultatives. Le fond Focus et l’ambiance se répètent pendant toute la durée audio ; la narration est jouée une fois. Choisissez une ambiance fournie ou votre propre fichier.',
+              '三种音源均可选。Focus 底音和环境音在整个音频时间轴循环播放，旁白仅播放一次。可选择内置环境音预设或自己的音频。',
             ),
           ),
           Text(copy.playerLevel(levelDisplay(_masterVolume))),
@@ -543,14 +763,28 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
             value: _masterVolume,
             onChanged: (value) {
               widget.access.setMasterVolume(value);
-              setState(() => _masterVolume = value);
+              setState(() {
+                _masterVolume = value;
+                _masterChanged = true;
+              });
             },
           ),
           Text(copy.playerVolumeHelp),
+          Text(
+            pacingCopy(
+              context,
+              'An explicitly adjusted overall level is recalled when this practice audio is started.',
+              'El volumen general ajustado se recupera al iniciar el audio de esta práctica.',
+              'O volume geral ajustado é restaurado ao iniciar o áudio desta prática.',
+              'Le volume général réglé est rappelé au démarrage du son de cette pratique.',
+              '开始本练习音频时会恢复您明确调整过的总音量。',
+            ),
+          ),
           if (_masterVolume == 0 ||
-              (_bed != null || _narration != null) &&
+              (_bed != null || _narration != null || _ambience != null) &&
                   (_bed == null || _bedGain == 0) &&
-                  (_narration == null || _narrationGain == 0))
+                  (_narration == null || _narrationGain == 0) &&
+                  (_ambience == null || _ambienceGain == 0))
             Text(
               t(
                 'Audio is muted by the output or selected source levels.',
@@ -571,11 +805,13 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
             ),
           if (_roleConflict)
             Text(
-              t(
-                'This file already exists in Library with a different audio role. Choose an eligible sound bed or narration. Your existing file was not changed.',
-                'Este archivo ya existe en la biblioteca con otra función de audio. Elige una base o narración compatible. No se cambió el archivo existente.',
-                'Este arquivo já existe na Biblioteca com outra função de áudio. Escolha uma base ou narração compatível. O arquivo existente não foi alterado.',
-                'Ce fichier existe déjà dans la bibliothèque avec un autre rôle audio. Choisissez un fond sonore ou une narration compatible. Le fichier existant n’a pas été modifié.',
+              pacingCopy(
+                context,
+                'This file already exists in Library with a different audio role. Choose an eligible audio source. Your existing file was not changed.',
+                'Este archivo ya existe en la biblioteca con otra función de audio. Elige una fuente compatible. No se cambió el archivo existente.',
+                'Este arquivo já existe na Biblioteca com outra função de áudio. Escolha uma fonte compatível. O arquivo existente não foi alterado.',
+                'Ce fichier existe déjà dans la bibliothèque avec un autre rôle audio. Choisissez une source audio compatible. Le fichier existant n’a pas été modifié.',
+                '资料库中已存在此文件，其音频用途不同。请选择符合要求的音源；原文件未被修改。',
               ),
             ),
           AudioSourceChooser<LocalAudio>(
@@ -639,6 +875,43 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
               ),
               value: _narrationGain,
               onChanged: (v) => setState(() => _narrationGain = v),
+            ),
+          ],
+          AudioSourceChooser<LocalAudio>(
+            key: const Key('visual-ambience-source'),
+            label: visualAmbienceLabel(context),
+            selection: _ambience == null ? null : _choice(_ambience!),
+            libraryChoices: _ambiences.map(_choice).toList(),
+            allowNone: true,
+            enabled: !_busy && !_saving,
+            presetPicker: (choose) => ManagedSourcePresets(
+              library: widget.access.library,
+              ambience: true,
+              accepts: (audio) => isVisualAmbience(
+                audio,
+                widget.access.acceptedTakeKeys,
+                _officialBedKeys,
+              ),
+              onSelected: (audio) {
+                if (!mounted) return;
+                setState(() => _include(audio));
+                choose(_choice(audio, AudioSourceKind.preset));
+              },
+            ),
+            chooseFile: () => _file(MediaRole.ambience),
+            onChanged: (x) => setState(() {
+              _ambience = x?.value;
+              _roleConflict = false;
+            }),
+          ),
+          if (_ambience != null) ...[
+            Text(
+              '${visualAmbienceVolume(context)}: ${levelDisplay(_ambienceGain)}',
+            ),
+            LevelSlider(
+              label: visualAmbienceVolume(context),
+              value: _ambienceGain,
+              onChanged: (v) => setState(() => _ambienceGain = v),
             ),
           ],
           if (widget.scene != VisualAudioScene.energyBar) ...[
