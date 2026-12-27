@@ -4,7 +4,7 @@
 import argparse, base64, hashlib, json, re
 from pathlib import Path
 from zipfile import ZipFile
-ZIP_SHA='d04fa03e6212cb21b423b79e91ea1b1d34c4c9f3c9aea1343bdb5208801564ee'
+ZIP_SHA='6a9f773517931ed2f646de9c913b94bd993c5a37730b1779efd552ec59c7c32a'
 ROOT=Path(__file__).resolve().parents[1]
 PREFIX='Stillwater-Scenes/'
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -59,7 +59,7 @@ def prepare(kit,root=ROOT):
     text=replace(text,"a.href=URL.createObjectURL(new Blob([JSON.stringify(design())],{type:'application/json'}));",
                  "if(document.body.classList.contains('embedded'))return;\n  a.href=URL.createObjectURL(new Blob([JSON.stringify(design())],{type:'application/json'}));")
     # Add adapter to the original inline script before its single closing tag.
-    marker='  setMode(\'trip\');requestAnimationFrame(step);\n}\n'
+    marker="  setMode('trip');requestAnimationFrame(step);\n  if(location.hash==='#expectations'||location.pathname.endsWith('/OCF-Expectations.html')){\n    window.OCFVisual.box(['expectations'],.38);\n  }\n}\n"
     text=replace(text,marker,'}\n'+(root/'tools/light-box/embedded.js').read_text()+'\n')
     # Bound the Android backing buffer before *any* authored frame, including
     # its initial pre-host setup. Keep the shader/geometry/scene exact.
@@ -82,13 +82,13 @@ def prepare(kit,root=ROOT):
        "? 'Close lid':'Open lid'":"?tr('close_lid'):tr('open_lid')",
        "?'Close lid':'Open lid'":"?tr('close_lid'):tr('open_lid')",
        "document.createTextNode(item.label));b.title=item.label":"document.createTextNode(itemLabel(item)));b.title=itemLabel(item)",
-       "new Option('New medallion',-1)":"new Option(tr('new_medallion'),-1)",
+       "new Option('New object',-1)":"new Option(tr('new_object'),-1)",
        "new Option(it.label,i)":"new Option(itemLabel(it),i)",
        "$('label').value=it?.label||'';":"$('label').value=itemLabel(it);labelEdited=false;",
-       "i<0?'Add medallion':'Save symbol'":"i<0?tr('add_medallion'):tr('save_symbol')",
-       "i>=12?'Remove':'Reset'":"i>=12?tr('remove'):tr('reset')",
-       "const label=$('label').value.trim()||cur?.label||'Personal '+(catalog.length-11);":
-           "const label=cur&&!labelEdited?cur.label:($('label').value.trim()||cur?.label||tr('personal_number')+' '+(catalog.length-11));",
+       "i<0?'Add object':'Save symbol'":"i<0?tr('add_object'):tr('save_symbol')",
+       "i>=baseItems.length?'Remove':'Reset'":"i>=baseItems.length?tr('remove'):tr('reset')",
+       "const label=$('label').value.trim()||cur?.label||'Personal '+(catalog.length-baseItems.length+1);":
+           "const label=cur&&!labelEdited?cur.label:($('label').value.trim()||cur?.label||tr('personal_number')+' '+(catalog.length-baseItems.length+1));",
        "const item={id,label,color:$('recolor').checked?$('tint').value:null};":
            "const item={id,label,color:$('recolor').checked?$('tint').value:null,...(id!=='personal'&&(labelEdited||cur?.customLabel)?{customLabel:true}:{})};",
        "const next={id:it.id,label:it.label,color:it.color};":
@@ -98,8 +98,8 @@ def prepare(kit,root=ROOT):
     del changes["? 'Close lid':'Open lid'"]
     for old,new in changes.items():text=replace(text,old,new)
     for sentence,key in [
-       ('The tray holds 12 symbols. Tap one to remove it.','tray_full'),
-       ('Remove a personal medallion to add another.','max_medallions'),
+       ('The tray holds 13 symbols. Tap one to remove it.','tray_full'),
+       ('Remove a personal object to add another.','max_objects'),
        ('Symbol saved. Tap it to use it in the box.','symbol_saved'),
        ('Symbol list updated.','symbols_updated'),('Design loaded.','design_loaded'),
        ('Graphics paused. Reload the viewer to restart.','graphics_paused')]:

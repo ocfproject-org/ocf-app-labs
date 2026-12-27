@@ -11,9 +11,15 @@ import java.io.InputStream
 internal object LightBoxLocalDesign {
     const val MAX_DESIGN = 16 * 1024 * 1024
     const val MAX_INPUT_IMAGE = 12 * 1024 * 1024
-    private val symbols = listOf("thought","concern","distraction","pain","physical","money",
+    private const val MAX_PERSONAL = 12
+    private val originalSymbols = listOf("thought","concern","distraction","pain","physical","money",
         "work","stress","fear","time","relationship","memory")
+    private val currentSymbols = originalSymbols + "expectations"
     private val hex = Regex("^#[a-fA-F0-9]{6}$")
+    private val shapeId = Regex("^[a-z][a-z0-9_-]{0,31}$")
+    private val symbolKeys = setOf("id","label","color","customLabel")
+    private val medallionKeys = symbolKeys + setOf("glyph","image")
+    private val objectKeys = medallionKeys + setOf("shape","inscription")
     fun readBounded(input: InputStream, limit: Int): ByteArray {
         val out=ByteArrayOutputStream()
         val buffer=ByteArray(32768)
@@ -85,7 +91,15 @@ internal object LightBoxLocalDesign {
         if(raw.length>MAX_DESIGN||raw.toByteArray(Charsets.UTF_8).size>MAX_DESIGN)return false
         return try{
             val o=JSONObject(raw)
-            if(keys(o)!=setOf("version","paint","catalog","chosen")||o.opt("version")!=1)return false
+            if(keys(o)!=setOf("version","paint","catalog","chosen"))return false
+            // In v1, index 12 is the first personal medallion. Validate the
+            // original ordering here. The viewer migrates the indices once.
+            val version=o.opt("version") as? Int?:return false
+            val symbols=when(version){
+                1 -> originalSymbols
+                2 -> currentSymbols
+                else -> return false
+            }
             val p=o.optJSONObject("paint")?:return false
             if(keys(p)-setOf("shell","metal","inside","grain","image","title")!=emptySet<String>()||
                 !color(p.opt("shell"))||!color(p.opt("metal"))||!color(p.opt("inside"))||
@@ -93,22 +107,35 @@ internal object LightBoxLocalDesign {
                 (p.opt("title") as? String)?.length?.let{it>64}!=false||
                 !picture(p.opt("image"),1024)||(p.opt("grain")=="custom"&&((p.opt("image") as? String).isNullOrEmpty())))return false
             val catalog=o.optJSONArray("catalog")?:return false
-            if(catalog.length() !in 12..24)return false
+            if(catalog.length() !in symbols.size..(symbols.size+MAX_PERSONAL))return false
             for(i in 0 until catalog.length()){
                 val it=catalog.optJSONObject(i)?:return false
-                if(keys(it)-setOf("id","label","color","glyph","image","customLabel")!=emptySet<String>()||
+                val allowedKeys=when{
+                    i<symbols.size -> symbolKeys
+                    version==1 -> medallionKeys
+                    else -> objectKeys
+                }
+                if(!allowedKeys.containsAll(keys(it))||
                     it.opt("id")!=(symbols.getOrNull(i)?:"personal")||
                     (it.opt("label") as? String)?.length !in 1..32||
                     (it.opt("color")!=null&&it.opt("color")!=JSONObject.NULL&&!color(it.opt("color"))))return false
                 if(it.has("customLabel")&&it.opt("customLabel") !is Boolean)return false
-                if(i<12){
-                    if(it.has("glyph")||it.has("image"))return false
-                }else{
+                if(i>=symbols.size){
                     if((it.opt("glyph") as? String)?.length !in 0..4||!picture(it.opt("image"),320))return false
+                    // Accept future shape identifiers as data. Restrict custom
+                    // text to the same UTF-16 bounds as the viewer's input.
+                    if(it.has("shape")){
+                        val shape=it.opt("shape") as? String?:return false
+                        if(!shapeId.matches(shape))return false
+                    }
+                    if(it.has("inscription")){
+                        val inscription=it.opt("inscription") as? String?:return false
+                        if(inscription.length>32||inscription.any{ch->ch<' '})return false
+                    }
                 }
             }
             val chosen=o.optJSONArray("chosen")?:return false
-            if(chosen.length()>12)return false
+            if(chosen.length()>symbols.size)return false
             val indexes=mutableSetOf<Int>()
             for(i in 0 until chosen.length()){
                 val index=chosen.opt(i) as? Int?:return false

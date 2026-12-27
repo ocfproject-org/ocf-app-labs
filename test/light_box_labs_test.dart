@@ -76,10 +76,18 @@ void main() {
       expect(status.revision, 2);
       expect(status.progress, .5);
       expect(status.manual, isTrue);
+      // Open, 13 symbol placements, close and rest fill all 16 host phases.
+      final fullTray = LightBoxStatus.parse(
+        jsonEncode({...x, 'phaseCount': 16, 'phaseIndex': 15}),
+        LightBoxScene.box,
+      );
+      expect(fullTray?.phaseCount, 16);
+      expect(fullTray?.phaseIndex, 15);
       expect(LightBoxStatus.parse(jsonEncode(x), LightBoxScene.trip), isNull);
       for (final invalid in [
         {...x, 'progress': 2},
         {...x, 'phaseCount': 999},
+        {...x, 'phaseCount': 17},
         {...x, 'phaseIndex': 5},
         {...x, 'phaseLabel': 'x' * 129},
         {...x, 'manualRevision': -1},

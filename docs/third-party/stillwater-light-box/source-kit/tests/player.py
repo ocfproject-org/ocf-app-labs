@@ -39,10 +39,10 @@ def verify(page):
     print('OK · Seven colors, 20 min mode, looping, pause, step',flush=True)
     click('#coffer')
     render()
-    assert ev('document.querySelectorAll("#gallery img").length===12 && [...document.querySelectorAll("#gallery img")].every(x=>x.complete&&x.naturalWidth)')
-    for i in range(12):
+    assert ev('document.querySelectorAll("#gallery img").length===13 && [...document.querySelectorAll("#gallery img")].every(x=>x.complete&&x.naturalWidth)')
+    for i in range(13):
         page.locator('#gallery button').nth(i).tap()
-    assert ev('OCFVisual.design().chosen.length')==12
+    assert ev('OCFVisual.design().chosen.length')==13
     click('#lid');render()
     assert ev('lid')==0
     click('#lid');render()
@@ -62,13 +62,13 @@ def verify(page):
     page.set_input_files('#skinUpload',image)
     page.wait_for_function('paint.grain==="custom"')
     render()
-    print('OK · 12 touch selections, lid, empty, removal, 6 finishes and texture upload',flush=True)
+    print('OK · 13 touch selections, lid, empty, removal, 6 finishes and texture upload',flush=True)
     click('[data-tab=custom]')
     page.fill('#label','Car keys')
     page.fill('#glyph','CK')
     click('#make')
     render()
-    assert ev('OCFVisual.design().catalog[12].glyph==="CK"')
+    assert ev('OCFVisual.design().catalog[13].glyph==="CK"')
     click('[data-tab=custom]')
     page.fill('#label','My picture')
     page.set_input_files('#picture',image)
@@ -89,14 +89,14 @@ def verify(page):
         d.value.save_as(str(f))
         spec=json.loads(f.read_text())
         assert spec['catalog'][6]['label']=='Work project' and spec['catalog'][6]['color']
-        assert spec['chosen']==[12,13] and spec['catalog'][13]['image']
+        assert spec['chosen']==[13,14] and spec['catalog'][14]['image']
         click('#clear')
         page.set_input_files('#loadFile',f)
         page.wait_for_function('OCFVisual.design().chosen.length===2')
         render()
-    assert ev('OCFVisual.design().catalog[13].image.length>80')
+    assert ev('OCFVisual.design().catalog[14].image.length>80')
     assert ev('async()=>{try{await OCFVisual.importDesign({version:0});return false}catch{return true}}')
-    assert ev('OCFVisual.design().catalog.length===14 && OCFVisual.design().chosen.length===2')
+    assert ev('OCFVisual.design().catalog.length===15 && OCFVisual.design().chosen.length===2')
     print('OK · Custom label, tint, glyph, picture, file export and reimport, invalid input rejection',flush=True)
     assert ev('!OCFVisual.box(["bogus"]) && !OCFVisual.box(["work","work"])')
     ev('OCFVisual.motion(false);OCFVisual.box(["thought","pain","fear"],0)')

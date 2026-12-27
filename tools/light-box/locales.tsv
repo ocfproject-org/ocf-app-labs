@@ -40,6 +40,18 @@ add_medallion|Add medallion|Añadir medallón|Adicionar medalhão|Ajouter un mé
 save_symbol|Save symbol|Guardar símbolo|Salvar símbolo|Enregistrer le symbole|保存象征物
 reset|Reset|Restablecer|Redefinir|Réinitialiser|重置
 new_medallion|New medallion|Nuevo medallón|Novo medalhão|Nouveau médaillon|新徽章
+text_object|Text object|Objeto con texto|Objeto com texto|Objet avec texte|文字物件
+new_object|New object|Nuevo objeto|Novo objeto|Nouvel objet|新物件
+object_shape|Object shape|Forma del objeto|Forma do objeto|Forme de l’objet|物件形状
+text_on_object|Text on object|Texto del objeto|Texto no objeto|Texte sur l’objet|物件上的文字
+type_a_word_or_short_phrase|Type a word or short phrase|Escribe una palabra o frase corta|Digite uma palavra ou frase curta|Saisissez un mot ou une courte phrase|输入一个词或短语
+use_label|Use label|Usar etiqueta|Usar rótulo|Utiliser le libellé|使用标签
+duplicate|Duplicate|Duplicar|Duplicar|Dupliquer|复制
+add_object|Add object|Añadir objeto|Adicionar objeto|Ajouter un objet|添加物件
+preview|Preview|Vista previa|Prévia|Aperçu|预览
+no_text|No text|Sin texto|Sem texto|Sans texte|无文字
+suggested_words|Suggested words|Palabras sugeridas|Palavras sugeridas|Mots suggérés|推荐词语
+remove_picture|Remove picture|Quitar imagen|Remover imagem|Supprimer l’image|移除图片
 personal_number|Personal|Personal|Pessoal|Personnel|个人
 save_hint|Save a design to keep your colors, labels, pictures and selection. Nothing is uploaded. The file contains your personal choices.|Guarda un diseño para conservar colores, etiquetas, imágenes y selección. No se sube nada. El archivo contiene tus elecciones personales.|Salve um design para manter cores, rótulos, imagens e seleção. Nada é enviado. O arquivo contém suas escolhas pessoais.|Enregistrez un modèle pour conserver les couleurs, libellés, images et sélections. Rien n’est téléversé. Le fichier contient vos choix personnels.|保存设计以保留颜色、标签、图片和选项。不会上传任何内容。文件包含你的个人选择。
 save_private|Save private design|Guardar diseño privado|Salvar design privado|Enregistrer le modèle privé|保存私人设计
@@ -98,13 +110,14 @@ symbol_fear|Bogeyman|Monstruo del miedo|Bicho-papão|Croquemitaine|恐惧怪兽
 symbol_time|Time|Tiempo|Tempo|Temps|时间
 symbol_relationship|Relationships|Relaciones|Relacionamentos|Relations|人际关系
 symbol_memory|Memories|Recuerdos|Memórias|Souvenirs|回忆
+symbol_expectations|Expectations|Expectativas|Expectativas|Attentes|期待
 open_the_lid|Open the lid|Abre la tapa|Abra a tampa|Ouvrez le couvercle|打开盒盖
 close_the_lid|Close the lid|Cierra la tapa|Feche a tampa|Fermez le couvercle|关闭盒盖
 leave_here|Leave it here|Déjalo aquí|Deixe aqui|Laissez-le ici|将它留在这里
 choose_aside|Choose what to set aside|Elige qué dejar de lado|Escolha o que deixar de lado|Choisissez ce que vous mettez de côté|选择要暂时放下的事物
 opening|Opening|Abriendo|Abrindo|Ouverture|正在打开
 closing|Closing|Cerrando|Fechando|Fermeture|正在关闭
-tray_full|The tray holds 12 symbols. Tap one to remove it.|La bandeja admite 12 símbolos. Toca uno para quitarlo.|A bandeja comporta 12 símbolos. Toque em um para removê-lo.|Le plateau contient 12 symboles. Touchez-en un pour le retirer.|托盘最多容纳 12 个象征物。点按一个即可移除。
+tray_full|The tray holds 13 symbols. Tap one to remove it.|La bandeja admite 13 símbolos. Toca uno para quitarlo.|A bandeja comporta 13 símbolos. Toque em um para removê-lo.|Le plateau contient 13 symboles. Touchez-en un pour le retirer.|托盘最多容纳 13 个象征物。点按一个即可移除。
 max_medallions|Remove a personal medallion to add another.|Elimina un medallón personal para añadir otro.|Remova um medalhão pessoal para adicionar outro.|Supprimez un médaillon personnel pour en ajouter un autre.|移除一个个人徽章以添加新的。
 symbol_saved|Symbol saved. Tap it to use it in the box.|Símbolo guardado. Tócalo para usarlo en la caja.|Símbolo salvo. Toque nele para usá-lo na caixa.|Symbole enregistré. Touchez-le pour l’utiliser dans la boîte.|象征物已保存。点按即可放入盒中。
 symbols_updated|Symbol list updated.|Lista de símbolos actualizada.|Lista de símbolos atualizada.|Liste des symboles mise à jour.|象征物列表已更新。
@@ -130,3 +143,4 @@ load_timeout|Local image or design took too long to open.|La imagen o diseño lo
 hex_label|hexadecimal color|color hexadecimal|cor hexadecimal|couleur hexadécimale|十六进制颜色
 custom|Custom|Personalizado|Personalizado|Personnalisé|自定义
 saved_design|Saved design|Diseño guardado|Design salvo|Modèle enregistré|已保存设计
+max_objects|Remove a personal object to add another.|Elimina un objeto personal para añadir otro.|Remova um objeto pessoal para adicionar outro.|Supprimez un objet personnel pour en ajouter un autre.|移除一个个人物件以添加新的。

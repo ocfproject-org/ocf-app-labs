@@ -2,6 +2,20 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-labs.24": {
+      "title": "0.1.0-labs.24 — pré-lançamento experimental público",
+      "source_sha256": "cb39e98006bd6d1e96f642698b21a5b364862ef5182447f22ace243d2ad2b605",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Novidades",
+        "• A caixa de conversão de energia 3D adiciona Expectativas: uma bola de cristal azul translúcida, estrelas e um ponto de interrogação luminoso. Selecione até 13 símbolos; os 12 originais continuam disponíveis.",
+        "• Crie objetos de texto pessoais com dez formas reutilizáveis e catorze sugestões editáveis. Visualize as letras, a cor e as imagens locais, defina uma legenda guiada independente e duplique objetos sem alterar o original.",
+        "Correções",
+        "• O salvamento, a restauração, a importação e a exportação de designs privados aceitam v1 e v2. Imagens, ordem de seleção, rótulos e cores são preservados; objetos pessoais antigos mudam de índice uma vez para dar espaço a Expectativas. O áudio e o voo Focus 15 → 21 permanecem independentes.",
+        "Verificação",
+        "• Os testes de geometria, renderização offline no navegador, validação Kotlin, Flutter e admissão de recursos passaram; edição da caixa nativa, migração v1/v2 e reprodução independente passaram na compilação provisória de controle de qualidade. A aceitação em telefone físico não foi verificada."
+      ]
+    },
     "0.1.0-labs.23": {
       "title": "0.1.0-labs.23 — pré-lançamento experimental público",
       "source_sha256": "f352f6fa4743ca46a56e2415760b1ad45a5b8e6675c8c51f9890f61afbf2bc9d",

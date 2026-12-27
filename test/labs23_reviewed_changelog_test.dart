@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,7 +74,11 @@ void main() {
         await tester.runAsync(() async {
           for (
             var i = 0;
-            i < 160 && find.textContaining(expected).evaluate().isEmpty;
+            i < 160 &&
+                find
+                    .text(lookupAppLocalizations(locale).clLatest)
+                    .evaluate()
+                    .isEmpty;
             i++
           ) {
             await Future<void>.delayed(const Duration(milliseconds: 15));
@@ -83,6 +86,13 @@ void main() {
           }
         });
         await tester.pumpAndSettle();
+        if (find.textContaining(expected).evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            find.textContaining(expected),
+            300,
+            scrollable: find.byType(Scrollable).first,
+          );
+        }
         expect(
           find.textContaining(expected),
           findsOneWidget,

@@ -8,6 +8,23 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-labs.24 — public experimental prerelease
+Experimental Labs. Use regular OCF Preview for normal use.
+
+New features
+
+- The 3D Energy Conversion Box adds Expectations: a translucent blue crystal ball, stars and a glowing question mark. Select up to 13 symbols together; the original 12 remain available.
+
+- Create personal text objects with ten reusable shapes and fourteen editable suggestions. Preview live lettering, tint and local pictures, set an independent guided caption, and duplicate objects without changing the original.
+
+Fixes
+
+- Private design save, restore, import and export support both v1 and v2. Existing pictures, selection order, labels and tints are preserved; older personal items shift once to make space for Expectations. Audio and the Focus 15 → 21 flight remain independent.
+
+Verification
+
+- Geometry, offline browser rendering, Kotlin validation, Flutter and package admission passed; native box editing, v1/v2 migration and independent playback passed on the provisional QA build. Physical-phone acceptance remains unverified.
+
 ## 0.1.0-labs.23 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
 

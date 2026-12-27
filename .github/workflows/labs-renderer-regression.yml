@@ -5,10 +5,13 @@ on:
     paths:
       - 'android/app/src/stillwater/**'
       - 'lib/paths_surface.dart'
+      - 'lib/light_box_labs.dart'
       - 'lib/stillwater_labs.dart'
       - 'tools/renderer_frame_pacing.py'
       - 'tools/test_stillwater_runtime.cjs'
       - 'tools/paths/**'
+      - 'tools/light-box/**'
+      - 'tools/prepare_light_box_viewer.py'
       - 'docs/third-party/stillwater*/**'
       - 'packaging/check-stillwater-assets.py'
       - 'packaging/test/test_stillwater_assets.py'
@@ -34,11 +37,12 @@ jobs:
         run: |
           python3 -m unittest discover -s packaging/test -p test_stillwater_assets.py
           node tools/test_stillwater_runtime.cjs
-      - name: Verify live offline Paths and host-clock pacing
+      - name: Verify live offline Paths, Light and Box and host-clock pacing
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/ocf-browser" --ignore-scripts --no-audit --no-fund playwright@1.62.1
           export NODE_PATH="$RUNNER_TEMP/ocf-browser/node_modules"
           test -x /usr/bin/google-chrome
+          node tools/light-box/test_host.cjs
           node tools/paths/test_host.cjs
           node tools/paths/test_frame_pacing.cjs

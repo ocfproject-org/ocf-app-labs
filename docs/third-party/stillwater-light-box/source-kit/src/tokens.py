@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the twelve original enamel miniatures in Blender 4.3+.
+"""Build the thirteen original miniatures in Blender 4.3+.
 
 Run from the project root with
     blender --background --factory-startup --python-exit-code 1 --python src/tokens.py
@@ -412,7 +412,54 @@ prism([(0, -0.512), (0.401, -0.512), (0.401, -0.697), (0.281, -0.697),
        (0.281, -0.811), (0.4, -0.811), (0.4, -0.953), (0, -0.953)], 0, 0.147, gold, 0.017)
 finish('memory')
 
-assert len(objects) == 12
+
+# Expectations. Positive Z is up in Blender. The front of the miniature
+# faces -Y. An opaque opal backing and a thin shell keep the luminous
+# question mark legible in standard glTF viewers without post-processing.
+opal = material('Midnight opal', '452896', 0.24, 0.19)
+crystal = material('Oracle glass', '55B6FF', 0.15, 0.09)
+crystal.surface_render_method = 'BLENDED'
+crystal.use_backface_culling = True
+crystal.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value = 0.24
+fire = material('Question light', 'FFF4C4', 0.03, 0.19)
+spark = material('Starlight', 'B3F6FF', 0.04, 0.22)
+for mat, emission in [(fire, (1.0, 0.72, 0.28, 1)), (spark, (0.4, 0.87, 1.0, 1))]:
+    shader = mat.node_tree.nodes.get('Principled BSDF')
+    shader.inputs['Emission Color'].default_value = emission
+    shader.inputs['Emission Strength'].default_value = 1.0
+
+# A turned midnight-blue foot, stepped gilded rims, and a scalloped collar.
+disc((0, 0, -.886), .618, .115, bronze, 36)
+disc((0, 0, -.854), .629, .05, gold, 36)
+lathe((0, 0, 0), [(-.841,.589),(-.787,.546),(-.73,.414),
+                   (-.692,.399),(-.622,.487),(-.575,.511)], ink, 36)
+ring((0, 0, -.739), .435, .032, gold, True, 32)
+lathe((0, 0, -.492), [(0,.633),(-.062,.592),(-.137,.462),(-.192,.402)],
+      gold, 36, wave=.053)
+for i in range(8):
+    a = i*tau/8
+    ball((.487*sin(a), -.487*cos(a), -.634), .046, teal, 7, 3)
+disc((0, 0, -.685), .439, .049, gold, 24)
+glint(0,-.569,-.622,.087,spark)
+
+# The shallow front leaves room for a raised, hand-drawn question and
+# suspended stars inside the sphere. The back follows the outer curvature.
+transform = Matrix.Translation((0, 0, .088)) @ Matrix.Rotation(pi/2, 4, 'X')
+lathe((0,0,0), [(-.754,.045),(-.72,.237),(-.64,.398),(-.50,.569),
+                 (-.32,.681),(-.11,.749),(0,.756),(.070,.735),(.136,.556),
+                 (.17,.32),(.18,.042)], opal, 36)
+transform = Matrix.Identity(4)
+bezier([(-.245,.343),(-.244,.63),(.261,.628),(.261,.342),
+        (.261,.115),(-.014,.153),(-.014,-.042)], -.305, .081, fire)
+ball((-.014,-.305,-.278),.097,fire,16,9)
+for x,h,r in [(-.484,.069,.083),(.432,.23,.063),(.34,-.165,.089),
+              (-.344,-.196,.039),(.02,.722,.049)]:
+    glint(x,-.27,h,r,spark)
+ball((0,0,.088),.792,crystal,40,22)
+finish('expectations')
+
+
+assert len(objects) == 13
 assert all(len(obj.data.polygons) < 8000 for obj in objects)
 for obj in objects:
     obj.select_set(True)
@@ -424,8 +471,8 @@ for screen in bpy.data.screens:
             space = area.spaces.active
             space.region_3d.view_perspective = 'ORTHO'
             space.region_3d.view_rotation = Quaternion((1, 0, 0), 1.44)
-            space.region_3d.view_location = (0, 0, 0)
-            space.region_3d.view_distance = 11.6
+            space.region_3d.view_location = (0, 0, -1.175)
+            space.region_3d.view_distance = 12.7
             space.overlay.show_overlays = False
             space.shading.type = 'SOLID'
             space.shading.color_type = 'MATERIAL'

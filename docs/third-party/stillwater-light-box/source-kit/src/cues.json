@@ -20,6 +20,7 @@
     "thought":"Thoughts", "concern":"Concerns", "distraction":"Distractions",
     "pain":"Pain", "physical":"Physical matter", "money":"Money",
     "work":"Job", "stress":"Stress", "fear":"Bogeyman",
-    "time":"Time", "relationship":"Relationships", "memory":"Memories"
+    "time":"Time", "relationship":"Relationships", "memory":"Memories",
+    "expectations":"Expectations"
   }
 }
