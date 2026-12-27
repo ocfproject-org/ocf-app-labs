@@ -821,6 +821,7 @@ class _ListeningPageState extends State<ListeningPage>
     const store = LocalDirectUpdatePreferenceStore();
     final updates = ForegroundDirectUpdates(
       installed: installed.channel,
+      installedVersion: installed.version,
       preferences: store,
       history: store,
       check: ({cancel}) => const AndroidPreviewUpdateChecker()
@@ -853,6 +854,7 @@ class _ListeningPageState extends State<ListeningPage>
     final updates = _directUpdates;
     return updates == null ? null : DirectUpdateSettings(
       installed: updates.installed,
+      installedVersion: updates.installedVersion,
       preferences: updates,
       check: updates.manual,
       openLink: _openDirectRelease,
@@ -885,6 +887,7 @@ class _ListeningPageState extends State<ListeningPage>
         onTap: () async {
           updates.dismissNotice();
           final opened = await showDirectUpdateOffer(context, notice, _openDirectRelease,
+            installedVersion: updates.installedVersion,
             install: _previewInstaller?.prepareAndHandoff,
             openSourceSettings: _previewInstaller?.openSourceSettings,
             isSourceReady: _previewInstaller?.isSourceReady,

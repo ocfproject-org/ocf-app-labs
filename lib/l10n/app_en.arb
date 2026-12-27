@@ -4115,5 +4115,10 @@
   "labsUpdateWarning": "Experimental Labs: more bleeding edge than Preview. Features may be incomplete or unstable; back up your data and use regular OCF Preview for normal use.",
   "labsUpdatePreview": "Open recommended OCF Preview releases",
   "labsInstallNotAllowed": "Android has not approved OCF Labs as an install source. Nothing was installed. You may save the verified APK or open its GitHub release.",
-  "labsInstallSourceReady": "Android now allows OCF Labs to request installation. Tap Download verified update to continue."
+  "labsInstallSourceReady": "Android now allows OCF Labs to request installation. Tap Download verified update to continue.",
+  "directUpdateHistoryIncomplete": "Complete update history is unavailable; showing available release notes only.",
+  "directUpdateOtherNotes": "Maintenance and repeated release notes",
+  "clRecentChanges": "Recent user-facing changes",
+  "directUpdateChangesSince": "Changes since {version}",
+  "@directUpdateChangesSince": {"placeholders":{"version":{"type":"String"}}}
 }

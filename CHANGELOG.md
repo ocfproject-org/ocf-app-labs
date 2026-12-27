@@ -6,6 +6,8 @@ Phone-specific verification is called out when it is still pending.
 
 ## Unreleased
 
+- Labs update offers now show substantive published release notes since your installed version, including long-form visual practice changes from skipped builds. Maintenance and repeated entries remain accessible; incomplete history is labelled rather than presented as no changes.
+
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
 ## 0.1.0-labs.22 — public experimental prerelease
