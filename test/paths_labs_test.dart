@@ -366,6 +366,38 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('settings separates self-paced sequence, assignment and advanced controls', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: PathsSettingsSheet(
+        initial: PathsMap(last: 'journey'),
+        slot: 'focus.15',
+      )),
+    ));
+    final list = find.byType(ListView);
+    expect(find.text('Practice sequence'), findsOneWidget);
+    expect(find.text('Self-paced visual practice'), findsOneWidget);
+    expect(find.textContaining('Recording sync is not available yet'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Practice sequence')).dy, greaterThan(50));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('paths-duration-30')), 150, scrollable: find.descendant(of: list, matching: find.byType(Scrollable)).first);
+    await tester.ensureVisible(find.byKey(const ValueKey('paths-duration-30')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('paths-duration-30')));
+    await tester.pump();
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('paths-duration-30'))).selected, isTrue);
+    await tester.scrollUntilVisible(find.byKey(const Key('paths-practice-tab')), -180, scrollable: find.descendant(of: list, matching: find.byType(Scrollable)).first);
+    await tester.ensureVisible(find.byKey(const Key('paths-backgrounds-tab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('paths-backgrounds-tab')));
+    await tester.pump();
+    expect(find.text('Self-paced visual practice'), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const Key('paths-motion-lighting')), 180, scrollable: find.descendant(of: list, matching: find.byType(Scrollable)).first);
+    expect(find.text('Motion and lighting'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   test('all known stable locale keys contain five nonempty entries', () {
     for (final entry in pathsWords.entries) {
       expect(

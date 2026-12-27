@@ -83,3 +83,42 @@ These five files are historical unedited PNG screenshots of the exact signed .15
 | `stillwater-guided-rebal.png` | `b607cc9d5d1d9bbb7b99de146061753e46c97e1feb3cad6e77250175aa53fcf5` |
 
 Source and assets: [Stillwater](third-party/stillwater/INTEGRATION.md), [Energy Bar](third-party/energy-bar/INTEGRATION.md), and [MPFB-derived fallback geometry](third-party/mpfb-humanoid/INTEGRATION.md). No new audio or render media is bundled in the documentation change.
+
+### Guided Visualization during playback (source candidate)
+
+The forthcoming Labs build adds **Now Playing → Guided Visualization**. For
+a locally compiled Focus Journey or native timeline with identified preparation
+or Focus blocks, it opens one live visualization driven by the existing
+native playback clock. There is no second audio player, new audio selection,
+or manual visual timing setup. The current block appears automatically, seeks
+and pauses follow the actual transport, and leaving the visual view does not
+stop audio. A separate full-screen control is available.
+
+The Energy Ball and conversion box are symbolic block illustrations; Paths
+uses the saved background assignments for identified blocks and respects
+reduced-motion choices. Unidentified blocks show a gap, not an invented cue.
+This is **block synchronization**, not narration-phase synchronization. Generic
+saved timelines retain their existing portable format; only explicitly
+identified preparation blocks in the current compiled Focus Journey and typed
+Focus metadata can be synchronized. Reopen an editable Focus Journey from its
+typed recipe to compile preparation identities again.
+
+Unmarked recordings and Smart Play variants currently have no admitted
+recording-phase cue map. In those cases the same button explains that exact
+cues are unavailable. Matching a recording requires its exact encoding
+asset ID, SHA-256, official publication manifest SHA-256, actual duration
+and a reviewed source cue receipt. Timed practice examples, titles and
+estimated transcription times are not substitutes for that evidence.
+
+For independent practice, use **Play → Visual practice (Labs) → Energy Ball /
+REBAL guided practice**. Select a duration and repeat, then play the visual
+cycle. To add sound, select **Audio settings** and **Play optional audio**;
+guidance starts independently unless you deliberately enable **Follow optional
+audio playback clock**, which shares time only and does not match spoken
+cues. The separate **All-effects demo** remains available in the guided
+choice dialog, as does the manual Stillwater viewer. In Paths, **Practice**
+controls sequence/duration while **Background assignments** edits the selected
+slot; motion, lighting and advanced controls expand when needed.
+
+These are source-candidate capabilities, pending combined renderer/native
+Android verification. The installed signed .20 release does not include them.

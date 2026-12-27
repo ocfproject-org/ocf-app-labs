@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'media.dart';
+import 'guided_visual_slots.dart';
 import 'session_artwork.dart';
 import 'template_origin.dart';
 import 'portable_store_access.dart';
@@ -293,7 +294,7 @@ class SessionSegment {
       _copy(bed: bed, voice: voice);
 
   SessionSegment _copy({String? title, double? bed, double? voice}) =>
-      SessionSegment(
+      copyGuidedBlockIdentity(SessionSegment(
         title: title ?? this.title,
         bedKey: bedKey,
         loopBed: loopBed,
@@ -315,7 +316,7 @@ class SessionSegment {
         userSweepDirection: userSweepDirection,
         intervalCue: intervalCue,
         exitSignalFrames: exitSignalFrames,
-      );
+      ), this);
 
   Iterable<String> get sources sync* {
     if (bedKey != null) yield bedKey!;
