@@ -15,6 +15,8 @@ build=$((5000 + ${version##*.}))
 locale_payload=$(realpath -e -- "$3")
 revision=$4
 [[ ! -e $root/.git && ! -L $root/.git ]]
+# The source changelog is the same file Flutter bundles for the installed app.
+python3 "$root/packaging/bundled_changelog.py" "$version" "$root/CHANGELOG.md"
 case $5 in
     arm64) platform=android-arm64; abis=(arm64-v8a) ;;
     x64) platform=android-x64; abis=(x86_64) ;;
@@ -58,6 +60,15 @@ fi
   -Pocf-labs-unsigned=true -Pocf-github-labs-installer=true -Pdisable-abi-filtering=true "-Ptarget-platform=$platform" \
   "-Pdart-defines=$defines" "${locale_args[@]}" "${stillwater_args[@]}" :app:assembleRelease)
 apk="$root/build/app/outputs/flutter-apk/app-release.apk"
+python3 "$root/packaging/bundled_changelog.py" "$version" "$apk" --member assets/flutter_assets/CHANGELOG.md
+python3 - "$root/CHANGELOG.md" "$apk" <<'PYCHANGELOG'
+from pathlib import Path
+from zipfile import ZipFile
+import sys
+with ZipFile(sys.argv[2]) as archive:
+    if archive.read("assets/flutter_assets/CHANGELOG.md") != Path(sys.argv[1]).read_bytes():
+        raise SystemExit("Bundled changelog differs from source")
+PYCHANGELOG
 tools="$ANDROID_HOME/build-tools/36.0.0"
 analyzer=${APKANALYZER:-"$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"}
 verify=$(mktemp -d)

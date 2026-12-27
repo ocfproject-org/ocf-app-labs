@@ -2,16 +2,23 @@
 
 **Experimental Android-only edition.** OCF Labs is even more bleeding edge than ordinary OCF Preview. Features may be unstable or incomplete; use [regular OCF Preview](https://github.com/ocfproject-org/ocf-app/releases) for ordinary practice. Labs installs separately alongside Preview or Google Play and keeps its own local data. It is not a Play, F-Droid, iOS, macOS, Linux, or Windows distribution.
 
-[Download Labs releases](https://github.com/ocfproject-org/ocf-app-labs/releases) · [Verified .15 visual baseline](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) · [Labs visual practice guide](docs/LABS_USER_GUIDE.md) · [Project website](https://ocfproject.org/) · [Report a Labs issue](https://github.com/ocfproject-org/ocf-app-labs/issues)
+[Download Labs .20 and editable visual kits](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.20) · [Verified .15 visual baseline](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) · [Labs visual practice guide](docs/LABS_USER_GUIDE.md) · [Project website](https://ocfproject.org/) · [Report a Labs issue](https://github.com/ocfproject-org/ocf-app-labs/issues)
 
 The shared OCF app is free and open source, with local practice data, no account, ads or telemetry. Official recordings are downloaded separately; visual studies are symbolic, optional and silent by default.
 
 ## Install the latest signed Labs release
 
 1. Back up existing OCF data. Choose the newest compatible signed ARM64 Labs APK from the release page and check its published checksum. No x64 Labs APK is currently offered. Install with Android's own confirmation; never uninstall an existing copy just to update it.
-2. In **Play → Visual practice (Labs)**, choose **Stillwater 3D** or **Learn Energy Bar Tool · Focus 10**. The original Energy Ball, Energy Conversion Box, REBAL circulation and Seven chakra centers remain available as lightweight studies.
+2. In **Play → Visual practice (Labs)**, choose **Stillwater 3D**, **Learn Energy Bar Tool · Focus 10**, **Focus 15 → 21**, **Paths · Guided backgrounds**, or **Energy Conversion Box** (then select the 3D style). Lightweight Energy Ball, Energy Conversion Box, REBAL circulation and Seven chakra centers remain available.
 3. If your Labs build includes **Visual practice help**, open it from the selector for an offline localized guide. Both 3D routes are bundled offline: drag to rotate, pinch to zoom, choose posture and visual controls, or hide imagery/use the lightweight view. Their independent **Audio settings** offer a Focus bed, optional narration, or both from eligible Library or file sources. Audio is never required; it does not determine the visual color, body layer or pose.
 4. Check future signed Labs updates in **Settings → About OCF → App updates**; the updater only uses this dedicated repository. If Android has not allowed installation from OCF Labs, follow the explicit permission Settings action or use the verified Downloads fallback. [Update instructions and verification limits](docs/ANDROID_LABS_RELEASES.md).
+
+### Open-source visual kits — no Android device required
+
+The .20 release includes the original editable [Stillwater Light and Box ZIP](https://github.com/ocfproject-org/ocf-app-labs/releases/download/v0.1.0-labs.20/OCF-Light-and-Box-Kit.zip) and [OCF Paths ZIP](https://github.com/ocfproject-org/ocf-app-labs/releases/download/v0.1.0-labs.20/OCF-Paths-Kit.zip), with [SHA-256 checksums](https://github.com/ocfproject-org/ocf-app-labs/releases/download/v0.1.0-labs.20/OCF-VISUAL-KITS.sha256).
+Extract either ZIP, then open **OCF-Light-and-Box.html** or **OCF-Paths.html** in a WebGL 2 browser. No server or Blender is needed to view the silent, interactive offline scenes; the editable Blender assets and source are also included. See the [Light and Box kit guide](docs/third-party/stillwater-light-box/source-kit/README.md) and [Paths kit guide](docs/third-party/stillwater-paths/source-kit/README.md).
+
+The browser previews are standalone visual practices, not native desktop or TV app builds and not automatically synchronized to arbitrary recordings. Personal Box design exports may contain local pictures; keep those private unless you deliberately choose to share them.
 
 ### Actual installed Labs .15 screenshots
 
