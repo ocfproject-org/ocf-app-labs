@@ -169,12 +169,12 @@ class _PathsLabsPageState extends State<PathsLabsPage>
   void _note(String id) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(t(id))));
-  Future<void> _edit() async {
+  Future<void> _edit({bool backgrounds = false}) async {
     _pause();
     final value = await showModalBottomSheet<PathsMap>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => PathsSettingsSheet(initial: _map, slot: _clock.slot()),
+      builder: (_) => PathsSettingsSheet(initial: _map, slot: _clock.slot(), backgrounds: backgrounds),
     );
     if (value != null && mounted) await _apply(value);
   }
@@ -539,13 +539,22 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                           children: [
                             OutlinedButton.icon(
                               key: const Key('paths-background'),
-                              onPressed: _busy ? null : _edit,
+                              onPressed: _busy ? null : () => _edit(backgrounds: true),
                               icon: const Icon(Icons.landscape),
                               label: Text(t('background')),
                             ),
                             Text(t(_map.last)),
                             if (_map.loop) Text(t('loop')),
                           ],
+                        ),
+                      if (!_full)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          child: Text(
+                            '${t('selfPaced')} · ${t(slot)}',
+                            key: const Key('paths-practice-status'),
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       _audioControls(),
                     ],
@@ -567,9 +576,11 @@ class PathsSettingsSheet extends StatefulWidget {
     super.key,
     required this.initial,
     required this.slot,
+    this.backgrounds = false,
   });
   final PathsMap initial;
   final String slot;
+  final bool backgrounds;
   @override
   State<PathsSettingsSheet> createState() => _PathsSettingsSheetState();
 }
@@ -578,6 +589,7 @@ class _PathsSettingsSheetState extends State<PathsSettingsSheet> {
   late PathsMap _map = widget.initial;
   late String _slot = widget.slot;
   bool _more = false;
+  late bool _backgrounds = widget.backgrounds;
   String t(String id) => pathsCopy(context, id);
   void _change(PathsMap m) => setState(() => _map = m);
   PathsRecipe get _view => _map.view(_slot);
@@ -599,24 +611,32 @@ class _PathsSettingsSheetState extends State<PathsSettingsSheet> {
     String selected,
     Iterable<String> choices,
     ValueChanged<String> action,
-  ) => InputDecorator(
-    decoration: InputDecoration(
-      labelText: t(caption),
-      border: const OutlineInputBorder(),
-    ),
-    child: DropdownButtonHideUnderline(
-      child: DropdownButton<String>(
-        value: selected,
-        isExpanded: true,
-        items: [
-          for (final k in choices)
-            DropdownMenuItem(value: k, child: Text(t(k))),
-        ],
-        onChanged: (v) {
-          if (v != null) action(v);
-        },
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(t(caption), style: Theme.of(context).textTheme.labelLarge),
+      const SizedBox(height: 4),
+      InputDecorator(
+        decoration: const InputDecoration(border: OutlineInputBorder()),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: selected,
+            isExpanded: true,
+            itemHeight: null,
+            items: [
+              for (final k in choices)
+                DropdownMenuItem(value: k, child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(t(k)),
+                )),
+            ],
+            onChanged: (v) {
+              if (v != null) action(v);
+            },
+          ),
+        ),
       ),
-    ),
+    ],
   );
   Iterable<String> get _known => [
     'free',
@@ -654,16 +674,82 @@ class _PathsSettingsSheetState extends State<PathsSettingsSheet> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
               children: [
-                _select('title', _map.last, [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    ChoiceChip(
+                      key: const Key('paths-practice-tab'),
+                      label: Text(t('practiceTab')),
+                      selected: !_backgrounds,
+                      onSelected: (_) => setState(() => _backgrounds = false),
+                    ),
+                    ChoiceChip(
+                      key: const Key('paths-backgrounds-tab'),
+                      label: Text(t('assignments')),
+                      selected: _backgrounds,
+                      onSelected: (_) => setState(() => _backgrounds = true),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (!_backgrounds) ...[
+                Text(t('selfPaced'), style: Theme.of(context).textTheme.titleMedium),
+                Text(t('syncUnavailable')),
+                const SizedBox(height: 12),
+                _select('practice', _map.last, [
                   'prep',
                   'journey',
                   ..._display,
                   if (!_display.contains(_map.last) &&
                       !['prep', 'journey'].contains(_map.last))
                     _map.last,
-                ], (v) => _change(_map.changed(last: v))),
+                ], (v) => setState(() {
+                  _map = _map.changed(last: v);
+                  _slot = PathsClock(_map).slot();
+                })),
+                const SizedBox(height: 12),
+                Text(
+                  t('duration'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Wrap(
+                  spacing: 5,
+                  children: [
+                    for (final m in [1, 5, 10, 15, 20, 30, 60])
+                      ChoiceChip(
+                        key: ValueKey('paths-duration-$m'),
+                        label: Text('$m ${t('minutes')}'),
+                        selected: _map.duration == m * 60,
+                        onSelected: (_) =>
+                            _change(_map.changed(duration: m * 60.0)),
+                      ),
+                  ],
+                ),
+                TextFormField(
+                  initialValue: (_map.duration / 60).toStringAsFixed(2),
+                  decoration: InputDecoration(labelText: t('minutes')),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onFieldSubmitted: (v) {
+                    final m = double.tryParse(v);
+                    if (m != null && m.isFinite && m >= .25 && m <= 180)
+                      _change(_map.changed(duration: m * 60));
+                  },
+                ),
+                _flag('loop', _map.loop, (v) => _change(_map.changed(loop: v))),
+                _flag(
+                  'guide',
+                  _map.guide,
+                  (v) => _change(_map.changed(guide: v)),
+                ),
+                Text(t('chooseAudioNote')),
+                ],
+                if (_backgrounds) ...[
+                Text(t('editSlotNote')),
                 const SizedBox(height: 8),
                 _select(
                   'assignments',
@@ -724,6 +810,11 @@ class _PathsSettingsSheetState extends State<PathsSettingsSheet> {
                     ),
                   ],
                 ),
+                ExpansionTile(
+                  key: const Key('paths-motion-lighting'),
+                  title: Text(t('motionColor')),
+                  initiallyExpanded: false,
+                  children: [
                 if (_view.scene.walking) ...[
                   Text(
                     '${t('walking')} · ${_view.speed.toStringAsFixed(2)} m/s',
@@ -824,46 +915,19 @@ class _PathsSettingsSheetState extends State<PathsSettingsSheet> {
                       _recipe(_view.withChanges(hex: hex, light: 'custom'));
                   },
                 ),
-                Text(
-                  t('duration'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                Wrap(
-                  spacing: 5,
-                  children: [
-                    for (final m in [1, 5, 10, 15, 20, 30, 60])
-                      ChoiceChip(
-                        key: ValueKey('paths-duration-$m'),
-                        label: Text('$m ${t('minutes')}'),
-                        selected: _map.duration == m * 60,
-                        onSelected: (_) =>
-                            _change(_map.changed(duration: m * 60.0)),
-                      ),
                   ],
                 ),
-                TextFormField(
-                  initialValue: (_map.duration / 60).toStringAsFixed(2),
-                  decoration: InputDecoration(labelText: t('minutes')),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onFieldSubmitted: (v) {
-                    final m = double.tryParse(v);
-                    if (m != null && m.isFinite && m >= .25 && m <= 180)
-                      _change(_map.changed(duration: m * 60));
-                  },
-                ),
-                _flag('loop', _map.loop, (v) => _change(_map.changed(loop: v))),
+                ],
+                if (!_backgrounds)
+                ExpansionTile(
+                  key: const Key('paths-advanced'),
+                  title: Text(t('advanced')),
+                  children: [
                 _flag('sway', _map.sway, (v) => _change(_map.changed(sway: v))),
                 _flag(
                   'reduce',
                   _map.reduced,
                   (v) => _change(_map.changed(reduced: v)),
-                ),
-                _flag(
-                  'guide',
-                  _map.guide,
-                  (v) => _change(_map.changed(guide: v)),
                 ),
                 _select('quality', _map.resolution, [
                   'eco',
@@ -896,6 +960,8 @@ class _PathsSettingsSheetState extends State<PathsSettingsSheet> {
                           _change(_map.changed(weights: pathsDefaultWeights)),
                       child: Text(t('resetTiming')),
                     ),
+                  ],
+                ),
                   ],
                 ),
                 Text(t('private')),

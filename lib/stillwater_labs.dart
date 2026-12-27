@@ -163,8 +163,14 @@ class LocalStillwaterAppearance {
 Map<String, Object> stillwaterFrame(
   VisualCueFrame frame, {
   bool reducedMotion = false,
+  double? motionMs,
+  bool playing = false,
 }) => {
   'position_ms': frame.positionMs,
+  // Cue position is normalized to the authored cycle; continuous field
+  // circulation instead needs real elapsed time in the chosen duration.
+  'motion_ms': reducedMotion ? 0 : (motionMs ?? frame.positionMs.toDouble()),
+  'playing': playing && !reducedMotion,
   'pose': frame.pose.name,
   'field': frame.field.name,
   'expansion': reducedMotion
@@ -258,15 +264,75 @@ const stillwaterSampleCueScript = '''
 {"at_ms":25000,"action":"animate","center":"chakra-crown","enabled":false}
 ]}''';
 
+/// These are original visual practice cycles, not recording cue sheets.
+enum StillwaterGuide { energyBall, rebal, demonstration }
+
+VisualCueTrack stillwaterPracticeTrack(StillwaterGuide guide) {
+  if (guide == StillwaterGuide.demonstration) {
+    return VisualCueTrack.decode(stillwaterSampleCueScript);
+  }
+  final cues = <Map<String, Object>>[
+    {'at_ms': 0, 'action': 'pose', 'pose': 'seated'},
+    {'at_ms': 0, 'action': 'labels', 'enabled': false},
+    {'at_ms': 0, 'action': 'select', 'center': 'chakra-heart'},
+    {'at_ms': 0, 'action': 'field', 'field': 'sphere'},
+    {'at_ms': 0, 'action': 'expansion', 'fraction': 0, 'duration_ms': 0},
+    {'at_ms': 3000, 'action': 'expansion', 'fraction': 1, 'duration_ms': 8000},
+    if (guide == StillwaterGuide.rebal)
+      {'at_ms': 11000, 'action': 'field', 'field': 'rebal'},
+    if (guide == StillwaterGuide.rebal)
+      {'at_ms': 11000, 'action': 'rebal', 'enabled': true},
+    // Stay established at the end; reset/repeat is the listener's choice.
+  ];
+  return VisualCueTrack.decode(jsonEncode({
+    'schema': 1,
+    'scene': 'energy-practice-v1',
+    'duration_ms': 26000,
+    'cues': cues,
+  }));
+}
+
+String stillwaterGuideName(BuildContext context, StillwaterGuide guide) =>
+    switch (guide) {
+      StillwaterGuide.energyBall => pacingCopy(context, 'Energy Ball', 'Esfera de energía', 'Esfera de energia', 'Boule d’énergie', '能量球'),
+      StillwaterGuide.rebal => 'REBAL',
+      StillwaterGuide.demonstration => pacingCopy(context, 'All-effects demo', 'Demostración de efectos', 'Demonstração de efeitos', 'Démo des effets', '全部效果演示'),
+    };
+
+/// The phase boundaries match the independently authored visual track above.
+/// No recording identity, timing receipt, or inferred narration is involved.
+String stillwaterPracticePhase(BuildContext context, StillwaterGuide guide, int ms) {
+  if (guide == StillwaterGuide.demonstration) {
+    if (ms < 4000 || ms >= 21000) return pacingCopy(context, 'REBAL and chakra example', 'Ejemplo de REBAL y chakras', 'Exemplo de REBAL e chakras', 'Exemple REBAL et chakras', 'REBAL 与脉轮示例');
+    if (ms < 10000) return pacingCopy(context, 'Energy Ball example', 'Ejemplo de esfera de energía', 'Exemplo de esfera de energia', 'Exemple de boule d’énergie', '能量球示例');
+    return pacingCopy(context, 'Living Body Map example', 'Ejemplo de mapa del cuerpo vivo', 'Exemplo de mapa do corpo vivo', 'Exemple de carte du corps vivant', '生命身体图示例');
+  }
+  if (ms < 3000) return pacingCopy(context, 'Begin at the heart center', 'Comienza en el centro del corazón', 'Comece no centro do coração', 'Commencez au centre du cœur', '从心口中心开始');
+  if (ms < 11000) return pacingCopy(context, 'Expand around the body', 'Expande alrededor del cuerpo', 'Expanda ao redor do corpo', 'Étendez autour du corps', '扩展至身体周围');
+  if (guide == StillwaterGuide.rebal) return pacingCopy(context, 'Let the field circulate', 'Deja que el campo circule', 'Deixe o campo circular', 'Laissez le champ circuler', '让能量场循环');
+  return pacingCopy(context, 'Keep the sphere established', 'Mantén la esfera establecida', 'Mantenha a esfera estabelecida', 'Gardez la boule en place', '保持能量球');
+}
+
+String stillwaterRecordingSyncNote(BuildContext context) => pacingCopy(
+  context,
+  'Recording sync is not available yet. It requires a verified cue map for the exact recording. The visual practice uses its own chosen timing, not spoken cues.',
+  'La sincronización con grabaciones aún no está disponible. Requiere un mapa de señales verificado para la grabación exacta. La práctica visual usa su propio ritmo, no señales habladas.',
+  'A sincronização com gravações ainda não está disponível. É necessário um mapa de sinais verificado para a gravação exata. A prática visual usa seu próprio ritmo, não sinais falados.',
+  'La synchronisation avec un enregistrement n’est pas encore disponible. Elle requiert des repères vérifiés pour cet enregistrement précis. La pratique visuelle suit son propre rythme, pas les paroles.',
+  '尚不支持录音同步。需要针对该录音的已验证提示时间表。视觉练习使用独立设定的时序，而不是语音提示。',
+);
+
 class StillwaterLabsPage extends StatefulWidget {
   const StillwaterLabsPage({
     super.key,
     required this.root,
     this.audio,
     this.lightweightBuilder,
+    this.initialGuide,
   });
   final EnergyBarAudioAccess? audio;
   final WidgetBuilder? lightweightBuilder;
+  final StillwaterGuide? initialGuide;
   final Directory root;
   @override
   State<StillwaterLabsPage> createState() => _StillwaterLabsPageState();
@@ -275,9 +341,8 @@ class StillwaterLabsPage extends StatefulWidget {
 class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final _store = LocalStillwaterAppearance(widget.root);
-  late final _playback = VisualCuePlayback(
-    VisualCueTrack.decode(stillwaterSampleCueScript),
-  );
+  late StillwaterGuide _guide = widget.initialGuide ?? StillwaterGuide.energyBall;
+  late VisualCuePlayback _playback = VisualCuePlayback(stillwaterPracticeTrack(_guide));
   late final _clock = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: _playback.track.durationMs),
@@ -285,7 +350,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   );
   GuidedPracticePacing _pacing = const GuidedPracticePacing();
   late final _pacingStore = GuidedPracticePacingStore(widget.root, GuidedPracticeScene.stillwater);
-  bool _pacingLoaded = false, _full = false;
+  bool _pacingLoaded = false, _full = false, _followAudioClock = false;
+  bool get _usingAudioClock => _audioActive && _guided && _followAudioClock;
   MethodChannel? _channel;
   bool _ready = false,
       _failed = false,
@@ -295,7 +361,11 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   bool _hidden = false;
   bool _saving = false, _saved = false, _saveFailed = false, _sending = false;
   Map<String, Object>? _pending;
-  int _lastSent = -1000, _generation = 0;
+  int _lastSent = -1000, _generation = 0, _lastFrameAt = -1000000;
+  bool _lastPlaying = false;
+  final Stopwatch _frameWatch = Stopwatch()..start();
+  final ValueNotifier<int> _guideRevision = ValueNotifier<int>(0);
+  int _lastShownSecond = -1;
   EnergyBarAudioPreferences _audioSettings = const EnergyBarAudioPreferences();
   Timer? _audioTimer;
   bool _audioLoaded = false,
@@ -315,7 +385,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     unawaited(_loadPacing());
     _clock.addListener(_tick);
     _clock.addStatusListener((status) {
-      if (status == AnimationStatus.completed && mounted && !_audioActive) {
+      if (status == AnimationStatus.completed && mounted && !_usingAudioClock) {
         if (_running && _pacing.loop) {
           _playback.reset();
           _clock.forward(from: 0);
@@ -475,7 +545,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         access.engine.pause();
         access.changed();
       }
-      if (_guided) {
+      if (_usingAudioClock) {
         _clock.stop();
         _running = false;
         _clock.value = 0;
@@ -524,7 +594,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
       if (elapsed.isFinite && elapsed >= 0)
         _audioPosition = elapsed.clamp(0, _audioDuration).toDouble();
       if (state == PlaybackState.expired) _audioPosition = _audioDuration;
-      if (_guided) {
+      if (_usingAudioClock) {
         _clock.stop();
         _running = false;
         applyStillwaterAudioPosition(
@@ -542,7 +612,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
             : position;
         final value = visible / _playback.track.durationMs;
         if (_clock.value != value) _clock.value = value;
-        _queue();
+        _queue(force: state != previousState);
       }
       if (state == PlaybackState.failed) _audioError = true;
       if (state == PlaybackState.stopped ||
@@ -655,6 +725,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
           await _send('presentationFullscreen', _full);
           if (mounted && generation == _generation)
             setState(() => _ready = true);
+          if (!_guided && widget.initialGuide != null) _toggleGuide();
           if (_guided) _queue(force: true);
           return;
         }
@@ -665,12 +736,10 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _tick() {
-    if (_audioActive && _guided) return;
+    if (_usingAudioClock) return;
     _playback.transport(
       positionMs: (_clock.value * _playback.track.durationMs).round(),
-      playing: _audioActive && _guided
-          ? _audioState == PlaybackState.playing
-          : _running,
+      playing: _running,
     );
     if (_guided) _queue();
   }
@@ -678,9 +747,25 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   void _queue({bool force = false}) {
     final f = _playback.frame;
     if (!_guided || !_ready || _lightweightOpen || f == null) return;
-    if (!force && (f.positionMs - _lastSent).abs() < 32) return;
+    final playing = _playback.playing;
+    final actualSeconds = f.positionMs / _playback.track.durationMs * _pacing.seconds;
+    final shownSecond = actualSeconds.floor();
+    if (force || shownSecond != _lastShownSecond) {
+      _lastShownSecond = shownSecond;
+      _guideRevision.value++;
+    }
+    final elapsed = _frameWatch.elapsedMicroseconds;
+    if (!force && elapsed - _lastFrameAt < 32000) return;
+    if (!force && !playing && !_lastPlaying && f.positionMs == _lastSent) return;
+    _lastFrameAt = elapsed;
     _lastSent = f.positionMs;
-    _pending = stillwaterFrame(f, reducedMotion: _systemStill);
+    _lastPlaying = playing;
+    _pending = stillwaterFrame(
+      f,
+      reducedMotion: _systemStill,
+      motionMs: actualSeconds * 1000,
+      playing: playing,
+    );
     if (!_sending) unawaited(_drain());
   }
 
@@ -730,13 +815,68 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     _guided = true;
     _playback.reset();
     _clock.value = 0;
-    if (_audioActive) _audioTick();
+    if (_usingAudioClock) _audioTick();
     _queue(force: true);
     setState(() {});
   }
 
+  void _selectPractice(StillwaterGuide guide) {
+    if (_guide == guide) return;
+    _pause();
+    _pending = null;
+    _guide = guide;
+    _playback = VisualCuePlayback(stillwaterPracticeTrack(guide))
+      ..reducedMotion = _systemStill
+      ..noImage = _hidden;
+    _clock.value = 0;
+    if (_usingAudioClock) _audioTick();
+    _queue(force: true);
+    setState(() {});
+  }
+
+  void _setFollowAudioClock(bool value) {
+    if (_followAudioClock == value) return;
+    final position = _playback.positionMs;
+    _pause();
+    _followAudioClock = value;
+    _clock.value = position / _playback.track.durationMs;
+    _playback.seek(position);
+    if (_usingAudioClock) _audioTick();
+    _queue(force: true);
+    setState(() {});
+  }
+
+  Future<void> _chooseGuide() async {
+    final selected = await showDialog<StillwaterGuide>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(pacingCopy(context, 'Choose a visual practice', 'Elige una práctica visual', 'Escolha uma prática visual', 'Choisissez une pratique visuelle', '选择视觉练习')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(pacingCopy(context, 'Self-paced: choose a duration, then play or pause the visual cycle.', 'A tu ritmo: elige una duración e inicia o pausa el ciclo visual.', 'No seu ritmo: escolha uma duração e inicie ou pause o ciclo visual.', 'À votre rythme : choisissez une durée, puis lancez ou mettez en pause le cycle visuel.', '自主节奏：选择时长，然后播放或暂停视觉循环。')),
+              for (final guide in StillwaterGuide.values)
+                TextButton(
+                  key: ValueKey('stillwater-practice-${guide.name}'),
+                  onPressed: () => Navigator.pop(context, guide),
+                  child: Text(stillwaterGuideName(context, guide)),
+                ),
+              const Divider(),
+              Text(stillwaterRecordingSyncNote(context)),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    _selectPractice(selected);
+    if (!_guided) _toggleGuide();
+  }
+
   void _play() {
-    if (_audioActive && _guided) {
+    if (_usingAudioClock) {
       unawaited(_toggleAudio());
       return;
     }
@@ -749,6 +889,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     }
     _running = true;
     _clock.forward();
+    _playback.transport(positionMs: _playback.positionMs, playing: true);
+    _queue(force: true);
     setState(() {});
   }
 
@@ -764,7 +906,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _reset() {
-    if (_audioActive && _guided) {
+    if (_usingAudioClock) {
       _seekAudio(0);
       return;
     }
@@ -777,7 +919,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _seek(double seconds) {
-    if (_audioActive && _guided) {
+    if (_usingAudioClock) {
       _seekAudio(seconds);
       return;
     }
@@ -822,6 +964,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     }
     _channel?.setMethodCallHandler(null);
     _clock.dispose();
+    _guideRevision.dispose();
     super.dispose();
   }
 
@@ -1076,9 +1219,11 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                 ),
               ),
             if (!_failed)
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * (_full ? .37 : .48)),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (!_full && _saved)
@@ -1099,40 +1244,29 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                           'Apparence non enregistrée',
                         ),
                       ),
-                    if (!_full) OutlinedButton.icon(
-                      key: const Key('stillwater-guide-toggle'),
-                      onPressed: _ready && !_hidden ? _toggleGuide : null,
-                      icon: const Icon(Icons.timeline),
-                      label: Text(
-                        _guided
-                            ? t(
-                                'Return to manual viewer',
-                                'Volver al visor manual',
-                                'Voltar à visualização manual',
-                                'Revenir à la vue manuelle',
-                              )
-                            : t(
-                                'Try timed visual cues',
-                                'Probar señales visuales temporizadas',
-                                'Experimentar sinais visuais temporizados',
-                                'Essayer les repères visuels minutés',
-                              ),
-                      ),
-                    ),
-                    if (_guided && !_full)
-                      PracticePacingButton(pacing: _pacing, onPressed: _pacingLoaded && !_audioActive && !_audioStarting ? _editPacing : null),
                     if (_guided)
                       AnimatedBuilder(
-                        animation: _clock,
+                        animation: _guideRevision,
                         builder: (context, _) => Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            if (!_full)
+                              Text(
+                                '${stillwaterGuideName(context, _guide)} · ${pacingCopy(context, 'Self-paced', 'A tu ritmo', 'No seu ritmo', 'À votre rythme', '自主节奏')}',
+                                textAlign: TextAlign.center,
+                              ),
+                            if (!_full)
+                              Text(
+                                stillwaterPracticePhase(context, _guide, _playback.positionMs),
+                                key: const Key('stillwater-current-phase'),
+                                textAlign: TextAlign.center,
+                              ),
                             Slider(
                               key: const Key('stillwater-guide-position'),
                               min: 0,
                               max: _pacing.seconds.toDouble(),
                               value: (_playback.positionMs / _playback.track.durationMs * _pacing.seconds).clamp(0, _pacing.seconds).toDouble(),
-                              onChanged: _audioActive ? null : _seek,
+                              onChanged: _usingAudioClock ? null : _seek,
                               label:
                                   practiceClock(_playback.positionMs / _playback.track.durationMs * _pacing.seconds),
                             ),
@@ -1143,17 +1277,12 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                                   key: const Key('stillwater-guide-play'),
                                   onPressed: _hidden || !_pacingLoaded ? null : _play,
                                   child: Text(
-                                    (_audioActive
+                                    (_usingAudioClock
                                             ? _audioState ==
                                                   PlaybackState.playing
                                             : _running)
-                                        ? t('Pause', 'Pausa', 'Pausa', 'Pause')
-                                        : t(
-                                            'Play',
-                                            'Iniciar',
-                                            'Iniciar',
-                                            'Démarrer',
-                                          ),
+                                        ? pacingCopy(context, 'Pause visuals', 'Pausar visuales', 'Pausar visuais', 'Pause visuelle', '暂停画面')
+                                        : pacingCopy(context, 'Play visuals', 'Iniciar visuales', 'Iniciar visuais', 'Lancer les visuels', '播放画面'),
                                   ),
                                 ),
                                 OutlinedButton(
@@ -1169,27 +1298,65 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                                 ),
                               ],
                             ),
+                            if (!_full && widget.audio != null)
+                              SwitchListTile(
+                                key: const Key('stillwater-follow-audio-clock'),
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(pacingCopy(context, 'Follow optional audio playback clock', 'Seguir reloj de audio opcional', 'Seguir relógio do áudio opcional', 'Suivre l’horloge audio facultative', '跟随可选音频播放时钟')),
+                                subtitle: Text(pacingCopy(context, 'Shared elapsed time only, not recording cue sync.', 'Solo tiempo transcurrido compartido, no sincronización de señales.', 'Apenas tempo decorrido compartilhado, não sincronização de sinais.', 'Temps écoulé commun uniquement, pas de synchronisation des repères.', '仅共享已播放时间，不同步录音提示。')),
+                                value: _followAudioClock,
+                                onChanged: _setFollowAudioClock,
+                              ),
                             if (!_full) Text(
                               t(
-                                _audioActive
+                                _usingAudioClock
                                     ? 'Original visual example follows the chosen practice cycle on the audio session clock. It is not timestamp-matched to a recording; audio continues independently.'
-                                    : 'Silent cue demonstration. The session clock is independent of audio and Focus bed.',
-                                _audioActive
+                                    : 'Self-paced visual cycle. Choose Audio settings and Play optional audio to listen too; no recording sync is available.',
+                                _usingAudioClock
                                     ? 'El ejemplo visual sigue el ciclo elegido según el reloj del audio. No está sincronizado con una grabación; el audio continúa de forma independiente.'
-                                    : 'Demostración silenciosa. El reloj es independiente del audio y Focus.',
-                                _audioActive
+                                    : 'Ciclo visual a tu ritmo. Selecciona Ajustes de audio y Reproducir audio opcional para escuchar; no hay sincronización con grabaciones.',
+                                _usingAudioClock
                                     ? 'O exemplo visual segue o ciclo escolhido pelo relógio do áudio. Não está sincronizado com uma gravação; o áudio continua independentemente.'
-                                    : 'Demonstração silenciosa. O relógio é independente do áudio e Focus.',
-                                _audioActive
+                                    : 'Ciclo visual no seu ritmo. Escolha Ajustes de áudio e Tocar áudio opcional para ouvir; sem sincronização com gravações.',
+                                _usingAudioClock
                                     ? 'L’exemple visuel suit le cycle choisi selon l’horloge audio. Il ne correspond pas aux repères d’un enregistrement ; le son continue indépendamment.'
-                                    : 'Exemple silencieux. La chronologie est indépendante du son et du niveau Focus.',
+                                    : 'Cycle visuel à votre rythme. Choisissez Réglages audio puis Lire le son facultatif pour écouter ; pas de synchronisation avec un enregistrement.',
                               ),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
                         ),
                       ),
+                    if (!_full) OutlinedButton.icon(
+                      key: const Key('stillwater-guide-toggle'),
+                      onPressed: _ready && !_hidden ? (_guided ? _toggleGuide : _chooseGuide) : null,
+                      icon: const Icon(Icons.timeline),
+                      label: Text(
+                        _guided
+                            ? t(
+                                'Return to manual viewer',
+                                'Volver al visor manual',
+                                'Voltar à visualização manual',
+                                'Revenir à la vue manuelle',
+                              )
+                            : t(
+                                'Choose guided visual practice',
+                                'Elegir práctica visual guiada',
+                                'Escolher prática visual guiada',
+                                'Choisir une pratique visuelle guidée',
+                              ),
+                      ),
+                    ),
+                    if (_guided && !_full)
+                      OutlinedButton(
+                        key: const Key('stillwater-change-practice'),
+                        onPressed: _chooseGuide,
+                        child: Text(stillwaterGuideName(context, _guide)),
+                      ),
+                    if (_guided && !_full)
+                      PracticePacingButton(pacing: _pacing, onPressed: _pacingLoaded && !_usingAudioClock && !_audioStarting ? _editPacing : null),
                   ],
+                  ),
                 ),
               ),
           ],

@@ -721,6 +721,21 @@ class VisualPracticeModulesHome extends StatelessWidget {
                             'REBAL, boule d’énergie, sept chakras et carte du corps vivant. Hors ligne, indépendant du son.',
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          key: const Key('stillwater-guided-entry'),
+                          onPressed: () => open(
+                            'play/visual-practice-labs/stillwater-guided',
+                            StillwaterLabsPage(
+                              root: root,
+                              audio: energyBarAudio,
+                              initialGuide: StillwaterGuide.energyBall,
+                              lightweightBuilder: (_) => LightweightVisualPracticeHome(root: root),
+                            ),
+                          ),
+                          icon: const Icon(Icons.play_circle_outline),
+                          label: Text(pacingCopy(context, 'Energy Ball / REBAL guided practice', 'Práctica guiada de esfera de energía / REBAL', 'Prática guiada de esfera de energia / REBAL', 'Pratique guidée boule d’énergie / REBAL', '能量球 / REBAL 引导练习')),
+                        ),
                         const SizedBox(height: 12),
                         FilledButton.icon(
                           key: const Key('energy-bar-entry'),
