@@ -264,11 +264,7 @@ class _PathsLabsPageState extends State<PathsLabsPage>
       _audioError = false;
     });
     try {
-      final resolved = resolveEnergyBarAudio(
-        _audioPrefs,
-        await a.library.list(),
-        a.acceptedTakeKeys,
-      );
+      final resolved = await a.resolve(_audioPrefs);
       final duration = stillwaterAudioDuration(_audioPrefs, resolved.narration);
       if (!await a.start(_audioPrefs, duration, VisualAudioScene.paths)) {
         if (mounted) setState(() => _audioError = true);

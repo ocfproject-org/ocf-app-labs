@@ -603,13 +603,12 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
       _audioFailed = false;
     });
     try {
-      final media = resolveEnergyBarAudio(
-        _audio,
-        await a.library.list(),
-        a.acceptedTakeKeys,
-      );
+      final media = await a.resolve(_audio);
       final duration = stillwaterAudioDuration(_audio, media.narration);
-      if (!await a.start(_audio, duration, widget.scene.audioScene)) return;
+      if (!await a.start(_audio, duration, widget.scene.audioScene)) {
+        if (mounted) setState(() => _audioFailed = true);
+        return;
+      }
       if (!mounted) {
         a.engine.stop();
         a.changed();

@@ -226,18 +226,15 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         !_audioSettings.hasAudio)
       return;
     _stop();
-    await _send('pause');
     if (!mounted) return;
     setState(() {
       _audioStarting = true;
       _audioError = false;
     });
+    // An unavailable or stalled renderer must never prevent audio start.
+    unawaited(_send('pause'));
     try {
-      final resolved = resolveEnergyBarAudio(
-        _audioSettings,
-        await access.library.list(),
-        access.acceptedTakeKeys,
-      );
+      final resolved = await access.resolve(_audioSettings);
       final duration = math.max(_pacing.seconds.toDouble(), resolved.narration?.seconds ?? 0.0);
       lesson.retime(duration);
       if (!await access.start(
@@ -246,6 +243,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         VisualAudioScene.energyBar,
       )) {
         lesson.retime(_pacing.seconds.toDouble());
+        if (mounted) setState(() => _audioError = true);
         return;
       }
       if (!mounted) {
@@ -260,8 +258,8 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         access.changed();
       }
       _position = 0;
-      if (_ready && (await _send('lessonTiming', jsonEncode(lesson.timing)) != true || await _send('lessonGuided', true) != true)) await _fallback(true);
       _startAudioPoll();
+      if (_ready && (await _send('lessonTiming', jsonEncode(lesson.timing)) != true || await _send('lessonGuided', true) != true)) await _fallback(true);
     } catch (_) {
       if (_audioActive) {
         try {
@@ -392,10 +390,10 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     final fraction = _position / lesson.duration;
     lesson.retime(_pacing.seconds.toDouble());
     _position = (fraction * lesson.duration).clamp(0, lesson.duration).toDouble();
+    if (mounted) setState(() {});
     await _send('lessonTiming', jsonEncode(lesson.timing));
     await _send('lessonGuided', true);
     await _send('lessonPosition', (_position * 1000).round());
-    if (mounted) setState(() {});
   }
 
   void _seekAudio(double value) {
@@ -411,7 +409,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
 
   Future<Object?> _send(String method, [Object? value]) async {
     try {
-      return await _channel?.invokeMethod<Object?>(method, value);
+      return await _channel?.invokeMethod<Object?>(method, value).timeout(const Duration(seconds: 3));
     } catch (_) {
       return null;
     }
@@ -695,6 +693,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                             ),
                           ),
                         if (_audioActive) ...[
+                          VisualAudioVolumeButton(access: widget.audio!),
                           FilledButton(
                             key: const Key('energy-bar-audio-pause-resume'),
                             onPressed: _toggleAudio,
@@ -751,6 +750,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
               ),
             if (_full && _audioActive)
               Wrap(spacing: 8, children: [
+                VisualAudioVolumeButton(access: widget.audio!),
                 FilledButton(onPressed: _toggleAudio, child: Text(_guidedState == PlaybackState.playing ? t('Pause','Pausa','Pausa','Pause') : t('Resume / replay','Reanudar / repetir','Retomar / repetir','Reprendre / rejouer'))),
                 OutlinedButton(onPressed: _stopAudio, child: Text(t('Stop audio','Detener audio','Parar áudio','Arrêter le son'))),
               ]),

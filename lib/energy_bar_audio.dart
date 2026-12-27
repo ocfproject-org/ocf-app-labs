@@ -11,11 +11,18 @@ import 'engine.dart';
 import 'l10n/strings.dart';
 import 'level_slider.dart';
 import 'media.dart';
+import 'official_focus_beds.dart';
 import 'portable_store_access.dart';
 import 'timeline.dart';
 import 'visual_practice_labs.dart';
 
-enum VisualAudioScene { energyBar, stillwater, focusFlight, conversionBox3D, paths }
+enum VisualAudioScene {
+  energyBar,
+  stillwater,
+  focusFlight,
+  conversionBox3D,
+  paths,
+}
 
 /// Only managed content keys and bounded gains persist. No absolute paths,
 /// script, URL, recording contents or identity is written to this document.
@@ -96,7 +103,13 @@ class EnergyBarAudioStore {
   final VisualAudioScene scene;
   final Directory root;
   File get _file => File(
-    '${root.path}/${switch (scene) { VisualAudioScene.energyBar => 'energy-bar', VisualAudioScene.stillwater => 'stillwater', VisualAudioScene.focusFlight => 'focus-flight', VisualAudioScene.conversionBox3D => 'conversion-box-3d', VisualAudioScene.paths => 'paths' }}-audio-v1.json',
+    '${root.path}/${switch (scene) {
+      VisualAudioScene.energyBar => 'energy-bar',
+      VisualAudioScene.stillwater => 'stillwater',
+      VisualAudioScene.focusFlight => 'focus-flight',
+      VisualAudioScene.conversionBox3D => 'conversion-box-3d',
+      VisualAudioScene.paths => 'paths',
+    }}-audio-v1.json',
   );
   Future<EnergyBarAudioPreferences> load() =>
       PortableStoreAccess.read(root, () async {
@@ -143,6 +156,8 @@ class EnergyBarAudioAccess {
     required this.changed,
     required this.resume,
     required this.focusPicker,
+    required this.masterVolume,
+    required this.setMasterVolume,
   });
   final ManagedLibrary library;
   final NativeEngine engine;
@@ -156,18 +171,151 @@ class EnergyBarAudioAccess {
   final VoidCallback changed;
   final Future<void> Function() resume;
   final Widget Function(ValueChanged<LocalAudio>) focusPicker;
+  final double Function() masterVolume;
+  final ValueChanged<double> setMasterVolume;
+
+  Future<({LocalAudio? bed, LocalAudio? narration})> resolve(
+    EnergyBarAudioPreferences selection,
+  ) async => resolveEnergyBarAudio(
+    selection,
+    await library.list(),
+    acceptedTakeKeys,
+    officialBedKeys: (await visualOfficialBeds()).map((bed) => bed.key).toSet(),
+  );
+}
+
+/// Only the bundled, pinned Focus manifest can admit an existing ambience-role
+/// copy. The official preset picker intentionally accepts that legacy role.
+/// Regular ambience recordings and scripted takes remain ineligible.
+bool isVisualFocusBed(
+  LocalAudio audio,
+  Set<String> acceptedTakeKeys,
+  Set<String> officialBedKeys,
+) =>
+    isSignalBed(audio, acceptedTakeKeys: acceptedTakeKeys) ||
+    (officialBedKeys.contains(audio.key) &&
+        isGenericBed(audio, acceptedTakeKeys: acceptedTakeKeys));
+
+Future<List<OfficialFocusBed>> visualOfficialBeds() async {
+  try {
+    return await loadQuickPlayFocusBeds();
+  } catch (_) {
+    // A missing bundled manifest must not break ordinary local sound beds.
+    return const [];
+  }
+}
+
+/// Resolve again immediately before opening the engine. A source removed or
+/// truncated after a selection was saved cannot produce a misleading run.
+Future<({LocalAudio? bed, LocalAudio? narration})>
+resolveVisualAudioForPlayback(
+  EnergyBarAudioPreferences settings,
+  ManagedLibrary library,
+  Iterable<LocalAudio> media,
+  Set<String> acceptedTakeKeys,
+  List<OfficialFocusBed> officialBeds,
+) async {
+  final resolved = resolveEnergyBarAudio(
+    settings,
+    media,
+    acceptedTakeKeys,
+    officialBedKeys: officialBeds.map((bed) => bed.key).toSet(),
+  );
+  final pinned = officialBeds
+      .where((bed) => bed.key == resolved.bed?.key)
+      .firstOrNull;
+  if (pinned != null) {
+    final bed = resolved.bed!;
+    if (!library.isStandalone(bed) ||
+        await File(library.pathOf(bed)).length() != pinned.bytes ||
+        (bed.seconds - pinned.seconds).abs() > .005) {
+      throw const FormatException(
+        'Selected Focus bed is unavailable or changed.',
+      );
+    }
+    // Ambience-role compatibility is permitted only for the actual verified
+    // pinned bytes, never a generic file with coincidentally matching title.
+    if (bed.role == MediaRole.ambience &&
+        await findInstalledOfficialFocusBed(library, pinned) == null) {
+      throw const FormatException('Selected Focus bed is unavailable.');
+    }
+  }
+  for (final source in [resolved.bed, resolved.narration]) {
+    if (source == null) continue;
+    final path = library.pathOf(source);
+    if (await FileSystemEntity.type(path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        await File(path).length() == 0 ||
+        !source.seconds.isFinite ||
+        source.seconds <= 0) {
+      throw const FormatException('Selected lesson audio is unavailable.');
+    }
+  }
+  return resolved;
+}
+
+/// Global output remains the same as ordinary OCF playback. Expose it without
+/// leaving the scene or changing the separately saved source gains.
+class VisualAudioVolumeButton extends StatelessWidget {
+  const VisualAudioVolumeButton({super.key, required this.access});
+  final EnergyBarAudioAccess access;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    return OutlinedButton.icon(
+      key: const Key('visual-audio-volume'),
+      icon: const Icon(Icons.volume_up_outlined),
+      label: Text(copy.playerVolume),
+      onPressed: () async {
+        var volume = access.masterVolume();
+        await showDialog<void>(
+          context: context,
+          builder: (dialog) => StatefulBuilder(
+            builder: (context, setState) => AlertDialog(
+              title: Text(copy.playerVolume),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(copy.playerLevel(levelDisplay(volume))),
+                  LevelSlider(
+                    label: copy.playerVolume,
+                    value: volume,
+                    onChanged: (value) {
+                      access.setMasterVolume(value);
+                      setState(() => volume = value);
+                    },
+                  ),
+                  Text(copy.playerVolumeHelp),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialog).pop(),
+                  child: Text(
+                    MaterialLocalizations.of(dialog).closeButtonLabel,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 ({LocalAudio? bed, LocalAudio? narration}) resolveEnergyBarAudio(
   EnergyBarAudioPreferences settings,
   Iterable<LocalAudio> media,
-  Set<String> acceptedTakeKeys,
-) {
+  Set<String> acceptedTakeKeys, {
+  Set<String> officialBedKeys = const {},
+}) {
   final bed = media
       .where(
         (x) =>
             x.key == settings.bedKey &&
-            isSignalBed(x, acceptedTakeKeys: acceptedTakeKeys),
+            isVisualFocusBed(x, acceptedTakeKeys, officialBedKeys),
       )
       .firstOrNull;
   final narration = media
@@ -231,6 +379,8 @@ class EnergyBarAudioSettings extends StatefulWidget {
 
 class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
   List<LocalAudio> _media = [];
+  Set<String> _officialBedKeys = {};
+  late double _masterVolume = widget.access.masterVolume();
   LocalAudio? _bed, _narration;
   late double _bedGain = widget.initial.bedGain,
       _narrationGain = widget.initial.narrationGain;
@@ -245,9 +395,11 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
   Future<void> _load() async {
     try {
       final list = await widget.access.library.list();
+      final official = await visualOfficialBeds();
       if (!mounted) return;
       setState(() {
         _media = list;
+        _officialBedKeys = official.map((bed) => bed.key).toSet();
         _bed = _beds.where((x) => x.key == widget.initial.bedKey).firstOrNull;
         _narration = _narrations
             .where((x) => x.key == widget.initial.narrationKey)
@@ -267,7 +419,8 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
   }
 
   Iterable<LocalAudio> get _beds => _media.where(
-    (x) => isSignalBed(x, acceptedTakeKeys: widget.access.acceptedTakeKeys),
+    (x) =>
+        isVisualFocusBed(x, widget.access.acceptedTakeKeys, _officialBedKeys),
   );
   Iterable<LocalAudio> get _narrations => _media.where(
     (x) => isOrdinaryNarration(
@@ -348,6 +501,28 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
               'Les deux sources sont facultatives. Choisissez vos fichiers ; aucun enregistrement n’est fourni. Le fond se répète pendant tout le son et la narration est jouée une fois.',
             ),
           ),
+          Text(copy.playerLevel(levelDisplay(_masterVolume))),
+          LevelSlider(
+            label: copy.playerVolume,
+            value: _masterVolume,
+            onChanged: (value) {
+              widget.access.setMasterVolume(value);
+              setState(() => _masterVolume = value);
+            },
+          ),
+          Text(copy.playerVolumeHelp),
+          if (_masterVolume == 0 ||
+              (_bed != null || _narration != null) &&
+                  (_bed == null || _bedGain == 0) &&
+                  (_narration == null || _narrationGain == 0))
+            Text(
+              t(
+                'Audio is muted by the output or selected source levels.',
+                'El audio está silenciado por el volumen de salida o de las fuentes seleccionadas.',
+                'O áudio está silenciado pelo volume de saída ou das fontes selecionadas.',
+                'Le son est coupé par le volume de sortie ou des sources sélectionnées.',
+              ),
+            ),
           if (_busy) const LinearProgressIndicator(),
           if (_missing)
             Text(
