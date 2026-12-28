@@ -4,13 +4,13 @@
   "notes": {
     "0.1.0-labs.28": {
       "title": "0.1.0-labs.28 — prelanzamiento experimental público",
-      "source_sha256": "0398222d1b406b001b049fb8fc6d6899fd9471d96b6c72a10b5d5e55c500ce29",
+      "source_sha256": "6f6304a4ceb98513776c83d48013be946eb5a8aaf538c25126323b72ba5f5422",
       "blocks": [
         "Labs experimental. Usa OCF Preview normal para el uso habitual.",
         "Novedades",
         "• Los controles de práctica visual a pantalla completa se desvanecen tras tres segundos de inactividad y reaparecen al tocar o usar una entrada de teclado compatible. Las escenas 3D y ligeras y la reproducción conservan su posición; se respetan los gestos activos, los diálogos, la navegación accesible y el movimiento reducido.",
         "Correcciones",
-        "• Los controles y la ayuda de práctica visual ahora usan los nombres de las prácticas o 3D detallado en lugar de la marca Stillwater; se conserva la atribución original de los modelos.",
+        "• Los controles, la ayuda y los títulos accesibles de los visores de práctica visual usan los nombres localizados de las prácticas o 3D detallado en lugar de los nombres internos del kit Stillwater; se conserva la atribución original de los modelos.",
         "Instalación y actualizaciones",
         "• Las futuras ofertas de actualización de Labs exigen notas públicas exactas revisadas antes de publicar y una relectura del contenido publicado. El actualizador sigue rechazando las notas ausentes o no válidas; los metadatos públicos corregidos de .27 restauran sus cambios concretos sin reemplazar el APK.",
         "Verificación",

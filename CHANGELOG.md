@@ -17,7 +17,7 @@ New features
 
 Fixes
 
-- Visual practice controls and help now use the practice names or Detailed 3D instead of Stillwater branding; original model attribution remains unchanged.
+- Visual practice controls, help and accessible viewer titles use localized practice names or Detailed 3D instead of internal Stillwater kit names; original model attribution remains unchanged.
 
 Installation and updates
 
