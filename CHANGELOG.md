@@ -15,9 +15,15 @@ New features
 
 - Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. 3D and lightweight scenes and playback retain their position; active gestures, dialogs, accessible navigation and reduced motion are respected.
 
+- A new original synthesized waterfall ambience preset is generated offline on the device, with no audio download. Choose it in visual practice Presets or reuse it from the Library; it loops independently alongside the Focus bed and narration, with separate saved levels.
+
 Fixes
 
 - Visual practice controls, help and accessible viewer titles use localized practice names or Detailed 3D instead of internal Stillwater kit names; original model attribution remains unchanged.
+
+- Visual practice audio settings account for Android navigation and keyboard space so Save stays reachable with all three sources selected, larger text or rotation. Energy Bar, 3D Box, Focus flight and lightweight controls use bounded or scrollable layouts.
+
+- Fullscreen reveal uses a separate interaction guard: the first touch shows controls without issuing a media command, and playback changes require a subsequent deliberate input. Late taps during the reveal transition are blocked.
 
 Installation and updates
 

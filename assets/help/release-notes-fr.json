@@ -4,13 +4,16 @@
   "notes": {
     "0.1.0-labs.28": {
       "title": "0.1.0-labs.28 — préversion expérimentale publique",
-      "source_sha256": "6f6304a4ceb98513776c83d48013be946eb5a8aaf538c25126323b72ba5f5422",
+      "source_sha256": "e3487a5e90d2b1798502035887a8be99bd83d2739f3e6b1859538fe381b03c02",
       "blocks": [
         "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
         "Nouveautés",
         "• Les commandes de la pratique visuelle en plein écran s’estompent après trois secondes d’inactivité et réapparaissent au toucher ou via une entrée clavier prise en charge. Les scènes 3D et légères ainsi que la lecture conservent leur position ; les gestes actifs, les dialogues, la navigation accessible et la réduction des animations sont respectés.",
+        "• Une nouvelle ambiance sonore originale de cascade synthétisée est générée hors ligne sur l’appareil, sans téléchargement audio. Sélectionnez-la dans les préréglages de pratique visuelle ou réutilisez-la depuis la Bibliothèque ; elle boucle indépendamment du fond Focus et de la narration, avec des niveaux enregistrés séparément.",
         "Corrections",
         "• Les commandes, l’aide et les titres accessibles des visualiseurs de pratique visuelle utilisent les noms localisés des pratiques ou 3D détaillée plutôt que les noms internes du kit Stillwater ; l’attribution originale des modèles reste inchangée.",
+        "• Les réglages audio de pratique visuelle tiennent compte de l’espace de navigation et du clavier Android pour que Enregistrer reste accessible avec les trois sources sélectionnées, du texte agrandi ou une rotation. Les commandes de la Barre d’énergie, de la Boîte 3D, du vol Focus et des vues légères utilisent des mises en page adaptées ou défilantes.",
+        "• La réapparition des commandes en plein écran utilise une protection d’interaction distincte : le premier toucher affiche les commandes sans envoyer de commande multimédia, et toute modification de la lecture nécessite une action délibérée ultérieure. Les touchers tardifs durant la transition sont bloqués.",
         "Installation et mises à jour",
         "• Les futures propositions de mise à jour Labs exigent des notes publiques exactes revues avant publication et une relecture du contenu publié. Le programme de mise à jour rejette toujours les notes absentes ou invalides ; les métadonnées publiques corrigées de .27 rétablissent ses changements concrets sans remplacer l’APK.",
         "Vérification",

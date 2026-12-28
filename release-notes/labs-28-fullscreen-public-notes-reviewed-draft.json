@@ -2,29 +2,35 @@
   "schema": 1,
   "version": "0.1.0-labs.28",
   "title": "0.1.0-labs.28 — public experimental prerelease",
-  "source_sha256": "6f6304a4ceb98513776c83d48013be946eb5a8aaf538c25126323b72ba5f5422",
+  "source_sha256": "e3487a5e90d2b1798502035887a8be99bd83d2739f3e6b1859538fe381b03c02",
   "blocks": [
     "Experimental Labs. Use regular OCF Preview for normal use.",
     "New features",
     "• Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. 3D and lightweight scenes and playback retain their position; active gestures, dialogs, accessible navigation and reduced motion are respected.",
+    "• A new original synthesized waterfall ambience preset is generated offline on the device, with no audio download. Choose it in visual practice Presets or reuse it from the Library; it loops independently alongside the Focus bed and narration, with separate saved levels.",
     "Fixes",
     "• Visual practice controls, help and accessible viewer titles use localized practice names or Detailed 3D instead of internal Stillwater kit names; original model attribution remains unchanged.",
+    "• Visual practice audio settings account for Android navigation and keyboard space so Save stays reachable with all three sources selected, larger text or rotation. Energy Bar, 3D Box, Focus flight and lightweight controls use bounded or scrollable layouts.",
+    "• Fullscreen reveal uses a separate interaction guard: the first touch shows controls without issuing a media command, and playback changes require a subsequent deliberate input. Late taps during the reveal transition are blocked.",
     "Installation and updates",
     "• Future Labs update offers require exact reviewed public notes before release and an actual published-body readback. The updater still rejects missing or invalid notes; corrected public .27 metadata restores its concrete changes without replacing the APK.",
     "Verification",
     "• Offline 3D features still include the model data they need. Standalone duplicate model files and demonstration videos are not separate APK assets; editable source models remain publicly available."
   ],
-  "status": "Source-level reviewed combined fullscreen and public update-note admission; actual signed Android and physical-device acceptance remain separate verified gates.",
+  "status": "Source-level reviewed combined fullscreen, populated visual layout, synthesized offline waterfall ambience and public note admission. Signed Android and physical-device acceptance remain separate verified gates.",
   "locales": {
     "es": {
       "title": "0.1.0-labs.28 — prelanzamiento experimental público",
-      "source_sha256": "6f6304a4ceb98513776c83d48013be946eb5a8aaf538c25126323b72ba5f5422",
+      "source_sha256": "e3487a5e90d2b1798502035887a8be99bd83d2739f3e6b1859538fe381b03c02",
       "blocks": [
         "Labs experimental. Usa OCF Preview normal para el uso habitual.",
         "Novedades",
         "• Los controles de práctica visual a pantalla completa se desvanecen tras tres segundos de inactividad y reaparecen al tocar o usar una entrada de teclado compatible. Las escenas 3D y ligeras y la reproducción conservan su posición; se respetan los gestos activos, los diálogos, la navegación accesible y el movimiento reducido.",
+        "• Un nuevo entorno sonoro original de cascada sintetizada se genera sin conexión en el dispositivo, sin descargar audio. Elígelo en los preajustes de práctica visual o reutilízalo desde la Biblioteca; se repite de forma independiente junto al fondo Focus y la narración, con niveles guardados por separado.",
         "Correcciones",
         "• Los controles, la ayuda y los títulos accesibles de los visores de práctica visual usan los nombres localizados de las prácticas o 3D detallado en lugar de los nombres internos del kit Stillwater; se conserva la atribución original de los modelos.",
+        "• Los ajustes de audio de práctica visual tienen en cuenta el espacio de navegación y teclado de Android para que Guardar siga accesible con las tres fuentes seleccionadas, texto ampliado o rotación. Los controles de la Barra de energía, la Caja 3D, el vuelo Focus y las vistas ligeras tienen diseños ajustados al espacio o desplazables.",
+        "• La reaparición de los controles a pantalla completa usa una protección de interacción independiente: el primer toque muestra los controles sin enviar órdenes de reproducción, y para cambiar la reproducción hace falta otra acción deliberada. Se bloquean los toques tardíos durante la transición.",
         "Instalación y actualizaciones",
         "• Las futuras ofertas de actualización de Labs exigen notas públicas exactas revisadas antes de publicar y una relectura del contenido publicado. El actualizador sigue rechazando las notas ausentes o no válidas; los metadatos públicos corregidos de .27 restauran sus cambios concretos sin reemplazar el APK.",
         "Verificación",
@@ -33,13 +39,16 @@
     },
     "pt-BR": {
       "title": "0.1.0-labs.28 — pré-lançamento experimental público",
-      "source_sha256": "6f6304a4ceb98513776c83d48013be946eb5a8aaf538c25126323b72ba5f5422",
+      "source_sha256": "e3487a5e90d2b1798502035887a8be99bd83d2739f3e6b1859538fe381b03c02",
       "blocks": [
         "Labs experimental. Use o OCF Preview normal para uso habitual.",
         "Novidades",
         "• Os controles da prática visual em tela cheia desaparecem após três segundos de inatividade e reaparecem ao tocar ou usar uma entrada de teclado compatível. As cenas 3D e leves e a reprodução mantêm sua posição; gestos ativos, diálogos, navegação acessível e movimento reduzido são respeitados.",
+        "• Um novo ambiente sonoro original de cachoeira sintetizada é gerado offline no dispositivo, sem baixar áudio. Escolha-o nas predefinições da prática visual ou reutilize-o na Biblioteca; ele se repete independentemente da base Focus e da narração, com níveis salvos separadamente.",
         "Correções",
         "• Os controles, a ajuda e os títulos acessíveis dos visualizadores de prática visual usam os nomes localizados das práticas ou 3D detalhado em vez dos nomes internos do kit Stillwater; a atribuição original dos modelos é preservada.",
+        "• As configurações de áudio da prática visual consideram o espaço de navegação e do teclado do Android para manter Salvar acessível com as três fontes selecionadas, texto maior ou rotação. Os controles da Barra de energia, Caixa 3D, voo Focus e vistas leves usam layouts ajustados ao espaço ou roláveis.",
+        "• A reaparição dos controles em tela cheia usa uma proteção de interação independente: o primeiro toque mostra os controles sem enviar comandos de mídia, e alterações na reprodução exigem uma ação deliberada posterior. Toques tardios durante a transição são bloqueados.",
         "Instalação e atualizações",
         "• As futuras ofertas de atualização do Labs exigem notas públicas exatas revisadas antes do lançamento e uma releitura do conteúdo publicado. O atualizador continua rejeitando notas ausentes ou inválidas; os metadados públicos corrigidos da .27 recuperam suas mudanças concretas sem substituir o APK.",
         "Verificação",
@@ -48,13 +57,16 @@
     },
     "fr": {
       "title": "0.1.0-labs.28 — préversion expérimentale publique",
-      "source_sha256": "6f6304a4ceb98513776c83d48013be946eb5a8aaf538c25126323b72ba5f5422",
+      "source_sha256": "e3487a5e90d2b1798502035887a8be99bd83d2739f3e6b1859538fe381b03c02",
       "blocks": [
         "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
         "Nouveautés",
         "• Les commandes de la pratique visuelle en plein écran s’estompent après trois secondes d’inactivité et réapparaissent au toucher ou via une entrée clavier prise en charge. Les scènes 3D et légères ainsi que la lecture conservent leur position ; les gestes actifs, les dialogues, la navigation accessible et la réduction des animations sont respectés.",
+        "• Une nouvelle ambiance sonore originale de cascade synthétisée est générée hors ligne sur l’appareil, sans téléchargement audio. Sélectionnez-la dans les préréglages de pratique visuelle ou réutilisez-la depuis la Bibliothèque ; elle boucle indépendamment du fond Focus et de la narration, avec des niveaux enregistrés séparément.",
         "Corrections",
         "• Les commandes, l’aide et les titres accessibles des visualiseurs de pratique visuelle utilisent les noms localisés des pratiques ou 3D détaillée plutôt que les noms internes du kit Stillwater ; l’attribution originale des modèles reste inchangée.",
+        "• Les réglages audio de pratique visuelle tiennent compte de l’espace de navigation et du clavier Android pour que Enregistrer reste accessible avec les trois sources sélectionnées, du texte agrandi ou une rotation. Les commandes de la Barre d’énergie, de la Boîte 3D, du vol Focus et des vues légères utilisent des mises en page adaptées ou défilantes.",
+        "• La réapparition des commandes en plein écran utilise une protection d’interaction distincte : le premier toucher affiche les commandes sans envoyer de commande multimédia, et toute modification de la lecture nécessite une action délibérée ultérieure. Les touchers tardifs durant la transition sont bloqués.",
         "Installation et mises à jour",
         "• Les futures propositions de mise à jour Labs exigent des notes publiques exactes revues avant publication et une relecture du contenu publié. Le programme de mise à jour rejette toujours les notes absentes ou invalides ; les métadonnées publiques corrigées de .27 rétablissent ses changements concrets sans remplacer l’APK.",
         "Vérification",
@@ -63,13 +75,16 @@
     },
     "zh-Hans": {
       "title": "0.1.0-labs.28 — 公开实验预发行版",
-      "source_sha256": "6f6304a4ceb98513776c83d48013be946eb5a8aaf538c25126323b72ba5f5422",
+      "source_sha256": "e3487a5e90d2b1798502035887a8be99bd83d2739f3e6b1859538fe381b03c02",
       "blocks": [
         "实验性 Labs。日常使用请使用普通 OCF Preview。",
         "新增功能",
         "• 全屏可视练习控件在三秒无操作后淡出，通过触摸或支持的键盘输入重新显示。3D 和轻量场景以及播放保持原位置；正在进行的手势、对话框、无障碍导航和减少动态效果设置均得到尊重。",
+        "• 新增原创合成瀑布环境声预设，在设备上离线生成，无需下载音频。可从可视练习的预设中选择，或在媒体库中重复使用；它独立于 Focus 声底和旁白循环播放，音量分别保存。",
         "修复",
         "• 可视练习控件、帮助和无障碍查看器标题使用本地化练习名称或详细 3D，而非 Stillwater 工具包内部名称；保留原始模型署名。",
+        "• 可视练习音频设置考虑 Android 导航栏和键盘所占空间，即使选择全部三种音源、放大文字或旋转屏幕，也能操作保存按钮。能量棒、3D 转换盒、Focus 飞行和轻量视图控件采用符合可用空间或可滚动的布局。",
+        "• 全屏控件重新显示时采用独立的交互保护：第一次触摸只显示控件，不发送媒体命令；更改播放状态需要后续主动操作。显示过渡期间迟到的触摸会被拦截。",
         "安装与更新",
         "• 未来的 Labs 更新提示要求发布前具备精确且经过审核的公开说明，并读取核验实际发布的内容。更新程序仍拒绝缺失或无效的说明；修正后的 .27 公开元数据恢复了具体变更说明，无需替换 APK。",
         "验证",
@@ -83,12 +98,24 @@
       "source_sha256": "7dc0439e582c986aaa2910523317787804d015c51ea4255349b593636c5d617f"
     },
     "fix-labs-practice-display-names.txt": {
-      "index": 4,
+      "index": 5,
       "source_sha256": "ce56bc1c08a7a8f8b3dd10173327bbb085ceb6d9770e61e00576a00939895c91"
     },
     "install-labs-public-note-admission.txt": {
-      "index": 6,
+      "index": 9,
       "source_sha256": "dcaf3dc45deb7729476edf13bbd8f13be257a29a2a47de8739caa35d703fa8e9"
+    },
+    "feature-labs-waterfall-ambience.txt": {
+      "index": 3,
+      "source_sha256": "ca040b3f89853372758d4a1318dc55fc8718fa5a8b9a2ab621a6fe35dba54373"
+    },
+    "fix-labs-populated-audio-layout.txt": {
+      "index": 6,
+      "source_sha256": "3126c95108cfb63243bfc02dd27d339f65bc578538c040a0dd7c063e20dfdc96"
+    },
+    "fix-labs-fullscreen-reveal-interaction.txt": {
+      "index": 7,
+      "source_sha256": "7e13546c6face16a99b7963fd32edbaaf09f3e502ca97ae73b48eb91ceed7ff8"
     }
   }
 }
