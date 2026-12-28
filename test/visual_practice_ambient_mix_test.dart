@@ -116,6 +116,8 @@ MaterialApp host(Widget page, [Locale locale = const Locale('en')]) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // Imports real WAV files through NativeEngine. The dedicated paced-null
+  // native test lane runs this test; the default no-engine host suite cannot.
   testWidgets('Populated visual audio Save is reachable and actually saves above Android insets', (tester) async {
     final dir = Directory.systemTemp.createTempSync('visual-audio-insets-');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -253,7 +255,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(tester.takeException(), isNull);
-  });
+  }, skip: Platform.environment['OCF_VISUAL_MIX_PACED_NULL'] != '1');
 
   test('All eight roles resolve, legacy files are not overwritten, and each scene restores independently', () async {
     final dir = await Directory.systemTemp.createTemp('visual-mix-v2-');
