@@ -13,6 +13,7 @@ import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/level_slider.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/managed_source_picker.dart';
+import 'package:ocf_preview/labs_waterfall_ambience.dart';
 
 const bed = LocalAudio(
   'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
@@ -500,7 +501,10 @@ void main() {
           of: find.byType(ManagedSourcePresets),
           matching: find.byType(ListTile),
         ),
-        findsNWidgets(managedAmbiencePresets.length),
+        findsNWidgets(managedAmbiencePresets.length + 1),
+      );
+      expect(
+        find.byKey(const Key('labs-waterfall-preset')), findsOneWidget,
       );
       await tester.runAsync(() async {
         await tap(
@@ -525,6 +529,25 @@ void main() {
         isTrue,
       );
       print('QA existing preset imported');
+      await tap(
+        tester,
+        find.descendant(
+          of: ambientChooser,
+          matching: find.widgetWithText(OutlinedButton, 'Presets'),
+        ),
+      );
+      await tester.runAsync(() async {
+        await tap(tester, find.byKey(const Key('labs-waterfall-preset')));
+      });
+      await until(tester, () => find.byType(AlertDialog).evaluate().isEmpty);
+      final waterfall = await tester.runAsync(() async => (await lib.list())
+          .singleWhere((item) => item.title == waterfallAmbienceFilename));
+      expect(waterfall!.role, MediaRole.ambience);
+      expect(waterfall.seconds, closeTo(waterfallAmbienceSeconds, .05));
+      expect(find.text(waterfallAmbienceFilename), findsOneWidget);
+      expect(find.text(chosen[0].title), findsOneWidget);
+      expect(find.text(chosen[1].title), findsOneWidget);
+      print('QA original offline waterfall imported independently');
       // A real local chosen file, same existing picker interface; Android SAF is
       // not available in this host test, so only its file-return boundary is faked.
       lib.next = await tester.runAsync(
@@ -545,6 +568,13 @@ void main() {
         () => find.text('Personal background.wav').evaluate().isNotEmpty,
       );
       expect(lib.requested, MediaRole.ambience);
+      // Restore the generated preset from the real Library selector before
+      // saving and playing. This verifies no external download or replacement
+      // of the independent Focus bed and narration is needed.
+      await choose('visual-ambience-source', waterfallAmbienceFilename, [
+        chosen[0].title,
+        chosen[1].title,
+      ]);
       await tester.runAsync(() async {
         await tap(tester, find.byKey(const Key('energy-bar-save-audio')));
         await Future<void>.delayed(const Duration(milliseconds: 60));
@@ -562,7 +592,7 @@ void main() {
       );
       expect(saved!.bedKey, chosen[0].key);
       expect(saved.narrationKey, chosen[1].key);
-      expect(saved.ambienceKey, isNotNull);
+      expect(saved.ambienceKey, waterfall.key);
       await tester.runAsync(() async {
         await tap(tester, find.byKey(const Key('energy-bar-play-audio')));
         await Future<void>.delayed(const Duration(milliseconds: 60));
