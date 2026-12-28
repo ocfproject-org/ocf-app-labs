@@ -85,7 +85,16 @@ void main() {
     final zip = File('${root.path}/journey.zip');
     await SessionPack.export(zip,PackRecipe(cold.title,MixDraft(),[voice],{voice.key},{},cold),source,zip:true);
     expect(await target.list(),isEmpty);
-    final preview = await SessionPack.preview(zip,target,zip:true);
+    // The native picker copies this exact archive into the target's private
+    // intake. The Android app-data alias need not share the canonical prefix.
+    final intake = await Directory('${target.root.path}/intake').create();
+    await zip.copy('${intake.path}/ocf-123456789.zip');
+    final alias = await Link('${root.path}/target-alias').create(target.root.path);
+    final staged = await target.androidIntakeDocument({
+      'path': '${alias.path}/intake/ocf-123456789.zip',
+      'name': 'journey.zip',
+    }, artwork: false);
+    final preview = await SessionPack.preview(staged,target,zip:true);
     expect(preview.missing,isEmpty);
     await preview.install(target);
     final restored = preview.recipe.timeline!;

@@ -25,6 +25,8 @@ Fixes
 
 - Held Energy Ball and REBAL spheres keep moving while playback runs without growing their radius. Pausing and reduced motion freeze the effect; discontinuous seeks update the visual stage instead of leaving the previous overlay behind.
 
+- Android document imports now recognize valid files selected through the system picker, including session ZIP and JSON, Focus Journey and custom function recipes, and cover artwork. Imports still use only a validated private temporary copy.
+
 ## 0.1.0-labs.28 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
 

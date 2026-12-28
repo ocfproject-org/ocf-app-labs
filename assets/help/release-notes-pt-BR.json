@@ -4,7 +4,7 @@
   "notes": {
     "0.1.0-labs.29": {
       "title": "0.1.0-labs.29 — pré-lançamento experimental público",
-      "source_sha256": "e9f414638a8ec1b62f451c6dfd003147011167fd3872afbe95ff37dea761b894",
+      "source_sha256": "82f75972c5d478fd895aaf409509b49649024602889b92b7891b204bc8e1c389",
       "blocks": [
         "Labs experimental. Use o OCF Preview normal para uso habitual.",
         "Novidades",
@@ -13,7 +13,8 @@
         "• Abra o editor offline completo da Caixa de conversão de energia diretamente da reprodução guiada, inclusive pelos controles em tela cheia. Personalize os 13 símbolos e as 10 formas de objetos de texto, salve o desenho privado e retorne à prática visual ativa sem reiniciar o áudio.",
         "Correções",
         "• As visualizações iniciais da Bola de energia e REBAL agora envolvem o corpo inteiro em cada postura compatível, com expansão maior posteriormente. As vistas 3D detalhadas e leves preservam a postura escolhida e usam apenas um corpo.",
-        "• As esferas mantidas da Bola de energia e REBAL continuam em movimento durante a reprodução sem aumentar o raio. Pausar ou reduzir o movimento congela o efeito; saltos na reprodução atualizam a etapa visual em vez de manter a sobreposição anterior."
+        "• As esferas mantidas da Bola de energia e REBAL continuam em movimento durante a reprodução sem aumentar o raio. Pausar ou reduzir o movimento congela o efeito; saltos na reprodução atualizam a etapa visual em vez de manter a sobreposição anterior.",
+        "• As importações de documentos no Android agora reconhecem arquivos válidos escolhidos pelo seletor do sistema: sessões ZIP e JSON, receitas da Jornada Focus e de funções personalizadas e imagens de capa. Usa-se apenas uma cópia temporária privada validada."
       ]
     },
     "0.1.0-labs.28": {
