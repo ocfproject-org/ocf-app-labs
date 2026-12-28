@@ -2,9 +2,10 @@
 import 'dart:convert';
 
 import 'official.dart';
+import 'reviewed_preparation_cues.dart';
 
 /// Distinguish heart-centered sphere from crown/outside-body REBAL.
-enum RecordingVisualScene { conversionBox, energyBall, rebal, energyBar, livingBodyMap, chakras }
+enum RecordingVisualScene { conversionBox, energyBall, rebal, energyBar, livingBodyMap, chakras, settle, relaxation, resonantTuning, focusTen }
 
 /// An exact, independently authored/verified phase of one recording.
 /// Gaps are deliberately unsupported (no visual is inferred or extrapolated).
@@ -103,6 +104,41 @@ const List<String> reviewedRecordingVisualCueRecords = [
   r'''{"schema":1,"assetId":"asset-615be1781932ec6b097e383660a8c465a2a02ff86719397728c767f2ef8b6375","assetSha":"b8c0429502dd5e7f6f8e0f92cbdaad9efd6b2738cec0b8cdb47949ac902c12d3","publicationManifestSha":"d8570d6083d7253a47da93f3cc6a819c19c8e1af7a21d9f4024bb8286793bab0","sourceCueReceiptSha":"3b16548431a43817258a0664471592f53fb30ac401dd3994e8f78fd3cb49109c","durationMs":2198570,"cues":[{"scene":"conversionBox","phase":"open","startMs":49480,"endMs":75520},{"scene":"conversionBox","phase":"place","startMs":75520,"endMs":119880},{"scene":"conversionBox","phase":"close","startMs":119880,"endMs":146080},{"scene":"energyBall","phase":"heart","startMs":678519,"endMs":705969},{"scene":"energyBall","phase":"expand","startMs":705969,"endMs":722069},{"scene":"energyBall","phase":"surround","startMs":722069,"endMs":739019},{"scene":"energyBall","phase":"breath-expand","startMs":739019,"endMs":757309},{"scene":"energyBall","phase":"circulate","startMs":757309,"endMs":970819},{"scene":"energyBall","phase":"optional-withdraw","startMs":970819,"endMs":987019},{"scene":"energyBall","phase":"optional-expand","startMs":1006659,"endMs":1012419},{"scene":"energyBall","phase":"circulate","startMs":1016179,"endMs":1230998},{"scene":"energyBall","phase":"optional-expand","startMs":1435058,"endMs":1441458},{"scene":"energyBall","phase":"optional-withdraw","startMs":1467058,"endMs":1478818},{"scene":"energyBall","phase":"optional-expand","startMs":1507338,"endMs":1513738},{"scene":"energyBall","phase":"optional-withdraw","startMs":1539338,"endMs":1551098},{"scene":"energyBall","phase":"optional-expand","startMs":1864877,"endMs":1871277},{"scene":"energyBall","phase":"optional-withdraw","startMs":1896877,"endMs":1908637},{"scene":"energyBall","phase":"optional-expand","startMs":1982157,"endMs":1988557},{"scene":"energyBall","phase":"optional-withdraw","startMs":2014157,"endMs":2025917}]}''',
 ];
 
+/// Each generated row contains separately identified MP3 and FLAC siblings,
+/// but only one reviewed measured caption sequence from that exact session.
+/// Decode once, reject duplicates and keep the previous receipt separately.
+final Map<String, ({VerifiedRecordingVisualCues record, String pair})> _reviewedPreparationByAsset =
+    Map.unmodifiable({
+      for (final entry in _decodePreparationCueRecords()) entry.record.assetId: entry,
+    });
+
+Iterable<({VerifiedRecordingVisualCues record, String pair})> _decodePreparationCueRecords() sync* {
+  final seen = <String>{};
+  for (final raw in reviewedPreparationCueRecords) {
+    final row = jsonDecode(raw) as Map<String, dynamic>;
+    final assets = row['assets'] as List;
+    if (assets.length != 2 || assets.any((a) => a is! List || a.length != 3 || a[0] is! String)) {
+      throw const FormatException('Preparation encoding count');
+    }
+    final pair = assets[0][0] as String;
+    for (final asset in assets) {
+      if (asset is! List || asset.length != 3 || asset[0] is! String ||
+          !seen.add(asset[0] as String)) {
+        throw const FormatException('Duplicate preparation asset');
+      }
+      yield (pair: pair, record: VerifiedRecordingVisualCues.decodeReviewed(jsonEncode({
+        'schema': 1,
+        'assetId': asset[0],
+        'assetSha': asset[1],
+        'publicationManifestSha': row['manifest'],
+        'sourceCueReceiptSha': reviewedPreparationCueReceiptSha,
+        'durationMs': asset[2],
+        'cues': row['cues'],
+      })));
+    }
+  }
+}
+
 VerifiedRecordingVisualCues? reviewedRecordingCuesFor(
   OfficialAudio offer, OfficialRecordingFormat format,
 ) {
@@ -111,6 +147,17 @@ VerifiedRecordingVisualCues? reviewedRecordingCuesFor(
   // OfficialAudio carries the canonical MP3 duration even for FLAC playback.
   // Bind that canonical proof and the independently reviewed selected proof;
   // never reuse a sibling's map by title or duration alone.
+  final canonical = _reviewedPreparationByAsset[offer.assetId];
+  if (canonical != null) {
+    if (!canonical.record.matches(exactAssetId: offer.assetId,
+        exactAssetSha: offer.sha, manifestSha: offer.manifestSha,
+        exactDurationMs: (offer.durationSeconds! * 1000).round())) return null;
+    final proof = _reviewedPreparationByAsset[selected.assetId];
+    if (proof != null && proof.pair == canonical.pair &&
+        proof.record.assetSha == selected.sha &&
+        proof.record.publicationManifestSha == offer.manifestSha) return proof.record;
+    return null;
+  }
   final records = reviewedRecordingVisualCueRecords.map(VerifiedRecordingVisualCues.decodeReviewed);
   if (!records.any((r) => r.matches(exactAssetId: offer.assetId,
       exactAssetSha: offer.sha, manifestSha: offer.manifestSha,

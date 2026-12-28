@@ -1,0 +1,1 @@
+Energy Ball and REBAL first-surround visuals now enclose the whole body in each supported posture, with a larger later expansion. Detailed 3D and lightweight views preserve the selected posture and use one body.

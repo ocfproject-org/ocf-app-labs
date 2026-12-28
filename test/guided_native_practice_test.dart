@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -105,6 +106,97 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('guided conversion box opens the full private editor and waits for durable save without touching playback', (tester) async {
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-box-editor-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    final timeline = SessionTimeline(title: 'Typed box', blocks: [
+      withGuidedPreparationSlot(SessionSegment(title: 'Box', voices: const [], fixedFrames: 120 * timelineRate), GuidedPreparationSlot.box),
+      SessionSegment(title: 'Focus', voices: const [], fixedFrames: 120 * timelineRate, focusLevel: 10),
+    ]);
+    final plan = GuidedPlaybackPlan.fromTimeline(timeline, [120 * timelineRate,120 * timelineRate], 0)!;
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final channels = <MethodChannel>[];
+    final calls = <(int,String,Object?)>[];
+    final save = Completer<bool>();
+    int saveAttempts = 0;
+    int toggles = 0;
+    double seconds = 10;
+    messenger.setMockMethodCallHandler(SystemChannels.platform_views, (call) async {
+      if (call.method == 'create') {
+        final args = call.arguments as Map;
+        final id = channels.length;
+        final ch = MethodChannel('${args['viewType']}/${args['id']}');
+        channels.add(ch);
+        messenger.setMockMethodCallHandler(ch, (call) async {
+          calls.add((id,call.method,call.arguments));
+          if (call.method == 'saveDesignAndWait') return ++saveAttempts == 1 ? false : save.future;
+          if (call.method == 'status') return '{"chosenCount":13}';
+          return true;
+        });
+      }
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
+      for (final ch in channels) messenger.setMockMethodCallHandler(ch, null);
+    });
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaterialApp(home: GuidedPlaybackPage(
+        root: root, plan: plan, testNativeOverride: true,
+        readTransport: () => (seconds: seconds, playing: true, active: true),
+        onToggle: () => toggles++,
+      )));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+    final personalize = find.byKey(const Key('guided-box-personalize'));
+    await tester.ensureVisible(personalize);
+    expect(personalize.hitTestable(), findsOneWidget);
+    await tester.tap(find.byKey(const Key('guided-fullscreen')));
+    await tester.pump();
+    final fullscreenEditor = find.byKey(const Key('guided-box-personalize-fullscreen'));
+    expect(fullscreenEditor.hitTestable(), findsOneWidget);
+    await tester.tap(fullscreenEditor);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 100)); });
+    await tester.pump();
+    expect(find.byKey(const ValueKey('light-box-platform-view')), findsOneWidget);
+    expect(find.byKey(const Key('guided-native-platform-view')), findsNothing);
+    expect(calls.any((c) => c.$1 == 1 && c.$2 == 'restoreDesignAndWait'), isTrue);
+    final done = find.byKey(const Key('guided-box-save-return'));
+    expect(done.hitTestable(), findsOneWidget);
+    await tester.tap(done);
+    await tester.pump();
+    expect(find.textContaining('Could not save this design'), findsOneWidget);
+    expect(tester.widget<FilledButton>(done).onPressed, isNotNull);
+    expect(done.hitTestable(), findsOneWidget);
+    await tester.tap(done);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('light-box-platform-view')), findsOneWidget);
+    expect(tester.widget<FilledButton>(done).onPressed, isNull);
+    seconds = 47;
+    await tester.pump(const Duration(milliseconds: 200));
+    save.complete(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 100)); });
+    await tester.pump();
+    expect(find.byKey(const Key('guided-native-platform-view')), findsOneWidget);
+    expect(find.byKey(const ValueKey('light-box-platform-view')), findsNothing);
+    for (int i = 0; i < 15 && !calls.any((c) => c.$1 == 2 && c.$2 == 'restoreDesignAndWait'); i++) {
+      await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 40)); });
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(calls.any((c) => c.$1 == 2 && c.$2 == 'restoreDesignAndWait'), isTrue, reason: '$calls');
+    expect(find.text('0:47 / 4:00'), findsOneWidget);
+    expect(toggles, 0);
+    expect(calls.any((c) => c.$2 == 'play'), isFalse);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('recording box restores private design and drives exact phase positions without local playback', (tester) async {
     final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-recording-box-')))!;
     addTearDown(() => root.delete(recursive: true));
@@ -136,7 +228,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pump();
-    expect(calls.any((c) => c.$1 == 'restoreDesign'), isTrue);
+    expect(calls.any((c) => c.$1 == 'restoreDesignAndWait'), isTrue);
     double lastPosition() => (calls.lastWhere((c) => c.$1 == 'position').$2 as num).toDouble();
     expect(lastPosition(), closeTo(80 * guidedRecordingBoxPosition('open', .5, 13), 1e-8));
     await tester.pumpWidget(host('place', .5)); await tester.pump();
@@ -226,7 +318,7 @@ void main() {
     });
     await tester.pump();
     expect(find.byKey(const Key('guided-native-platform-view')), findsOneWidget);
-    expect(calls.map((c) => c.$1), containsAll(['ready','pause','restoreDesign','presentationFullscreen','motion']));
+    expect(calls.map((c) => c.$1), containsAll(['ready','pause','restoreDesignAndWait','presentationFullscreen','motion']));
     expect(calls.where((c) => c.$1 == 'motion').last.$2, true);
     expect(calls.map((c) => c.$1), isNot(contains('play')));
     expect(calls.map((c) => c.$1), isNot(contains('position')));

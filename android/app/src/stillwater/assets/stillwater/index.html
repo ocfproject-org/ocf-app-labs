@@ -825,13 +825,20 @@ function loadPose(name){
   };
   const points={};
   doc.nodes.filter(n=>n.translation).forEach(n=>points[n.name]={position:n.translation,...n.extras});
+  // Compute the actual furthest body vertex once per loaded pose. The
+  // authored anchors and model buffers are unchanged; unlike the original
+  // radius hint, this covers seated legs, hands, head and all camera angles.
+  const sphereCenter=points['energy-ball-center'].position;
+  let sphereBound=0;
   const meshes=doc.meshes.map(m=>{
-    const p=m.primitives[0],a=p.attributes,f=get(p.indices);
-    return {pos:upload(get(a.POSITION)),n:upload(get(a.NORMAL)),color:a.COLOR_0===undefined?null:upload(get(a.COLOR_0)),
+    const p=m.primitives[0],a=p.attributes,f=get(p.indices),vertices=get(a.POSITION);
+    for(let i=0;i<vertices.length;i+=3)
+      sphereBound=max(sphereBound,hypot(vertices[i]-sphereCenter[0],vertices[i+1]-sphereCenter[1],vertices[i+2]-sphereCenter[2]));
+    return {pos:upload(vertices),n:upload(get(a.NORMAL)),color:a.COLOR_0===undefined?null:upload(get(a.COLOR_0)),
       base:doc.materials[p.material].pbrMetallicRoughness.baseColorFactor,
       trim:m.name==='Champagne'||m.name==='Glacier',indices:upload(f,true),count:f.length};
   });
-  return loaded[name]={meshes,points,frame:doc.nodes[0].extras};
+  return loaded[name]={meshes,points,frame:doc.nodes[0].extras,sphereBound};
 }
 const rod=program(projection+ebLesson.vs,ebLesson.fs,['pos','normal'],
   ['origin','axis','up','forward','radius','halfSpan','hue','intensity','flow','charge']);
@@ -877,7 +884,13 @@ function camera(){
     width=flat?2.52:seated?1.81:1.92;
     height=seated?1.61:flat?1.94:2.48;
   }
-  if(state.field==='sphere'){width=max(width,seated?1.49:2.24);height=max(height,seated?1.49:2.24);}
+  if(state.field==='sphere'){
+    center=spot('energy-ball-center');
+    // At reset zoom, reserve the entire later-expanded sphere in every
+    // orientation. The user's explicit pinch/orbit remains independent.
+    const diameter=2*ballEnvelope(1).radius*1.08;
+    width=max(width,diameter);height=max(height,diameter);
+  }
   if(flat)height=max(height,1.04+Math.abs(sin(a)*sin(b))*1.02);
   if(bar&&state.field==='off'){width*=1.10;height*=1.10;if(flat)height=max(height,1.26);}
   scale=min(canvas.width/width,canvas.height/height)*zoom;
@@ -997,13 +1010,23 @@ function rebal(time){
   }
   glow(spot('rebal-crown'),tintColor(gold),.18,.38);glow(spot('rebal-return'),tintColor(gold),.13,.29);
 }
+// The first established around-body cue is 78% of the existing expansion
+// contract. It is not 78% of the full-body coverage. Remaining progress
+// enlarges the already complete shell, without changing its center.
+function ballEnvelope(extent){
+  const t=clamp(extent,0,1),around=.78,first=clamp(t/around,0,1);
+  const bodyRadius=max(frame.sphereRadius,figure.sphereBound*1.10);
+  const finalRadius=bodyRadius*1.18;
+  const radius=t<=around?.041+first*(bodyRadius-.041):
+    bodyRadius+(t-around)/(1-around)*(finalRadius-bodyRadius);
+  return {radius,origin:interp(spot('energy-ball-seed'),spot('energy-ball-center'),first)};
+}
 function energyBall(time){
-  // Guided frames supply exact radius, independent of the quantized
+  // Guided frames supply exact extent, independent of the quantized
   // accessibility slider. In manual mode the slider remains authoritative.
   const t=state.guide?guidedExpansion:Number($('stageSize').value)/100;
   const density=.11+.89*t;
-  const radius=(.041+t*(frame.sphereRadius-.041))*(1+.011*sin(time*.84));
-  const origin=interp(spot('energy-ball-seed'),spot('energy-ball-center'),t);
+  const {radius,origin}=ballEnvelope(t);
   if(t<.48)gl.disable(gl.DEPTH_TEST);
   const strands=state.level==='balanced'?48:88,steps=state.level==='balanced'?76:108;
   for(let i=0;i<strands;i++){

@@ -113,6 +113,7 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
     private var loaded=false
     private var suspended=false
     private var operation=false
+    private var operationCompletion:MethodChannel.Result?=null
     private var pickerActive=false
     private val poll=object:Runnable{
         override fun run(){
@@ -148,20 +149,16 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
                         WebResourceResponse("text/html","UTF-8",200,"OK",
                             mapOf("Cache-Control" to "no-store","X-Content-Type-Options" to "nosniff",
                                 "Content-Security-Policy" to CSP),
-                            context.assets.open("stillwater-light-box/index.html"))
+                            LightBoxDocumentTitle.localized(
+                                context.assets.open("stillwater-light-box/index.html"),
+                                mode, locale))
                     }catch(_:Exception){denied()}
                 }
                 return denied()
             }
             override fun onPageFinished(view:WebView,url:String){
                 if(url!=URL||closed||failed)return
-                val title=if(mode=="trip")"Focus 15 → 21" else when(locale){
-                    "es"->"Caja de conversión de energía · 3D"
-                    "pt"->"Caixa de conversão de energia · 3D"
-                    "fr"->"Boîte de conversion d’énergie · 3D"
-                    "zh"->"能量转换盒 · 3D"
-                    else->"Energy Conversion Box · 3D"
-                }
+                val title=LightBoxDocumentTitle.title(mode,locale)
                 eval("(()=>{document.title="+JSONObject.quote(title)+";return Boolean(window.OCFLightBox && window.OCFLightBox.init("+JSONObject.quote(mode)+","+JSONObject.quote(locale)+"))})()"){raw->
                     loaded=raw=="true"
                     if(!loaded)unavailable()
@@ -172,6 +169,7 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
             }
             override fun onRenderProcessGone(view:WebView,detail:RenderProcessGoneDetail):Boolean{
                 failed=true;loaded=false;ui.removeCallbacks(poll)
+                completeOperation(false)
                 (view.parent as? ViewGroup)?.removeView(view)
                 channel.invokeMethod("unavailable",null)
                 return true
@@ -232,6 +230,12 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
                     if(suspended&&!closed&&!failed)web.onPause();result.success(true)
                 }}
                 "resume"->{suspended=false;web.onResume();result.success(true)}
+                "saveDesignAndWait","restoreDesignAndWait"->{
+                    if(operation||operationCompletion!=null){result.success(false);return@setMethodCallHandler}
+                    operationCompletion=result
+                    if(!operate(if(call.method=="saveDesignAndWait")"save" else "restore"))
+                        completeOperation(false)
+                }
                 "saveDesign","restoreDesign","exportDesign","importDesign"->{
                     val fixed=when(call.method){"saveDesign"->"save";"restoreDesign"->"restore";"exportDesign"->"export";else->"import"}
                     result.success(operate(fixed))
@@ -242,7 +246,7 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
         web.loadUrl(URL);ui.post(poll)
     }
     private fun unavailable(){
-        failed=true;loaded=false;ui.removeCallbacks(poll);channel.invokeMethod("unavailable",null)
+        failed=true;loaded=false;ui.removeCallbacks(poll);completeOperation(false);channel.invokeMethod("unavailable",null)
     }
     private fun invalid(result:MethodChannel.Result)=result.error("invalid_light_box_data",null,null)
     private fun command(method:String,args:String,result:MethodChannel.Result){
@@ -257,11 +261,17 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
     private fun active(value:Boolean){
         pickerActive=value;channel.invokeMethod("pickerActive",value)
     }
+    private fun completeOperation(ok:Boolean){
+        val completion=operationCompletion
+        operationCompletion=null
+        completion?.success(ok)
+    }
     private fun finish(ok:Boolean,message:String){
         if(closed||failed)return
-        operation=false
         if(pickerActive)active(false)
-        eval("window.OCFLightBox.operationDone("+ok+","+JSONObject.quote(message)+")")
+        eval("window.OCFLightBox.operationDone("+ok+","+JSONObject.quote(message)+")"){
+            operation=false;completeOperation(ok)
+        }
     }
     private fun background(work:()->String?,complete:(String?)->Unit){
         io.execute{
@@ -395,7 +405,7 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
     override fun getView():View=web
     override fun dispose(){
         if(closed)return
-        closed=true;ui.removeCallbacksAndMessages(null);channel.setMethodCallHandler(null)
+        closed=true;completeOperation(false);ui.removeCallbacksAndMessages(null);channel.setMethodCallHandler(null)
         io.shutdownNow()
         if(!failed){web.stopLoading();web.onPause()}
         web.destroy()

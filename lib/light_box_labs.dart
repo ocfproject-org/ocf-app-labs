@@ -195,7 +195,9 @@ class LightBoxLabsPage extends StatefulWidget {
     this.audio,
     this.lightweightBuilder,
     this.forceLightweight = false,
-  });
+    this.designOnly = false,
+    this.testNativeOverride = false,
+  }) : assert(!designOnly || (scene == LightBoxScene.box && audio == null));
   final Directory root;
   final LightBoxScene scene;
   final EnergyBarAudioAccess? audio;
@@ -204,6 +206,10 @@ class LightBoxLabsPage extends StatefulWidget {
   /// Explicit no-WebGL route and widget regression path, never substitutes for
   /// an available native rendering engine.
   final bool forceLightweight;
+  /// Reuse the full private editor without owning any practice audio.
+  final bool designOnly;
+  @visibleForTesting
+  final bool testNativeOverride;
   @override
   State<LightBoxLabsPage> createState() => _LightBoxLabsPageState();
 }
@@ -240,6 +246,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
       _audioOwned = false,
       _audioFailed = false;
   int? _revision;
+  bool _designSaveFailed = false;
   File get _motionFile => File(
     widget.root.path +
         '/labs-light-box-' +
@@ -265,7 +272,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _fallback = widget.forceLightweight || !Platform.isAndroid;
+    _fallback = widget.forceLightweight || (!Platform.isAndroid && !widget.testNativeOverride);
     unawaited(_load());
     _timer = Timer.periodic(
       const Duration(milliseconds: 40),
@@ -368,6 +375,13 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
       if (!mounted || generation != _generation || _fallback) return;
       if (await _send('ready') == true) {
         if (!mounted || generation != _generation) return;
+        if (widget.designOnly) {
+          await _send('pause');
+          // Complete the atomic private restore before making Save available.
+          // A first-time editor has no saved design and uses the viewer default.
+          await _send('restoreDesignAndWait');
+          if (!mounted || generation != _generation || _fallback) return;
+        }
         setState(() => _ready = true);
         await _applyPacing();
         await _send('presentationFullscreen', _full);
@@ -1022,8 +1036,50 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
     );
   }
 
+  Future<void> _saveAndReturn() async {
+    if (!_ready || _busy || _pickerActive) return;
+    setState(() { _busy = true; _designSaveFailed = false; });
+    final saved = await _send('saveDesignAndWait') == true;
+    if (!mounted) return;
+    setState(() { _busy = false; _designSaveFailed = !saved; });
+    if (saved) Navigator.of(context).pop(true);
+  }
+
+  Widget _designEditor() => PopScope(
+    canPop: !_busy,
+    child: Scaffold(
+      appBar: AppBar(title: Text(t(
+        'Personalize Energy Conversion Box', 'Personalizar caja de conversión de energía',
+        'Personalizar caixa de conversão de energia', 'Personnaliser la boîte de conversion d’énergie',
+        '自定义能量转换盒',
+      ))),
+      body: SafeArea(child: Column(children: [
+        Expanded(child: AbsorbPointer(absorbing: !_ready && !_fallback || _busy, child: _visual())),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0 && _designSaveFailed)
+          ConstrainedBox(constraints: const BoxConstraints(maxHeight: 80),
+            child: SingleChildScrollView(padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(t(
+                'Could not save this design. Wait for any picture or design operation to finish and try again.',
+                'No se pudo guardar el diseño. Espera a que termine la operación y vuelve a intentarlo.',
+                'Não foi possível salvar o desenho. Aguarde a operação terminar e tente novamente.',
+                'Impossible d’enregistrer le modèle. Attendez la fin de l’opération et réessayez.',
+                '无法保存设计。请等待图片或设计操作完成后重试。',
+              ), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            )),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0)
+          Padding(padding: const EdgeInsets.all(8), child: FilledButton(
+            key: const Key('guided-box-save-return'),
+            onPressed: _ready && !_busy && !_pickerActive ? _saveAndReturn : null,
+            child: Text(t('Save design and return', 'Guardar diseño y volver',
+              'Salvar desenho e voltar', 'Enregistrer et revenir', '保存设计并返回')),
+          )),
+      ])),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (widget.designOnly) return _designEditor();
     final title = _trip
         ? 'Focus 15 → 21'
         : t(

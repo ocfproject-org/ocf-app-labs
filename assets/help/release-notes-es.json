@@ -2,6 +2,21 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-labs.29": {
+      "title": "0.1.0-labs.29 — prelanzamiento experimental público",
+      "source_sha256": "82f75972c5d478fd895aaf409509b49649024602889b92b7891b204bc8e1c389",
+      "blocks": [
+        "Labs experimental. Usa OCF Preview normal para el uso habitual.",
+        "Novedades",
+        "• La preparación guiada usa tiempos revisados específicos de 178 sesiones (356 codificaciones exactas de audio). Las señales compatibles de comodidad, Caja de conversión, relajación y Focus 10 siguen la reproducción; solo la grabación verificada Bola de energía v0.3 añade sintonización resonante y Bola de energía.",
+        "• Los nuevos bloques de preparación con identidad explícita y las etapas de un Viaje Focus siguen sus duraciones resueltas, ya sean ajustadas al audio o fijas. La receta versionada de Labs conserva sus identidades al guardar e importar un ZIP de sesión. Los bloques antiguos sin identidad siguen siendo reproducibles; los tiempos no compatibles son ilustrativos de forma explícita.",
+        "• Abre el editor completo sin conexión de la Caja de conversión de energía directamente desde la reproducción guiada, incluso desde los controles a pantalla completa. Personaliza los 13 símbolos y las 10 formas de objetos de texto, guarda el diseño privado y vuelve a la práctica visual activa sin reiniciar el audio.",
+        "Correcciones",
+        "• Las visualizaciones iniciales de la Bola de energía y REBAL ahora rodean todo el cuerpo en cada postura compatible, con una expansión posterior mayor. Las vistas 3D detalladas y ligeras conservan la postura elegida y usan un solo cuerpo.",
+        "• Las esferas estáticas de la Bola de energía y REBAL mantienen el movimiento mientras se reproduce el audio sin aumentar su radio. La pausa y el movimiento reducido congelan el efecto; los saltos en la reproducción actualizan la fase visual en lugar de dejar la superposición anterior.",
+        "• Las importaciones de documentos en Android reconocen ahora los archivos válidos elegidos con el selector del sistema: sesiones ZIP y JSON, recetas de Viaje Focus y funciones personalizadas e imágenes de portada. Solo se usa una copia temporal privada validada."
+      ]
+    },
     "0.1.0-labs.28": {
       "title": "0.1.0-labs.28 — prelanzamiento experimental público",
       "source_sha256": "08bd2637bd47caa9f8aa213d787ada5e7649ae1c884f3e4def17137c305d3e2b",

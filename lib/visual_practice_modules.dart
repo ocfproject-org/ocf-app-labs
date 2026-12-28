@@ -2095,7 +2095,7 @@ class LightweightBoxPainter extends CustomPainter {
 }
 
 /// Lightweight block-bound REBAL illustration with the existing local style.
-class GuidedBlockRebal extends StatelessWidget {
+class GuidedBlockRebal extends StatefulWidget {
   const GuidedBlockRebal({
     super.key,
     required this.preferences,
@@ -2109,20 +2109,34 @@ class GuidedBlockRebal extends StatelessWidget {
   final double elapsedSeconds;
   final bool playing, reducedMotion, transparentBackground, overlayOnly;
   @override
+  State<GuidedBlockRebal> createState() => _GuidedBlockRebalState();
+}
+
+class _GuidedBlockRebalState extends State<GuidedBlockRebal> {
+  bool _smooth = false;
+  @override
+  void didUpdateWidget(covariant GuidedBlockRebal old) {
+    super.didUpdateWidget(old);
+    final delta = widget.elapsedSeconds - old.elapsedSeconds;
+    _smooth = widget.playing && old.playing && !widget.reducedMotion &&
+        widget.preferences.motion && delta >= 0 && delta <= .35;
+  }
+
+  @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(end: elapsedSeconds),
-    duration: playing && !reducedMotion && preferences.motion
+    tween: Tween(end: widget.elapsedSeconds),
+    duration: _smooth && !widget.reducedMotion && widget.preferences.motion
         ? const Duration(milliseconds: 150)
         : Duration.zero,
     builder: (_, seconds, _) => CustomPaint(
       painter: _RebalPainter(
-        preferences,
+        widget.preferences,
         AlwaysStoppedAnimation(
-          reducedMotion || !preferences.motion ? 0 : seconds / 12,
+          widget.reducedMotion || !widget.preferences.motion ? 0 : seconds / 12,
         ),
-        !reducedMotion && preferences.motion,
-        overlayOnly: overlayOnly,
-        transparentBackground: transparentBackground,
+        !widget.reducedMotion && widget.preferences.motion,
+        overlayOnly: widget.overlayOnly,
+        transparentBackground: widget.transparentBackground,
       ),
       child: const SizedBox.expand(),
     ),

@@ -120,7 +120,7 @@ class _GuidedNativePracticeState extends State<GuidedNativePractice> with Widget
             await channel.invokeMethod<bool>('pause');
             _privateReduced = await _loadBoxMotion();
             if (!current()) return;
-            await channel.invokeMethod<bool>('restoreDesign');
+            await channel.invokeMethod<bool>('restoreDesignAndWait');
             if (widget.recordingBoxPhase != null &&
                 await channel.invokeMethod<bool>('duration', 80.0) != true) {
               throw const FormatException('Box position unavailable');

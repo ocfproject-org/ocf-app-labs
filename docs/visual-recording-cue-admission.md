@@ -7,3 +7,23 @@ For Energy Ball v0.3.0, the project’s published `audio-0.3.0` manifest, exact 
 For further recordings, obtain the authorized release metadata and actual measured caption or authored cue sidecars; verify all hashes against the pinned publication and exact selected encoding. Manually review semantic action boundaries, declare the rendering adapter, leave unsupported intervals blank, generate a source receipt and add per-encoding records. Test exact identity, mismatch, seeks, pause, gaps, optional intent and native renderer adapters before admitting. Never use title/duration alone or stretch an unrelated demo over a recording. Unknown or unmapped playback uses selectable ambient scenes and explicitly does not claim narration synchronization.
 
 Actual Android acceptance remains required before a release is published. The Flutter tests are source-level proof and do not assert Android performance or installed native playback.
+
+### Private authored guidance and portable recipes
+
+Labs stores explicit typed block identity in the independently versioned
+`visualGuidance` segment object (`schemaVersion: 1`, optional
+`preparation` enum or `focusLevel`; at least one required). The reader rejects
+unknown fields, versions, invalid identities and the unpublished unversioned
+prototype keys. No title inference or guessed cue is performed. Reusable
+definitions preserve identity independently of their occurrence's duration.
+
+The session recipe must declare `ocf.timeline.labs-visual-guidance.v1` exactly
+when the timeline or any linked definition includes this metadata. Only the
+Labs build enables that capability; ordinary builds retain their existing
+supported capability set. Old untyped timelines and recipes remain playable
+without an inferred preparation slot. The test uses a synthetic timing-only
+WAV, reorders clip-fit and edited fixed-duration blocks, saves and cold-opens
+the timeline, exports an included-media ZIP, verifies and imports into a fresh
+independent local Library, opens the persisted destination again, and checks
+actual playback-plan seek boundaries. This is a host-level local-store
+portability witness, not a second physical Android device test.

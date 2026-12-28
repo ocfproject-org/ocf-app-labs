@@ -38,6 +38,8 @@ def check(root:Path,apk:Path,present:bool):
         require(actual==expected and sha(actual)==receipt['runtime_html_sha256'])
         pace_digest=sha((root/'tools/renderer_frame_pacing.py').read_bytes())
         require(receipt['frame_pacing_adapter_sha256']==pace_digest)
+        require(receipt['energy_ball_geometry']['adapter_sha256']==
+                sha((root/'tools/energy_ball_geometry.py').read_bytes()))
         require(receipt['input_zip_sha256']=='0caf3d09139c3c92433e6ba69e35036e1907144eb74197d17df83d330e4432e4')
         match=re.search(rb'<script id="assets" type="application/json">(.*?)</script>',actual,re.S)
         require(match is not None)
