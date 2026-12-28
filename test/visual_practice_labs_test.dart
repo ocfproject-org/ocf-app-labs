@@ -154,6 +154,7 @@ void main() {
       expect(tester.getRect(canvas), bounds);
       await tester.tapAt(bounds.center);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
       expect(fullscreen.hitTestable(), findsOneWidget);
       await tester.tap(fullscreen);
       await tester.pump();

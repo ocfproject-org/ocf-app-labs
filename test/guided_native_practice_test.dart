@@ -77,14 +77,14 @@ void main() {
     final rect = tester.getRect(native);
     final channelCount = channels.length;
     await tester.pump(const Duration(seconds: 4));
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(exit.hitTestable(), findsNothing);
     expect(tester.getRect(native), rect);
     expect(tester.element(native), same(view));
     expect(channels.length, channelCount);
     await tester.tapAt(rect.center);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(exit.hitTestable(), findsOneWidget);
     await tester.tap(exit);
     await tester.pump();

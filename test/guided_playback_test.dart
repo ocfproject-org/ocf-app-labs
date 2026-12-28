@@ -273,13 +273,13 @@ void main() {
     final rect = tester.getRect(canvas);
     final exit = find.byKey(const Key('guided-fullscreen'));
     await tester.pump(const Duration(seconds: 4));
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(exit.hitTestable(), findsNothing);
     expect(tester.getRect(canvas), rect);
     expect(tester.element(canvas), same(original));
     await tester.tapAt(rect.center);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(exit.hitTestable(), findsOneWidget);
     expect(tester.element(canvas), same(original));
     await tester.tap(exit);

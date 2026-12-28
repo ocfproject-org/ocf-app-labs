@@ -385,6 +385,9 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   GuidedPracticePacing _pacing = const GuidedPracticePacing();
   late final _pacingStore = GuidedPracticePacingStore(widget.root, GuidedPracticeScene.stillwater);
   bool _pacingLoaded = false, _full = false, _followAudioClock = false;
+  final _chromeActionGate = PracticeChromeActionGate();
+  bool get _canUseChrome => !_full || _chromeActionGate.allowsControlActions;
+
   bool get _usingAudioClock => _audioActive && _guided && _followAudioClock;
   MethodChannel? _channel;
   bool _ready = false,
@@ -664,6 +667,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   Future<void> _toggleAudio() async {
+    if (!_canUseChrome) return;
     final access = widget.audio;
     if (access == null || !_audioActive || _audioStarting) return;
     try {
@@ -684,6 +688,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   Future<void> _stopAudio() async {
+    if (!_canUseChrome) return;
     if (!_audioActive) return;
     final wasFollowing = _usingAudioClock;
     final lastPosition = _playback.positionMs;
@@ -704,6 +709,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _seekAudio(double value) {
+    if (!_canUseChrome) return;
     if (!_audioActive) return;
     try {
       widget.audio?.engine.seekTo(value);
@@ -918,6 +924,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _play() {
+    if (!_canUseChrome) return;
     if (_usingAudioClock) {
       unawaited(_toggleAudio());
       return;
@@ -948,6 +955,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _reset() {
+    if (!_canUseChrome) return;
     if (_usingAudioClock) {
       _seekAudio(0);
       return;
@@ -961,6 +969,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _seek(double seconds) {
+    if (!_canUseChrome) return;
     if (_usingAudioClock) {
       _seekAudio(seconds);
       return;
@@ -1019,7 +1028,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         title: Text(_guided ? stillwaterGuideName(context, _guide) :
             pacingCopy(context, 'Detailed 3D', '3D detallado', '3D detalhado', '3D détaillée', '精细 3D')),
         actions: [
-          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () { setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
+          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () { if (!_canUseChrome) return; setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
           IconButton(
             tooltip: _hidden
                 ? t(
@@ -1421,6 +1430,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
       },
       child: PracticeFullscreenChrome(
         fullscreen: _full,
+        actionGate: _chromeActionGate,
         builder: (context, controlsVisible) => Scaffold(
           body: SafeArea(
             child: CustomMultiChildLayout(

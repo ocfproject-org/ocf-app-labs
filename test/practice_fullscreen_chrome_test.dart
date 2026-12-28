@@ -44,7 +44,7 @@ void main() {
     expect(controls.hitTestable(), findsOneWidget);
     await gesture.up();
     await tester.pump(const Duration(seconds: 4));
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(controls.hitTestable(), findsNothing);
     expect(tester.getRect(find.byKey(canvas)), bounds);
     // Tap exactly where the hidden mix control was. A reveal press must
@@ -55,10 +55,17 @@ void main() {
     expect(find.text('Live audio mix'), findsNothing);
     await hiddenHit.up();
     await tester.pump();
+    // Simulate a platform-view replay after release: chrome is visually
+    // appearing but must remain excluded from input until the fade settles.
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(controls.hitTestable(), findsNothing);
+    await tester.tapAt(tester.getCenter(controls));
+    await tester.pump();
+    expect(find.text('Live audio mix'), findsNothing);
     await tester.pump(const Duration(milliseconds: 200));
     expect(controls.hitTestable(), findsOneWidget);
     expect(find.text('Live audio mix'), findsNothing);
-    expect(ticks, 2);
+    expect(ticks, 3);
     expect(tester.element(find.byKey(canvas)), same(surface));
     await tester.tap(controls);
     await tester.pumpAndSettle();
@@ -68,7 +75,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(controls.hitTestable(), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(controls.hitTestable(), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pump();
@@ -77,7 +84,7 @@ void main() {
     change(() => full = true);
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(controls.hitTestable(), findsNothing);
     final one = await tester.startGesture(bounds.center - const Offset(40, 0));
     final two = await tester.startGesture(bounds.center + const Offset(40, 0));
@@ -90,11 +97,74 @@ void main() {
     expect(controls.hitTestable(), findsNothing);
     await two.up();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(controls.hitTestable(), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('transport callbacks require a fresh authorized gesture after a hidden reveal', (tester) async {
+    final gate = PracticeChromeActionGate();
+    var playing = true;
+    var toggles = 0;
+    void transport() {
+      if (!gate.allowsControlActions) return;
+      playing = !playing;
+      toggles++;
+    }
+    const button = Key('transport');
+    await tester.pumpWidget(MaterialApp(home: PracticeFullscreenChrome(
+      fullscreen: true,
+      actionGate: gate,
+      builder: (_, visible) => Scaffold(body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(color: Colors.black),
+          Align(alignment: Alignment.topRight,
+            child: PracticeChromeVisibility(visible: visible,
+              child: FilledButton(key: button, onPressed: transport, child: const Text('Toggle audio')))),
+        ],
+      )),
+    )));
+    await tester.pump();
+    final control = find.byKey(button);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(milliseconds: 260));
+    // Direct callback simulates hybrid Android delivering an onPressed even
+    // when the normal widget hit-testing path is excluded.
+    tester.widget<FilledButton>(control).onPressed!();
+    expect(playing, isTrue);
+    expect(toggles, 0);
+    await tester.tapAt(tester.getCenter(control));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    tester.widget<FilledButton>(control).onPressed!();
+    expect(toggles, 0);
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(control.hitTestable(), findsOneWidget);
+    // Even after reveal settles, no callback from the old gesture is valid.
+    tester.widget<FilledButton>(control).onPressed!();
+    expect(toggles, 0);
+    await tester.tap(control);
+    await tester.pump();
+    expect(playing, isFalse);
+    expect(toggles, 1);
+    // Repeat in the opposite playback state.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(milliseconds: 260));
+    await tester.tapAt(tester.getCenter(control));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 260));
+    tester.widget<FilledButton>(control).onPressed!();
+    expect(playing, isFalse);
+    expect(toggles, 1);
+    await tester.tap(control);
+    await tester.pump();
+    expect(playing, isTrue);
+    expect(toggles, 2);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
   });
 
   testWidgets('accessible navigation keeps controls visible; reduced motion skips fade', (tester) async {
