@@ -45,14 +45,19 @@ large-text acceptance. Public Labs began with .13; [Labs .15](https://github.com
 
 For each new public Labs version, give its own changelog chapter accurate,
 reviewed descriptions of changes under **New features**, **Fixes**,
-**Installation and updates**, or **Release engineering**. Distinguish
+**Installation and updates**, or **Language updates**. Distinguish
 product changes from distribution changes and keep verification caveats
 separate. Generic maintenance placeholders or a verification-only chapter
 are not release notes. The public Labs build verifies the exact version
 chapter before compilation and again in the final APK; the existing source
 and APK changelog byte comparison remains mandatory. Source CI tests that
-stale, duplicated, generic or verification-only notes cannot pass. Do not
-rewrite older signed release history.
+stale, duplicated, generic or verification-only notes cannot pass. From .28,
+source admission also verifies that reviewed notes can render in the
+installed strict public update-reader grammar. Do not rewrite older signed
+release history. The .27 public body needed a metadata-only formatting
+correction: its original four feature bullets and full verification/install
+prose were retained, with the exact header, warning, heading and source
+boundary restored. The signed APK, update receipt and tag did not change.
 
 ## Verified .15 baseline and updater evidence
 
@@ -146,30 +151,58 @@ nor F-Droid nor non-GitHub Preview receives this permission.
    Labs/Preview distribution certificate. Retain exact unsigned/signed pairs,
    strip no payload and preserve v2/v3. Do not include signing material in
    source, logs, artifacts or the release.
-5. Generate the update receipt **after** verifying signature, exact next
+5. Render the intended public body from the actual exact reviewed source
+   (including its English and four translated chapter receipts). Put the
+   real install steps and verification caveats after the exact source line
+   in a separate footer file. The guarded renderer does not invent notes:
+   ```sh
+   python3 packaging/check-labs-public-release-notes.py --root . \
+     --tag EXACT_LABS_TAG --source EXACT_SOURCE_SHA --render \
+     --footer VERIFIED_INSTALL_AND_ACCEPTANCE_FOOTER.md > PUBLIC-NOTES.md
+   python3 packaging/check-labs-public-release-notes.py --root . \
+     --tag EXACT_LABS_TAG --source EXACT_SOURCE_SHA --body PUBLIC-NOTES.md
+   ```
+   Generate the update receipt **after** verifying signature, exact next
    version/ABI, alignment, exact unsigned payload, locale receipt, renderer
-   and opt-in installer manifest. The validator is read-only and emits only
+   and opt-in installer manifest. From .28 the intended exact public body
+   is a required input before any receipt is emitted, and the signed English
+   changelog and four locale packs are rechecked against reviewed source. The validator is read-only and emits only
    public metadata. The first expected update requires .12 as the previous
    retained APK; do not publish a receipt for .12 itself.
    ```sh
    python3 packaging/android-labs-update-receipt.py \
      --build-tools SDK/build-tools/36.0.0 --analyzer SDK/cmdline-tools/latest/bin/apkanalyzer \
-     --tag v0.1.0-labs.13 --source EXACT_SOURCE_SHA \
+     --tag EXACT_LABS_TAG --source EXACT_SOURCE_SHA \
      --locale-receipt-sha256 EXACT_LOCALE_SHA \
-     --previous-tag v0.1.0-labs.12 --previous-sha256 EXACT_PREVIOUS_SHA \
-     --previous RETAINED_LABS_12_APK \
-     --apk ocf-labs_0.1.0-labs.13_android_arm64.apk --unsigned EXACT_UNSIGNED_APK \
+     --previous-tag EXACT_PREVIOUS_LABS_TAG --previous-sha256 EXACT_PREVIOUS_SHA \
+     --previous RETAINED_PREVIOUS_LABS_APK \
+     --public-notes PUBLIC-NOTES.md \
+     --apk EXACT_SIGNED_LABS_APK --unsigned EXACT_UNSIGNED_APK \
      > OCF-ANDROID-LABS-UPDATE.json
    ```
    With two verified ABIs supply the matching ordered repeated `--apk` and
    `--unsigned` pairs. Keep exact checksums per APK.
 6. Publish only after protected scope and source/asset/readback evidence:
    exact new tag pointing to exact source, prerelease draft (never latest),
-   version-bound notes, tested APK(s), checksums. Read back each full artifact
-   anonymously from GitHub and recheck length, hash, signer and package.
+   version-bound notes, tested APK(s), checksums. Before making the draft
+   public, verify its actual returned JSON against the exact intended body:
+   ```sh
+   python3 packaging/check-labs-public-release-notes.py --root . \
+     --tag EXACT_LABS_TAG --source EXACT_SOURCE_SHA --body PUBLIC-NOTES.md \
+     --draft-json ACTUAL_DRAFT_RELEASE.json
+   ```
+   Read back each full artifact anonymously from GitHub and recheck length,
+   hash, signer and package.
    The small `OCF-ANDROID-LABS-UPDATE.json` is attached last after the APKs
    and checksum bytes agree. Confirm the actual public response and the
    update receipt's GitHub digest, using the same constrained app parser.
+   Require the exact actual anonymous public body readback before calling the
+   release complete; compare all intended metadata including the footer:
+   ```sh
+   python3 packaging/check-labs-public-release-notes.py --root . \
+     --tag EXACT_LABS_TAG --source EXACT_SOURCE_SHA --body PUBLIC-NOTES.md \
+     --release-json ACTUAL_ANONYMOUS_PUBLIC_RELEASE.json
+   ```
    Never mutate an existing tag, replace a previously delivered APK, or
    overwrite conflicting assets; investigate conflict rather than reusing
    the version. No sign or publication is performed by these recipes.
@@ -178,10 +211,14 @@ nor F-Droid nor non-GitHub Preview receives this permission.
 
 The first line must be the exact version, followed by the warning, actual
 feature/fix bullets, and exact source line before the installation footer.
-Before the source line use only the supported headings (New features, Fixes,
-Language updates, Installation and updates), and single-line bullets of no
-more than 300 characters. Put verification or other sections after Source
-so the installed updater can display the exact-version notes:
+Before the source line use only the installed reader's supported headings
+(New features, Fixes, Language updates, Installation and updates, Verification)
+and single-line bullets within its existing 1024 UTF-16 code-unit limit.
+A verification-only chapter is not sufficient; actual specific changes are
+mandatory. Prefer full verification and install details after Source, where
+the installed updater deliberately stops reading. Use the guarded renderer
+above, not freehand headings or a differently worded summary. A simple
+example:
 
 ```text
 # OCF Labs 0.1.0-labs.13

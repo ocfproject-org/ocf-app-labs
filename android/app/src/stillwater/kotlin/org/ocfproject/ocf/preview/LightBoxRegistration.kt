@@ -155,7 +155,14 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
             }
             override fun onPageFinished(view:WebView,url:String){
                 if(url!=URL||closed||failed)return
-                eval("Boolean(window.OCFLightBox && window.OCFLightBox.init("+JSONObject.quote(mode)+","+JSONObject.quote(locale)+"))"){raw->
+                val title=if(mode=="trip")"Focus 15 → 21" else when(locale){
+                    "es"->"Caja de conversión de energía · 3D"
+                    "pt"->"Caixa de conversão de energia · 3D"
+                    "fr"->"Boîte de conversion d’énergie · 3D"
+                    "zh"->"能量转换盒 · 3D"
+                    else->"Energy Conversion Box · 3D"
+                }
+                eval("(()=>{document.title="+JSONObject.quote(title)+";return Boolean(window.OCFLightBox && window.OCFLightBox.init("+JSONObject.quote(mode)+","+JSONObject.quote(locale)+"))})()"){raw->
                     loaded=raw=="true"
                     if(!loaded)unavailable()
                 }

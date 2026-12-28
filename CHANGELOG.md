@@ -8,6 +8,33 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-labs.28 — public experimental prerelease
+Experimental Labs. Use regular OCF Preview for normal use.
+
+New features
+
+- Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. 3D and lightweight scenes and playback retain their position; active gestures, dialogs, accessible navigation and reduced motion are respected.
+
+- Fullscreen visual practices use immersive Android edge-to-edge space instead of reserved top and bottom bar bands. The scene keeps its position, controls remain available on reveal, and normal system bars return on exit or when needed by accessibility or the keyboard.
+
+- A new original synthesized waterfall ambience preset is generated offline on the device, with no audio download. Choose it in visual practice Presets or reuse it from the Library; it loops independently alongside the Focus bed and narration, with separate saved levels.
+
+Fixes
+
+- Visual practice controls, help and accessible viewer titles use localized practice names or Detailed 3D instead of internal Stillwater kit names; original model attribution remains unchanged.
+
+- Visual practice audio settings account for Android navigation and keyboard space so Save stays reachable with all three sources selected, larger text or rotation. Energy Bar, 3D Box, Focus flight and lightweight controls use bounded or scrollable layouts.
+
+- Fullscreen reveal uses an independent interaction guard: the first touch shows controls without issuing media or mixer commands. Playback, volume and other control actions require a subsequent deliberate input; late taps during reveal are blocked.
+
+Installation and updates
+
+- Future Labs update offers require exact reviewed public notes before release and an actual published-body readback. The updater still rejects missing or invalid notes; corrected public .27 metadata restores its concrete changes without replacing the APK.
+
+Verification
+
+- Offline 3D features still include the model data they need. Standalone duplicate model files and demonstration videos are not separate APK assets; editable source models remain publicly available.
+
 ## 0.1.0-labs.27 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
 

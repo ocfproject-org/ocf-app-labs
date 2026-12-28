@@ -111,6 +111,52 @@ void main() {
       expect((await store.loadRebal()).purpose, RebalPurpose.healing);
     },
   );
+  testWidgets('All lightweight practice routes remain clickable above compact system navigation at 200 percent', (tester) async {
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('labs-compact-buttons-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    addTearDown(tester.binding.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final (route, canvas, control) in [
+      ('Energy Ball', 'visual-practice-canvas', find.byKey(const Key('visual-reset'))),
+      ('Energy Conversion Box', 'visual-box-canvas', find.widgetWithText(OutlinedButton, 'Reset')),
+      ('REBAL circulation', 'visual-rebal-canvas', find.byTooltip('Reset')),
+      ('Seven chakra centers', 'center-canvas', find.byKey(const Key('center-next'))),
+    ]) {
+      await _mount(tester, LightweightVisualPracticeHome(root: root));
+      tester.view.physicalSize = const Size(600, 320);
+      tester.view.padding = const FakeViewPadding(right: 48, bottom: 24);
+      tester.view.viewPadding = const FakeViewPadding(right: 48, bottom: 24);
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pump();
+      final entry = find.text(route);
+      if (entry.evaluate().isEmpty) await tester.scrollUntilVisible(entry, 120);
+      await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
+      expect(entry.hitTestable(), findsOneWidget);
+      expect(tester.getRect(entry).bottom, lessThanOrEqualTo(296));
+      await tester.tap(entry.hitTestable());
+      await tester.runAsync(() async {
+        for (var i = 0; i < 100 && control.evaluate().isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(control, findsOneWidget, reason: '$route ($canvas)');
+      await tester.ensureVisible(control);
+      await tester.pumpAndSettle();
+      expect(control.hitTestable(), findsOneWidget, reason: route);
+      expect(tester.getRect(control).bottom, lessThanOrEqualTo(296), reason: route);
+      expect(tester.getRect(control).right, lessThanOrEqualTo(552), reason: route);
+      await tester.tap(control.hitTestable());
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: route);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets(
     'module selector navigates to Box; same selection survives actions and save/reopen',
     (tester) async {
@@ -148,11 +194,7 @@ void main() {
       );
       expect(tester.widget<ChoiceChip>(material).selected, isTrue);
       expect(tester.widget<ChoiceChip>(material).onSelected, isNull);
-      await tester.runAsync(() async {
-        await tester.tap(find.byTooltip('Save appearance'));
-        await Future<void>.delayed(const Duration(milliseconds: 80));
-        await tester.pump();
-      });
+      await _saveAndWait(tester, () => tester.tap(find.byTooltip('Save appearance')));
       final data = await tester.runAsync(LocalModulePreferences(root).loadBox);
       expect(data!.style, BoxStyle.stoneCoffer);
       expect(data.material, BoxMaterial.metal);
@@ -194,11 +236,7 @@ void main() {
       await _tap(tester, 'Blue');
       await _tap(tester, 'Left to right');
       await _tap(tester, 'Abstract');
-      await tester.runAsync(() async {
-        await _tap(tester, 'Save appearance');
-        await Future<void>.delayed(const Duration(milliseconds: 80));
-        await tester.pump();
-      });
+      await _saveAndWait(tester, () => _tap(tester, 'Save appearance'));
       final p = await tester.runAsync(LocalModulePreferences(root).loadRebal);
       expect(p!.purpose, RebalPurpose.healing);
       expect(p.color, ModuleColor.blue);
@@ -269,4 +307,28 @@ Future<void> _tap(
   );
   await tester.tap(item);
   await tester.pumpAndSettle();
+}
+
+/// The actual save can outlast a frame or a fixed delay under concurrent I/O.
+/// Await its public completion message before reading the on-disk preferences.
+Future<void> _saveAndWait(
+  WidgetTester tester,
+  Future<void> Function() tapSave,
+) async {
+  final saved = find.text('Appearance saved on this device.');
+  final failed = find.text('Could not read or save appearance. Try again.');
+  expect(saved, findsNothing);
+  await tester.runAsync(() async {
+    await tapSave();
+    final deadline = Stopwatch()..start();
+    while (saved.evaluate().isEmpty &&
+        failed.evaluate().isEmpty &&
+        deadline.elapsed < const Duration(seconds: 5)) {
+      // Allow the real async flush + rename to complete, then observe UI.
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await tester.pump();
+    }
+    expect(failed, findsNothing);
+    expect(saved, findsOneWidget);
+  });
 }

@@ -10,6 +10,7 @@ import 'lightweight_art.dart';
 import 'visual_energy_scene_settings.dart' show HumanoidPose;
 import 'portable_store_access.dart';
 import 'visual_guided_pacing.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'energy_ball_cycle.dart';
 import 'paths_foreground.dart';
 
@@ -816,7 +817,9 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
         : _saved
         ? c.saved
         : c.autoSaved;
-    return Scaffold(
+    return PracticeFullscreenScaffold(
+      fullscreen: _full,
+      onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
         title: Text(c.ball),
         actions: [
@@ -902,11 +905,10 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
               top: false,
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final canvasHeight = (constraints.maxHeight * (_full ? .90 : .32))
-                      .clamp(94.0, _full ? 1200.0 : 205.0)
-                      .toDouble();
+                  final canvasHeight = _full ? constraints.maxHeight :
+                      (constraints.maxHeight * .32).clamp(94.0, 205.0).toDouble();
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                    padding: _full ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 8, 16, 20),
                     children: [
                       if (!_full) Wrap(
                         spacing: 8,
@@ -926,7 +928,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      if (!_full) const SizedBox(height: 8),
                       Semantics(
                         label: stage,
                         image: true,
@@ -946,9 +948,9 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(next, key: const Key('visual-next-stage')),
-                      if (!_canAnimate &&
+                      if (!_full) const SizedBox(height: 8),
+                      if (!_full) Text(next, key: const Key('visual-next-stage')),
+                      if (!_full && !_canAnimate &&
                           (_stage == BallVisualStage.heart || _transition))
                         Text(c.staticMode),
                       if (!_full) Wrap(

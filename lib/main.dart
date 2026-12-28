@@ -1872,7 +1872,7 @@ class _ListeningPageState extends State<ListeningPage>
       );
       if (!mounted || !await playbackEffects.allow(context) || !mounted ||
           _hasPlayback(engine.state)) return false;
-      final title = switch (scene) { VisualAudioScene.stillwater => 'Stillwater 3D', VisualAudioScene.focusFlight => 'Focus 15 → 21', VisualAudioScene.paths => pacingCopy(context,'Paths · Guided backgrounds','Caminos · Fondos guiados','Caminhos · Fundos guiados','Chemins · Arrière-plans guidés','路径 · 引导背景'), VisualAudioScene.conversionBox3D => pacingCopy(context,'Energy Conversion Box · 3D', 'Caja de conversión de energía · 3D', 'Caixa de conversão de energia · 3D', 'Boîte de conversion d’énergie · 3D','能量转换盒 · 3D'), VisualAudioScene.energyBar => VisualPracticeCopy.of(context).t(
+      final title = switch (scene) { VisualAudioScene.stillwater => pacingCopy(context, '3D visual practice', 'Práctica visual 3D', 'Prática visual 3D', 'Pratique visuelle 3D', '3D 视觉练习'), VisualAudioScene.focusFlight => 'Focus 15 → 21', VisualAudioScene.paths => pacingCopy(context,'Paths · Guided backgrounds','Caminos · Fondos guiados','Caminhos · Fundos guiados','Chemins · Arrière-plans guidés','路径 · 引导背景'), VisualAudioScene.conversionBox3D => pacingCopy(context,'Energy Conversion Box · 3D', 'Caja de conversión de energía · 3D', 'Caixa de conversão de energia · 3D', 'Boîte de conversion d’énergie · 3D','能量转换盒 · 3D'), VisualAudioScene.energyBar => VisualPracticeCopy.of(context).t(
         'Learn Energy Bar Tool', 'Aprende la barra de energía',
         'Aprenda a barra de energia', 'Apprendre la barre d’énergie',
       ) };

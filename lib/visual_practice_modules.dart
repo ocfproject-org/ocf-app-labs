@@ -9,6 +9,7 @@ import 'lightweight_art.dart';
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'visual_practice_help.dart';
 import 'stillwater_labs.dart';
 import 'energy_bar_labs.dart';
@@ -688,7 +689,9 @@ class VisualPracticeModulesHome extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(base.title)),
-      body: ListView(
+      body: SafeArea(
+        top: false,
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(c.choose),
@@ -712,7 +715,7 @@ class VisualPracticeModulesHome extends StatelessWidget {
                             ),
                           ),
                           icon: const Icon(Icons.auto_awesome),
-                          label: const Text('Stillwater 3D'),
+                          label: Text(pacingCopy(context, 'Detailed 3D', '3D detallado', '3D detalhado', '3D détaillée', '精细 3D')),
                         ),
                         Text(
                           base.t(
@@ -821,6 +824,7 @@ class VisualPracticeModulesHome extends StatelessWidget {
             child: Text(CenterCopy(base).title),
           ),
         ],
+        ),
       ),
     );
   }
@@ -852,15 +856,17 @@ class LightweightVisualPracticeHome extends StatelessWidget {
           ),
         ),
       ),
-      body: ListView(
+      body: SafeArea(
+        top: false,
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(
             base.t(
-              'Audio remains independent. Return to Stillwater to adjust its audio controls.',
-              'El audio es independiente. Vuelve a Stillwater para ajustarlo.',
-              'O áudio é independente. Volte ao Stillwater para ajustá-lo.',
-              'Le son reste indépendant. Revenez à Stillwater pour le régler.',
+              'Audio remains independent. Return to the 3D practice to adjust its audio controls.',
+              'El audio es independiente. Vuelve a la práctica 3D para ajustarlo.',
+              'O áudio é independente. Volte à prática 3D para ajustá-lo.',
+              'Le son reste indépendant. Revenez à la pratique 3D pour le régler.',
             ),
           ),
           const SizedBox(height: 12),
@@ -895,6 +901,7 @@ class LightweightVisualPracticeHome extends StatelessWidget {
             child: Text(CenterCopy(base).title),
           ),
         ],
+        ),
       ),
     );
   }
@@ -1119,7 +1126,9 @@ class _VisualBoxPageState extends State<VisualBoxPage>
         : _saved
         ? base.saved
         : c.saveHint;
-    return Scaffold(
+    return PracticeFullscreenScaffold(
+      fullscreen: _full,
+      onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
         title: Text(c.box),
         actions: [
@@ -1190,15 +1199,14 @@ class _VisualBoxPageState extends State<VisualBoxPage>
               bottom: false,
               child: LayoutBuilder(
                 builder: (context, constraints) => ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  padding: _full ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 8, 16, 20),
                   children: [
                     Semantics(
                       label: c.boxStatus(_stage),
                       image: true,
                       child: SizedBox(
-                        height: (constraints.maxHeight * (_full ? .88 : .35))
-                            .clamp(100.0, _full ? 1200.0 : 220.0)
-                            .toDouble(),
+                        height: _full ? constraints.maxHeight :
+                            (constraints.maxHeight * .35).clamp(100.0, 220.0).toDouble(),
                         child: PathsForegroundFrame(
                           root: widget.store.root, slot: 'part.preparation', running: _running,
                           fullscreen: _full, position: _guided ? () => _cycle.value * _pacing.seconds : null,
@@ -1213,7 +1221,7 @@ class _VisualBoxPageState extends State<VisualBoxPage>
                         ),
                       ),
                     ),
-                    if (_guided) AnimatedBuilder(animation: _cycle, builder: (_, _) => Text('${practiceClock(_cycle.value * _pacing.seconds)} / ${practiceClock(_pacing.seconds.toDouble())}')),
+                    if (_guided && !_full) AnimatedBuilder(animation: _cycle, builder: (_, _) => Text('${practiceClock(_cycle.value * _pacing.seconds)} / ${practiceClock(_pacing.seconds.toDouble())}')),
                     if (!_full) ...[
                     if (widget.advancedBuilder != null)
                       OutlinedButton.icon(
@@ -1227,8 +1235,8 @@ class _VisualBoxPageState extends State<VisualBoxPage>
                           ));
                         } : null,
                         icon: const Icon(Icons.view_in_ar),
-                        label: Text(pacingCopy(context, 'Stillwater 3D style', 'Estilo Stillwater 3D',
-                          'Estilo Stillwater 3D', 'Style Stillwater 3D', 'Stillwater 3D 样式')),
+                        label: Text(pacingCopy(context, 'Detailed 3D style', 'Estilo 3D detallado',
+                          'Estilo 3D detalhado', 'Style 3D détaillé', '精细 3D 样式')),
                       ),
                     ExpansionTile(
                       title: Text(base.about),
@@ -1490,7 +1498,9 @@ class _VisualRebalPageState extends State<VisualRebalPage>
         : _saved
         ? base.saved
         : c.saveHint;
-    return Scaffold(
+    return PracticeFullscreenScaffold(
+      fullscreen: _full,
+      onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
         title: Text(c.rebal),
         actions: [
@@ -1556,7 +1566,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
               bottom: false,
               child: LayoutBuilder(
                 builder: (context, constraints) => ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  padding: _full ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 8, 16, 20),
                   children: [
                     Semantics(
                       label: status,
@@ -1566,10 +1576,8 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                         running: _running,
                         t: base.t,
                         builder: (advanced, failed) => SizedBox(
-                          height: (constraints.maxHeight * (_full ? .90 : .56)).clamp(
-                            100.0,
-                            _full ? 1200.0 : 420.0,
-                          ),
+                          height: _full ? constraints.maxHeight :
+                            (constraints.maxHeight * .56).clamp(100.0, 420.0),
                           child: PathsForegroundFrame(
                             root: widget.store.root, slot: 'focus.10', running: _running,
                             fullscreen: _full, position: () => _flow.value * _pacing.seconds,
@@ -1591,7 +1599,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                         ),
                       ),
                     ),
-                    if (!_canRun) Text(c.rebalStaticHint),
+                    if (!_full && !_canRun) Text(c.rebalStaticHint),
                     if (!_full) ...[
                     ExpansionTile(
                       title: Text(base.about),

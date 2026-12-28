@@ -1,0 +1,1 @@
+Visual practice audio settings account for Android navigation and keyboard space so Save stays reachable with all three sources selected, larger text or rotation. Energy Bar, 3D Box, Focus flight and lightweight controls use bounded or scrollable layouts.

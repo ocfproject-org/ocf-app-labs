@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'energy_bar_audio.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'engine.dart';
 import 'visual_guided_pacing.dart';
 import 'portable_store_access.dart';
@@ -1040,8 +1041,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
               ' · ' +
               flightColorName(context, _clock.flightPhase)
         : (_status?.phaseLabel ?? '');
-    return Scaffold(
-      appBar: AppBar(
+    final header = AppBar(
         title: Text(title),
         actions: [
           if (!_full)
@@ -1077,10 +1077,23 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
               ),
             ),
         ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
+    );
+    return PopScope(
+      canPop: !_full,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _full) unawaited(_presentation());
+      },
+      child: PracticeFullscreenChrome(fullscreen: _full,
+        builder: (context, controlsVisible) => Scaffold(
+        appBar: _full ? null : header,
+        body: SafeArea(top: !_full, bottom: !_full, left: !_full, right: !_full,
+          child: PracticeStageLayout(fullscreen: _full, controlsVisible: controlsVisible,
+            topFraction: .52, bottomFraction: .40,
+            visual: KeyedSubtree(key: const ValueKey('light-box-native-slot'), child: _visual()),
+            top: Material(color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: _full ? .88 : 1),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (_full) SizedBox(height: header.preferredSize.height, child: header),
+                Flexible(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (!_full && !keyboard && !compact)
               Text(
                 t(
@@ -1103,12 +1116,13 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
               )
             else
               const SizedBox.shrink(),
-            // Keyboard/fullscreen/rotation change surrounding controls, never
-            // the identity of the active native scene or its editor state.
-            Expanded(
-              key: const ValueKey('light-box-native-slot'),
-              child: _visual(),
+                ]))),
+              ]),
             ),
+            bottom: Material(color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: _full ? .88 : 1),
+              child: SingleChildScrollView(
+                key: const Key('light-box-bottom-controls'),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (_trip && !_full && !keyboard && !compact)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -1234,9 +1248,12 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                   ),
                 ],
               ),
-          ],
+                ]),
+              ),
+            ),
+          ),
         ),
-      ),
+      )),
     );
   }
 

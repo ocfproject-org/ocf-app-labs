@@ -18,6 +18,9 @@ revision=$4
 # The source changelog is the same file Flutter bundles for the installed app.
 python3 "$root/packaging/bundled_changelog.py" "$version" "$root/CHANGELOG.md"
 if [[ $build -ge 5025 ]]; then python3 "$root/packaging/check-labs-reviewed-notes.py" "$root" "$version"; fi
+if [[ $build -ge 5028 ]]; then
+  python3 "$root/packaging/check-labs-public-release-notes.py" --root "$root" --tag "v$version" --source "$revision" --render >/dev/null
+fi
 case $5 in
     arm64) platform=android-arm64; abis=(arm64-v8a) ;;
     x64) platform=android-x64; abis=(x86_64) ;;

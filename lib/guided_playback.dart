@@ -8,6 +8,7 @@ import 'cosmic_art.dart';
 import 'preparation_art.dart';
 import 'guided_visual_slots.dart';
 import 'guided_native_practice.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'stillwater_labs.dart' show stillwaterLabsBuild, energyBallPhaseLabel;
 import 'energy_ball_cycle.dart';
 import 'paths_copy.dart';
@@ -352,9 +353,12 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
       onPopInvokedWithResult: (popped, _) {
         if (!popped && _full) setState(() => _full = false);
       },
-      child: Scaffold(
+      child: PracticeFullscreenChrome(
+        fullscreen: _full,
+        builder: (context, controlsVisible) => Scaffold(
         appBar: _full ? null : AppBar(title: Text(guidedPlaybackTitle(context))),
         body: SafeArea(
+          top: !_full, bottom: !_full, left: !_full, right: !_full,
           child: Column(
             children: [
               Expanded(
@@ -423,12 +427,16 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                         ),
                       )),
                     if (_full && cosmic)
-                      Positioned(left: 8, bottom: 8, right: 8,
-                        child: Text(ambientLabel, textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white70))),
+                      Positioned(left: 8 + practiceOverlayInsets(context).left,
+                        bottom: 8 + practiceOverlayInsets(context).bottom,
+                        right: 8 + practiceOverlayInsets(context).right,
+                        child: PracticeChromeVisibility(visible: controlsVisible,
+                          child: Text(ambientLabel, textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white70)))),
                     Positioned(
-                      top: 8, right: 8,
-                      child: Material(
+                      top: 8 + (_full ? practiceOverlayInsets(context).top : 0),
+                      right: 8 + (_full ? practiceOverlayInsets(context).right : 0),
+                      child: PracticeChromeVisibility(visible: controlsVisible, child: Material(
                         color: Colors.black.withValues(alpha: .7),
                         borderRadius: BorderRadius.circular(12),
                         child: IconButton(
@@ -438,7 +446,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                           onPressed: () => setState(() => _full = !_full),
                           icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen),
                         ),
-                      ),
+                      )),
                     ),
                   ],
                 ),
@@ -525,7 +533,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'visual_scene_cues.dart';
 import 'energy_ball_cycle.dart';
 import 'energy_bar_audio.dart';
@@ -384,6 +385,9 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   GuidedPracticePacing _pacing = const GuidedPracticePacing();
   late final _pacingStore = GuidedPracticePacingStore(widget.root, GuidedPracticeScene.stillwater);
   bool _pacingLoaded = false, _full = false, _followAudioClock = false;
+  final _chromeActionGate = PracticeChromeActionGate();
+  bool get _canUseChrome => !_full || _chromeActionGate.allowsControlActions;
+
   bool get _usingAudioClock => _audioActive && _guided && _followAudioClock;
   MethodChannel? _channel;
   bool _ready = false,
@@ -663,6 +667,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   Future<void> _toggleAudio() async {
+    if (!_canUseChrome) return;
     final access = widget.audio;
     if (access == null || !_audioActive || _audioStarting) return;
     try {
@@ -683,6 +688,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   Future<void> _stopAudio() async {
+    if (!_canUseChrome) return;
     if (!_audioActive) return;
     final wasFollowing = _usingAudioClock;
     final lastPosition = _playback.positionMs;
@@ -703,6 +709,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _seekAudio(double value) {
+    if (!_canUseChrome) return;
     if (!_audioActive) return;
     try {
       widget.audio?.engine.seekTo(value);
@@ -713,6 +720,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   Future<void> _openLightweight() async {
+    if (!_canUseChrome) return;
     final builder = widget.lightweightBuilder;
     if (builder == null) {
       Navigator.of(context).pop();
@@ -835,6 +843,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _toggleImage() {
+    if (!_canUseChrome) return;
     if (!_ready) return;
     if (!_hidden && _running) _pause();
     setState(() => _hidden = !_hidden);
@@ -917,6 +926,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _play() {
+    if (!_canUseChrome) return;
     if (_usingAudioClock) {
       unawaited(_toggleAudio());
       return;
@@ -947,6 +957,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _reset() {
+    if (!_canUseChrome) return;
     if (_usingAudioClock) {
       _seekAudio(0);
       return;
@@ -960,6 +971,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _seek(double seconds) {
+    if (!_canUseChrome) return;
     if (_usingAudioClock) {
       _seekAudio(seconds);
       return;
@@ -973,6 +985,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   Future<void> _save() async {
+    if (!_canUseChrome) return;
     if (_guided || !_ready) return;
     setState(() {
       _saving = true;
@@ -1014,11 +1027,17 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     final base = VisualPracticeCopy.of(context);
     String t(String en, String es, String pt, String fr) =>
         base.t(en, es, pt, fr);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Stillwater 3D'),
+    final header = AppBar(
+        automaticallyImplyLeading: false,
+        leading: ModalRoute.of(context)?.canPop == true ? BackButton(
+          onPressed: () {
+            if (_canUseChrome) Navigator.maybePop(context);
+          },
+        ) : null,
+        title: Text(_guided ? stillwaterGuideName(context, _guide) :
+            pacingCopy(context, 'Detailed 3D', '3D detallado', '3D detalhado', '3D détaillée', '精细 3D')),
         actions: [
-          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () { setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
+          IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () { if (!_canUseChrome) return; setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
           IconButton(
             tooltip: _hidden
                 ? t(
@@ -1057,13 +1076,13 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
             icon: const Icon(Icons.save_outlined),
           ),
         ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
+      );
+    final audioControls = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
             if (_full && _audioActive)
               Wrap(spacing: 8, children: [
-                VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.stillwater, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
+                VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.stillwater, canInteract: () => _canUseChrome, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
                 FilledButton(onPressed: _toggleAudio, child: Text(_audioState == PlaybackState.playing ? t('Pause','Pausa','Pausa','Pause') : t('Resume / replay','Reanudar / repetir','Retomar / repetir','Reprendre / rejouer'))),
                 OutlinedButton(onPressed: _stopAudio, child: Text(t('Stop audio','Detener audio','Parar áudio','Arrêter le son'))),
               ]),
@@ -1114,7 +1133,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                             ),
                           ),
                         if (_audioActive) ...[
-                          VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.stillwater, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
+                          VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.stillwater, canInteract: () => _canUseChrome, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
                           FilledButton(
                             key: const Key('stillwater-audio-pause-resume'),
                             onPressed: _toggleAudio,
@@ -1176,9 +1195,10 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                   ],
                 ),
               ),
-            if (_failed)
-              Expanded(
-                child: Center(
+      ],
+    );
+    final visual = _failed
+              ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(18),
                     child: Column(
@@ -1207,11 +1227,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                       ],
                     ),
                   ),
-                ),
-              )
-            else
-              Expanded(
-                child: Stack(
+                )
+              : Stack(
                   children: [
                     PlatformViewLink(
                       viewType: _view,
@@ -1259,9 +1276,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                         child: Center(child: CircularProgressIndicator()),
                       ),
                   ],
-                ),
-              ),
-            if (!_failed)
+                );
+    final guideControls = _failed ? const SizedBox.shrink() :
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * (_full ? .37 : .48)),
                 child: SingleChildScrollView(
@@ -1411,10 +1427,76 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                   ],
                   ),
                 ),
-              ),
-          ],
+              );
+    void leaveFullscreen() {
+      setState(() => _full = false);
+      unawaited(_send('presentationFullscreen', false));
+    }
+    return PopScope(
+      canPop: !_full,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _full) leaveFullscreen();
+      },
+      child: PracticeFullscreenChrome(
+        fullscreen: _full,
+        actionGate: _chromeActionGate,
+        builder: (context, controlsVisible) => Scaffold(
+          body: SafeArea(
+            top: !_full, bottom: !_full, left: !_full, right: !_full,
+            child: CustomMultiChildLayout(
+              delegate: _PracticeLayout(fullscreen: _full),
+              children: [
+                LayoutId(id: _PracticeSlot.visual, child: visual),
+                LayoutId(id: _PracticeSlot.top, child: PracticeChromeVisibility(
+                  visible: controlsVisible,
+                  child: PracticeOverlayInsets(fullscreen: _full, bottom: false,
+                    child: Material(
+                    color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: _full ? .88 : 1),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      SizedBox(height: header.preferredSize.height, child: header),
+                      Flexible(child: SingleChildScrollView(child: audioControls)),
+                    ]),
+                  )),
+                )),
+                LayoutId(id: _PracticeSlot.bottom, child: PracticeChromeVisibility(
+                  visible: controlsVisible,
+                  child: PracticeOverlayInsets(fullscreen: _full, top: false,
+                    child: Material(
+                    color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: _full ? .88 : 1),
+                    child: guideControls,
+                  )),
+                )),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+enum _PracticeSlot { visual, top, bottom }
+
+/// Fullscreen chrome overlays the canvas; show/hide never changes its bounds.
+class _PracticeLayout extends MultiChildLayoutDelegate {
+  _PracticeLayout({required this.fullscreen});
+  final bool fullscreen;
+
+  @override
+  void performLayout(Size size) {
+    // Bound both regions so landscape and large text cannot remove the canvas.
+    final top = layoutChild(_PracticeSlot.top,
+      BoxConstraints(maxWidth: size.width, minWidth: size.width, maxHeight: size.height * .48));
+    final bottom = layoutChild(_PracticeSlot.bottom,
+      BoxConstraints(maxWidth: size.width, minWidth: size.width, maxHeight: size.height * .45));
+    final visualHeight = fullscreen ? size.height :
+        (size.height - top.height - bottom.height).clamp(0.0, size.height).toDouble();
+    layoutChild(_PracticeSlot.visual, BoxConstraints.tight(Size(size.width, visualHeight)));
+    positionChild(_PracticeSlot.visual, Offset(0, fullscreen ? 0 : top.height));
+    positionChild(_PracticeSlot.top, Offset.zero);
+    positionChild(_PracticeSlot.bottom, Offset(0, size.height - bottom.height));
+  }
+
+  @override
+  bool shouldRelayout(covariant _PracticeLayout oldDelegate) => fullscreen != oldDelegate.fullscreen;
 }

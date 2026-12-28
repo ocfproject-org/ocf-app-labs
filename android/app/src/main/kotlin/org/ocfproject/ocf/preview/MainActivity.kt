@@ -159,6 +159,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onPause() {
+        labsSystemBars?.suspendImmersive()
         stopBedtimePreview()
         super.onPause()
     }
@@ -198,6 +199,12 @@ class MainActivity : FlutterActivity() {
             } else {
                 pack.close()
             }
+        }
+        // Visual practice is independent of the optional ProjectM renderer.
+        // A Labs fallback still needs the same immersive window chrome even
+        // if ProjectM cannot load. Ordinary admission remains unchanged.
+        if (BuildConfig.OCF_PRIVATE_LABS && labsSystemBars == null) {
+            labsSystemBars = LabsSystemBars(window, flutterEngine.dartExecutor.binaryMessenger)
         }
         executor.execute { DiagnosticShare.clearExpired(applicationContext) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/playback-copy")

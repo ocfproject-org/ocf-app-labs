@@ -117,7 +117,7 @@ private class StillwaterFactory(private val messenger:BinaryMessenger):
         require(context.packageName=="org.ocfproject.ocf.labs" && BuildConfig.OCF_STILLWATER_LABS)
         val locale=(args as? Map<*,*>)?.get("locale") as? String ?: "en"
         val energyBar=(args as? Map<*,*>)?.get("mode")=="energyBar"
-        return StillwaterView(context,id,messenger,locale.takeIf{it in setOf("en","es","pt","fr")} ?: "en",energyBar)
+        return StillwaterView(context,id,messenger,locale.takeIf{it in setOf("en","es","pt","fr","zh")} ?: "en",energyBar)
     }
 }
 @SuppressLint("SetJavaScriptEnabled")
@@ -164,7 +164,19 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
             override fun onPageFinished(view:WebView,url:String) {
                 if(url!=VIEW_URL||closed)return
                 loaded=true
-                view.evaluateJavascript("window.OCF && window.OCF.locale("+JSONObject.quote(locale)+")") {
+                // App-facing title is localized without modifying the original kit or its credits.
+                val title=if(energyBar)when(locale){
+                    "es"->"Aprende la barra de energía";"pt"->"Aprenda a barra de energia"
+                    "fr"->"Apprendre la barre d’énergie";"zh"->"学习能量棒工具"
+                    else->"Learn Energy Bar Tool"
+                }else when(locale){
+                    "es"->"3D detallado";"pt"->"3D detalhado"
+                    "fr"->"3D détaillée";"zh"->"精细 3D"
+                    else->"Detailed 3D"
+                }
+                // Preserve the renderer's existing locale support/fallback.
+                val viewerLocale=locale.takeIf{it in setOf("en","es","pt","fr")} ?: "en"
+                view.evaluateJavascript("(()=>{document.title="+JSONObject.quote(title)+";const brand=document.querySelector('header .brand');if(brand)brand.style.setProperty('display','none','important');return window.OCF && window.OCF.locale("+JSONObject.quote(viewerLocale)+")})()") {
                     if(energyBar&&!closed)view.evaluateJavascript("window.OCF && window.OCF.energyBarMode()",null)
                 }
             }

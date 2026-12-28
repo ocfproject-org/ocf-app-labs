@@ -13,6 +13,7 @@ import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/level_slider.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/managed_source_picker.dart';
+import 'package:ocf_preview/labs_waterfall_ambience.dart';
 
 const bed = LocalAudio(
   'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
@@ -115,6 +116,147 @@ MaterialApp host(Widget page, [Locale locale = const Locale('en')]) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // Imports real WAV files through NativeEngine. The dedicated paced-null
+  // native test lane runs this test; the default no-engine host suite cannot.
+  testWidgets('Populated visual audio Save is reachable and actually saves above Android insets', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('visual-audio-insets-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final lib = ManagedLibrary(dir);
+    final engine = NativeEngine(independent: true);
+    addTearDown(engine.dispose);
+    final chosen = (await tester.runAsync(() async => [
+      for (final (role, sample, title) in [
+        (MediaRole.signalBed, 1000, 'Focus 10 · MSS variant · Long focus music from the local library'),
+        (MediaRole.narration, 2000, 'Long guided practice narration from the local library'),
+        (MediaRole.ambience, 3000, 'Rain and ocean background ambience from the local library'),
+      ]) await lib.importFile(await waveFile(dir, 'fixture-$sample', sample), '$title.wav', role),
+    ]))!;
+    final access = EnergyBarAudioAccess(
+      library: lib, engine: engine, acceptedTakeKeys: {},
+      start: (_, _, _) async => false, changed: () {}, resume: () async {},
+      focusPicker: (_) => const SizedBox(), masterVolume: () => .55,
+      setMasterVolume: (_) {},
+    );
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    addTearDown(tester.view.resetViewInsets);
+    addTearDown(tester.binding.platformDispatcher.clearTextScaleFactorTestValue);
+    final cases = <(int, VisualAudioScene, Size, FakeViewPadding, double, double)>[
+      for (var mask = 0; mask < 8; mask++) (
+        mask, VisualAudioScene.values[mask % VisualAudioScene.values.length],
+        const Size(360, 640), const FakeViewPadding(top: 24, bottom: 48),
+        1.0, 0.0,
+      ),
+      (7, VisualAudioScene.stillwater, const Size(320, 480), const FakeViewPadding(top: 24, bottom: 48), 2, 0),
+      (7, VisualAudioScene.focusFlight, const Size(640, 360), const FakeViewPadding(right: 48, bottom: 24), 2, 0),
+      (7, VisualAudioScene.conversionBox3D, const Size(360, 640), const FakeViewPadding(bottom: 24), 2, 240),
+      (7, VisualAudioScene.paths, const Size(360, 640), const FakeViewPadding(bottom: 24), 2, 0),
+      (7, VisualAudioScene.energyBar, const Size(640, 360), const FakeViewPadding(right: 48), 2, 0),
+    ];
+    for (final (mask, scene, size, padding, scale, keyboard) in cases) {
+      tester.view.physicalSize = size;
+      tester.view.padding = keyboard > 0 ? const FakeViewPadding() : padding;
+      tester.view.viewPadding = padding;
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      tester.binding.platformDispatcher.textScaleFactorTestValue = scale;
+      final prefs = EnergyBarAudioPreferences(
+        bedKey: mask & 1 != 0 ? chosen[0].key : null,
+        narrationKey: mask & 2 != 0 ? chosen[1].key : null,
+        ambienceKey: mask & 4 != 0 ? chosen[2].key : null,
+        bedGain: .65, narrationGain: .78, ambienceGain: .25,
+      );
+      EnergyBarAudioPreferences? saved;
+      await tester.pumpWidget(host(Builder(builder: (context) => Scaffold(body: Center(child: FilledButton(
+        onPressed: () async { saved = await Navigator.of(context).push<EnergyBarAudioPreferences>(
+          MaterialPageRoute(builder: (_) => EnergyBarAudioSettings(access: access, initial: prefs, scene: scene)),
+        ); }, child: const Text('Open audio settings'),
+      ))))));
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Open audio settings'));
+        await tester.pump(const Duration(milliseconds: 400));
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+      });
+      await until(tester, () => find.byType(EnergyBarAudioSettings).evaluate().isNotEmpty && find.byType(LinearProgressIndicator).evaluate().isEmpty);
+      final save = find.byKey(const Key('energy-bar-save-audio'));
+      await tester.scrollUntilVisible(save, 200, maxScrolls: 100, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      expect(save.hitTestable(), findsOneWidget, reason: '$scene mask $mask scale $scale');
+      final rect = tester.getRect(save);
+      expect(rect.bottom, lessThanOrEqualTo(size.height - (keyboard > 0 ? keyboard : padding.bottom)), reason: '$scene mask $mask');
+      expect(rect.right, lessThanOrEqualTo(size.width - padding.right));
+      await tester.runAsync(() async { await tester.tap(save.hitTestable()); await Future<void>.delayed(const Duration(milliseconds: 20)); });
+      await until(tester, () => saved != null);
+      await tester.pumpAndSettle();
+      expect(saved!.toJson(), prefs.toJson());
+      final disk = await tester.runAsync(EnergyBarAudioStore(dir, scene: scene).load);
+      expect(disk!.toJson(), prefs.toJson());
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    }
+    // The lesson itself owns a long, populated audio header. Its real settings
+    // and play actions must still be reachable in the same rotated window.
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.padding = const FakeViewPadding(right: 48, bottom: 24);
+    tester.view.viewPadding = const FakeViewPadding(right: 48, bottom: 24);
+    tester.view.resetViewInsets();
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final channels = <MethodChannel>[];
+    messenger.setMockMethodCallHandler(SystemChannels.platform_views, (call) async {
+      if (call.method == 'create') {
+        final args = call.arguments as Map;
+        final channel = MethodChannel('${args['viewType']}/${args['id']}');
+        channels.add(channel);
+        messenger.setMockMethodCallHandler(channel, (_) async => true);
+      }
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
+      for (final channel in channels) messenger.setMockMethodCallHandler(channel, null);
+    });
+    await tester.runAsync(() async {
+      await tester.pumpWidget(host(EnergyBarLabsPage(audio: access, root: dir)));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    final settings = find.byKey(const Key('energy-bar-audio-settings'));
+    await until(tester, () => settings.evaluate().isNotEmpty && tester.widget<OutlinedButton>(settings).onPressed != null);
+    await tester.ensureVisible(settings);
+    await tester.pump();
+    expect(settings.hitTestable(), findsOneWidget);
+    expect(tester.getRect(settings).bottom, lessThanOrEqualTo(336));
+    await tester.runAsync(() async {
+      await tester.tap(settings.hitTestable());
+      await tester.pump(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+    });
+    await until(tester, () => find.byType(EnergyBarAudioSettings).evaluate().isNotEmpty && find.byType(LinearProgressIndicator).evaluate().isEmpty);
+    final save = find.byKey(const Key('energy-bar-save-audio'));
+    // Scope the scrollable to the modal route, not the lesson underneath.
+    await tester.scrollUntilVisible(save, 200, maxScrolls: 100,
+      scrollable: find.descendant(of: find.byType(EnergyBarAudioSettings), matching: find.byType(Scrollable)).first);
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    expect(save.hitTestable(), findsOneWidget);
+    await tester.runAsync(() async { await tester.tap(save.hitTestable()); await Future<void>.delayed(const Duration(milliseconds: 20)); });
+    await until(tester, () => find.byType(EnergyBarAudioSettings).evaluate().isEmpty);
+    await tester.pumpAndSettle();
+    final play = find.byKey(const Key('energy-bar-play-audio'));
+    await tester.ensureVisible(play);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(play).onPressed, isNotNull);
+    expect(play.hitTestable(), findsOneWidget);
+    expect(tester.getRect(play).bottom, lessThanOrEqualTo(336));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  }, skip: Platform.environment['OCF_VISUAL_MIX_PACED_NULL'] != '1');
+
   test('All eight roles resolve, legacy files are not overwritten, and each scene restores independently', () async {
     final dir = await Directory.systemTemp.createTemp('visual-mix-v2-');
     addTearDown(() => dir.delete(recursive: true));
@@ -331,6 +473,55 @@ void main() {
     }, skip: Platform.environment['OCF_VISUAL_MIX_PACED_NULL'] != '1');
   }
 
+  testWidgets('live mix rejects stale fullscreen gain and dialog callbacks', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('visual-mix-action-gate-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final engine = NativeEngine(independent: true);
+    addTearDown(engine.dispose);
+    var allowed = false;
+    var master = .6;
+    var saves = 0;
+    final access = EnergyBarAudioAccess(
+      library: ManagedLibrary(dir), engine: engine, acceptedTakeKeys: {},
+      start: (_, _, _) async => false, changed: () {}, resume: () async {},
+      focusPicker: (_) => const SizedBox(), masterVolume: () => master,
+      setMasterVolume: (value) => master = value,
+    );
+    await tester.pumpWidget(host(Scaffold(body: VisualAudioVolumeButton(
+      access: access, settings: const EnergyBarAudioPreferences(),
+      scene: VisualAudioScene.stillwater,
+      canInteract: () => allowed, onSaved: (_) => saves++,
+    ))));
+    final slider = find.byKey(const Key('visual-audio-master-inline'));
+    final button = find.byKey(const Key('visual-audio-volume'));
+    // Deliberately bypass widget hit-testing, as native Android replay can.
+    tester.widget<LevelSlider>(slider).onChanged!(.2);
+    tester.widget<OutlinedButton>(button).onPressed!();
+    await tester.pump();
+    expect(master, .6);
+    expect(saves, 0);
+    expect(find.byType(AlertDialog), findsNothing);
+    allowed = true;
+    await tester.runAsync(() async {
+      tester.widget<LevelSlider>(slider).onChanged!(.8);
+      await tester.pump();
+      final deadline = Stopwatch()..start();
+      final store = EnergyBarAudioStore(dir, scene: VisualAudioScene.stillwater);
+      while ((await store.load()).masterGain != .8 &&
+          deadline.elapsed < const Duration(seconds: 2)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect((await store.load()).masterGain, .8);
+    });
+    expect(master, .8);
+    expect(saves, 1);
+    await tap(tester, button);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Individual audio levels'), findsOneWidget);
+    await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextButton)));
+    await tester.pumpWidget(const SizedBox());
+  }, skip: Platform.environment['OCF_VISUAL_MIX_PACED_NULL'] != '1');
+
   testWidgets(
     'Actual lesson audio settings route: distinct source library, existing presets, file, live mix, persisted gains and unchanged clock',
     (tester) async {
@@ -500,7 +691,10 @@ void main() {
           of: find.byType(ManagedSourcePresets),
           matching: find.byType(ListTile),
         ),
-        findsNWidgets(managedAmbiencePresets.length),
+        findsNWidgets(managedAmbiencePresets.length + 1),
+      );
+      expect(
+        find.byKey(const Key('labs-waterfall-preset')), findsOneWidget,
       );
       await tester.runAsync(() async {
         await tap(
@@ -525,6 +719,25 @@ void main() {
         isTrue,
       );
       print('QA existing preset imported');
+      await tap(
+        tester,
+        find.descendant(
+          of: ambientChooser,
+          matching: find.widgetWithText(OutlinedButton, 'Presets'),
+        ),
+      );
+      await tester.runAsync(() async {
+        await tap(tester, find.byKey(const Key('labs-waterfall-preset')));
+      });
+      await until(tester, () => find.byType(AlertDialog).evaluate().isEmpty);
+      final waterfall = await tester.runAsync(() async => (await lib.list())
+          .singleWhere((item) => item.title == waterfallAmbienceFilename));
+      expect(waterfall!.role, MediaRole.ambience);
+      expect(waterfall.seconds, closeTo(waterfallAmbienceSeconds, .05));
+      expect(find.text(waterfallAmbienceFilename), findsOneWidget);
+      expect(find.text(chosen[0].title), findsOneWidget);
+      expect(find.text(chosen[1].title), findsOneWidget);
+      print('QA original offline waterfall imported independently');
       // A real local chosen file, same existing picker interface; Android SAF is
       // not available in this host test, so only its file-return boundary is faked.
       lib.next = await tester.runAsync(
@@ -545,6 +758,13 @@ void main() {
         () => find.text('Personal background.wav').evaluate().isNotEmpty,
       );
       expect(lib.requested, MediaRole.ambience);
+      // Restore the generated preset from the real Library selector before
+      // saving and playing. This verifies no external download or replacement
+      // of the independent Focus bed and narration is needed.
+      await choose('visual-ambience-source', waterfallAmbienceFilename, [
+        chosen[0].title,
+        chosen[1].title,
+      ]);
       await tester.runAsync(() async {
         await tap(tester, find.byKey(const Key('energy-bar-save-audio')));
         await Future<void>.delayed(const Duration(milliseconds: 60));
@@ -562,7 +782,7 @@ void main() {
       );
       expect(saved!.bedKey, chosen[0].key);
       expect(saved.narrationKey, chosen[1].key);
-      expect(saved.ambienceKey, isNotNull);
+      expect(saved.ambienceKey, waterfall.key);
       await tester.runAsync(() async {
         await tap(tester, find.byKey(const Key('energy-bar-play-audio')));
         await Future<void>.delayed(const Duration(milliseconds: 60));
