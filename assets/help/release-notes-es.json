@@ -4,15 +4,17 @@
   "notes": {
     "0.1.0-labs.28": {
       "title": "0.1.0-labs.28 — prelanzamiento experimental público",
-      "source_sha256": "2a6571ef2e0960ceafad56b847074186e8cd570829c2fb4943dd6c488c2ce25f",
+      "source_sha256": "0398222d1b406b001b049fb8fc6d6899fd9471d96b6c72a10b5d5e55c500ce29",
       "blocks": [
         "Labs experimental. Usa OCF Preview normal para el uso habitual.",
         "Novedades",
-        "• Los controles de práctica visual a pantalla completa se desvanecen tras tres segundos de inactividad y reaparecen al tocar o usar una entrada de teclado compatible. Las vistas nativas y ligeras permanecen montadas en la misma posición visual y de reproducción; se respetan los gestos activos, los diálogos, la navegación accesible y el movimiento reducido.",
+        "• Los controles de práctica visual a pantalla completa se desvanecen tras tres segundos de inactividad y reaparecen al tocar o usar una entrada de teclado compatible. Las escenas 3D y ligeras y la reproducción conservan su posición; se respetan los gestos activos, los diálogos, la navegación accesible y el movimiento reducido.",
         "Correcciones",
         "• Los controles y la ayuda de práctica visual ahora usan los nombres de las prácticas o 3D detallado en lugar de la marca Stillwater; se conserva la atribución original de los modelos.",
         "Instalación y actualizaciones",
-        "• Las futuras ofertas de actualización de Labs exigen notas públicas exactas revisadas antes de publicar y una relectura del contenido publicado. El actualizador sigue rechazando las notas ausentes o no válidas; los metadatos públicos corregidos de .27 restauran sus cambios concretos sin reemplazar el APK."
+        "• Las futuras ofertas de actualización de Labs exigen notas públicas exactas revisadas antes de publicar y una relectura del contenido publicado. El actualizador sigue rechazando las notas ausentes o no válidas; los metadatos públicos corregidos de .27 restauran sus cambios concretos sin reemplazar el APK.",
+        "Verificación",
+        "• Las funciones 3D sin conexión siguen incluyendo los datos de modelos que necesitan. Los archivos de modelos duplicados y los vídeos de demostración no son recursos independientes del APK; los modelos originales editables siguen disponibles públicamente."
       ]
     },
     "0.1.0-labs.27": {

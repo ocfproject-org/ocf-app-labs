@@ -2,68 +2,78 @@
   "schema": 1,
   "version": "0.1.0-labs.28",
   "title": "0.1.0-labs.28 — public experimental prerelease",
-  "source_sha256": "2a6571ef2e0960ceafad56b847074186e8cd570829c2fb4943dd6c488c2ce25f",
+  "source_sha256": "0398222d1b406b001b049fb8fc6d6899fd9471d96b6c72a10b5d5e55c500ce29",
   "blocks": [
     "Experimental Labs. Use regular OCF Preview for normal use.",
     "New features",
-    "• Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. Native and lightweight views stay mounted at the same visual and playback position; active gestures, dialogs, accessible navigation and reduced motion are respected.",
+    "• Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. 3D and lightweight scenes and playback retain their position; active gestures, dialogs, accessible navigation and reduced motion are respected.",
     "Fixes",
     "• Visual practice controls and help now use the practice names or Detailed 3D instead of Stillwater branding; original model attribution remains unchanged.",
     "Installation and updates",
-    "• Future Labs update offers require exact reviewed public notes before release and an actual published-body readback. The updater still rejects missing or invalid notes; corrected public .27 metadata restores its concrete changes without replacing the APK."
+    "• Future Labs update offers require exact reviewed public notes before release and an actual published-body readback. The updater still rejects missing or invalid notes; corrected public .27 metadata restores its concrete changes without replacing the APK.",
+    "Verification",
+    "• Offline 3D features still include the model data they need. Standalone duplicate model files and demonstration videos are not separate APK assets; editable source models remain publicly available."
   ],
   "status": "Source-level reviewed combined fullscreen and public update-note admission; actual signed Android and physical-device acceptance remain separate verified gates.",
   "locales": {
     "es": {
       "title": "0.1.0-labs.28 — prelanzamiento experimental público",
-      "source_sha256": "2a6571ef2e0960ceafad56b847074186e8cd570829c2fb4943dd6c488c2ce25f",
+      "source_sha256": "0398222d1b406b001b049fb8fc6d6899fd9471d96b6c72a10b5d5e55c500ce29",
       "blocks": [
         "Labs experimental. Usa OCF Preview normal para el uso habitual.",
         "Novedades",
-        "• Los controles de práctica visual a pantalla completa se desvanecen tras tres segundos de inactividad y reaparecen al tocar o usar una entrada de teclado compatible. Las vistas nativas y ligeras permanecen montadas en la misma posición visual y de reproducción; se respetan los gestos activos, los diálogos, la navegación accesible y el movimiento reducido.",
+        "• Los controles de práctica visual a pantalla completa se desvanecen tras tres segundos de inactividad y reaparecen al tocar o usar una entrada de teclado compatible. Las escenas 3D y ligeras y la reproducción conservan su posición; se respetan los gestos activos, los diálogos, la navegación accesible y el movimiento reducido.",
         "Correcciones",
         "• Los controles y la ayuda de práctica visual ahora usan los nombres de las prácticas o 3D detallado en lugar de la marca Stillwater; se conserva la atribución original de los modelos.",
         "Instalación y actualizaciones",
-        "• Las futuras ofertas de actualización de Labs exigen notas públicas exactas revisadas antes de publicar y una relectura del contenido publicado. El actualizador sigue rechazando las notas ausentes o no válidas; los metadatos públicos corregidos de .27 restauran sus cambios concretos sin reemplazar el APK."
+        "• Las futuras ofertas de actualización de Labs exigen notas públicas exactas revisadas antes de publicar y una relectura del contenido publicado. El actualizador sigue rechazando las notas ausentes o no válidas; los metadatos públicos corregidos de .27 restauran sus cambios concretos sin reemplazar el APK.",
+        "Verificación",
+        "• Las funciones 3D sin conexión siguen incluyendo los datos de modelos que necesitan. Los archivos de modelos duplicados y los vídeos de demostración no son recursos independientes del APK; los modelos originales editables siguen disponibles públicamente."
       ]
     },
     "pt-BR": {
       "title": "0.1.0-labs.28 — pré-lançamento experimental público",
-      "source_sha256": "2a6571ef2e0960ceafad56b847074186e8cd570829c2fb4943dd6c488c2ce25f",
+      "source_sha256": "0398222d1b406b001b049fb8fc6d6899fd9471d96b6c72a10b5d5e55c500ce29",
       "blocks": [
         "Labs experimental. Use o OCF Preview normal para uso habitual.",
         "Novidades",
-        "• Os controles da prática visual em tela cheia desaparecem após três segundos de inatividade e reaparecem ao tocar ou usar uma entrada de teclado compatível. As vistas nativas e leves permanecem montadas na mesma posição visual e de reprodução; gestos ativos, diálogos, navegação acessível e movimento reduzido são respeitados.",
+        "• Os controles da prática visual em tela cheia desaparecem após três segundos de inatividade e reaparecem ao tocar ou usar uma entrada de teclado compatível. As cenas 3D e leves e a reprodução mantêm sua posição; gestos ativos, diálogos, navegação acessível e movimento reduzido são respeitados.",
         "Correções",
         "• Os controles e a ajuda da prática visual agora usam os nomes das práticas ou 3D detalhado em vez da marca Stillwater; a atribuição original dos modelos é preservada.",
         "Instalação e atualizações",
-        "• As futuras ofertas de atualização do Labs exigem notas públicas exatas revisadas antes do lançamento e uma releitura do conteúdo publicado. O atualizador continua rejeitando notas ausentes ou inválidas; os metadados públicos corrigidos da .27 recuperam suas mudanças concretas sem substituir o APK."
+        "• As futuras ofertas de atualização do Labs exigem notas públicas exatas revisadas antes do lançamento e uma releitura do conteúdo publicado. O atualizador continua rejeitando notas ausentes ou inválidas; os metadados públicos corrigidos da .27 recuperam suas mudanças concretas sem substituir o APK.",
+        "Verificação",
+        "• Os recursos 3D offline continuam incluindo os dados de modelos de que precisam. Arquivos de modelos duplicados e vídeos de demonstração não são recursos separados do APK; os modelos de origem editáveis continuam disponíveis publicamente."
       ]
     },
     "fr": {
       "title": "0.1.0-labs.28 — préversion expérimentale publique",
-      "source_sha256": "2a6571ef2e0960ceafad56b847074186e8cd570829c2fb4943dd6c488c2ce25f",
+      "source_sha256": "0398222d1b406b001b049fb8fc6d6899fd9471d96b6c72a10b5d5e55c500ce29",
       "blocks": [
         "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
         "Nouveautés",
-        "• Les commandes de la pratique visuelle en plein écran s’estompent après trois secondes d’inactivité et réapparaissent au toucher ou via une entrée clavier prise en charge. Les vues natives et légères restent montées à la même position visuelle et de lecture ; les gestes actifs, les dialogues, la navigation accessible et la réduction des animations sont respectés.",
+        "• Les commandes de la pratique visuelle en plein écran s’estompent après trois secondes d’inactivité et réapparaissent au toucher ou via une entrée clavier prise en charge. Les scènes 3D et légères ainsi que la lecture conservent leur position ; les gestes actifs, les dialogues, la navigation accessible et la réduction des animations sont respectés.",
         "Corrections",
         "• Les commandes et l’aide de pratique visuelle utilisent désormais les noms des pratiques ou 3D détaillée plutôt que la marque Stillwater ; l’attribution originale des modèles reste inchangée.",
         "Installation et mises à jour",
-        "• Les futures propositions de mise à jour Labs exigent des notes publiques exactes revues avant publication et une relecture du contenu publié. Le programme de mise à jour rejette toujours les notes absentes ou invalides ; les métadonnées publiques corrigées de .27 rétablissent ses changements concrets sans remplacer l’APK."
+        "• Les futures propositions de mise à jour Labs exigent des notes publiques exactes revues avant publication et une relecture du contenu publié. Le programme de mise à jour rejette toujours les notes absentes ou invalides ; les métadonnées publiques corrigées de .27 rétablissent ses changements concrets sans remplacer l’APK.",
+        "Vérification",
+        "• Les fonctions 3D hors ligne contiennent toujours les données de modèles dont elles ont besoin. Les fichiers de modèles dupliqués et les vidéos de démonstration ne sont pas des ressources distinctes de l’APK ; les modèles sources modifiables restent disponibles publiquement."
       ]
     },
     "zh-Hans": {
       "title": "0.1.0-labs.28 — 公开实验预发行版",
-      "source_sha256": "2a6571ef2e0960ceafad56b847074186e8cd570829c2fb4943dd6c488c2ce25f",
+      "source_sha256": "0398222d1b406b001b049fb8fc6d6899fd9471d96b6c72a10b5d5e55c500ce29",
       "blocks": [
         "实验性 Labs。日常使用请使用普通 OCF Preview。",
         "新增功能",
-        "• 全屏可视练习控件在三秒无操作后淡出，通过触摸或支持的键盘输入重新显示。原生和轻量视图保持挂载状态、原视觉位置和播放位置；正在进行的手势、对话框、无障碍导航和减少动态效果设置均得到尊重。",
+        "• 全屏可视练习控件在三秒无操作后淡出，通过触摸或支持的键盘输入重新显示。3D 和轻量场景以及播放保持原位置；正在进行的手势、对话框、无障碍导航和减少动态效果设置均得到尊重。",
         "修复",
         "• 可视练习控件和帮助现在使用练习名称或详细 3D 而非 Stillwater 品牌名称；原始模型署名保留。",
         "安装与更新",
-        "• 未来的 Labs 更新提示要求发布前具备精确且经过审核的公开说明，并读取核验实际发布的内容。更新程序仍拒绝缺失或无效的说明；修正后的 .27 公开元数据恢复了具体变更说明，无需替换 APK。"
+        "• 未来的 Labs 更新提示要求发布前具备精确且经过审核的公开说明，并读取核验实际发布的内容。更新程序仍拒绝缺失或无效的说明；修正后的 .27 公开元数据恢复了具体变更说明，无需替换 APK。",
+        "验证",
+        "• 离线 3D 功能仍包含所需的模型数据。独立的重复模型文件和演示视频不是单独的 APK 资源；可编辑的源模型仍公开提供。"
       ]
     }
   }

@@ -13,7 +13,7 @@ Experimental Labs. Use regular OCF Preview for normal use.
 
 New features
 
-- Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. Native and lightweight views stay mounted at the same visual and playback position; active gestures, dialogs, accessible navigation and reduced motion are respected.
+- Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. 3D and lightweight scenes and playback retain their position; active gestures, dialogs, accessible navigation and reduced motion are respected.
 
 Fixes
 
@@ -22,6 +22,10 @@ Fixes
 Installation and updates
 
 - Future Labs update offers require exact reviewed public notes before release and an actual published-body readback. The updater still rejects missing or invalid notes; corrected public .27 metadata restores its concrete changes without replacing the APK.
+
+Verification
+
+- Offline 3D features still include the model data they need. Standalone duplicate model files and demonstration videos are not separate APK assets; editable source models remain publicly available.
 
 ## 0.1.0-labs.27 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.

@@ -1,1 +1,1 @@
-Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. Native and lightweight views stay mounted at the same visual and playback position; active gestures, dialogs, accessible navigation and reduced motion are respected.
+Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. 3D and lightweight scenes and playback retain their position; active gestures, dialogs, accessible navigation and reduced motion are respected.
