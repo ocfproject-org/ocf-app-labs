@@ -2,7 +2,7 @@
 
 **Experimental Android-only edition.** OCF Labs is even more bleeding edge than ordinary OCF Preview. Features may be unstable or incomplete; use [regular OCF Preview](https://github.com/ocfproject-org/ocf-app/releases) for ordinary practice. Labs installs separately alongside Preview or Google Play and keeps its own local data. It is not a Play, F-Droid, iOS, macOS, Linux, or Windows distribution.
 
-[Download Labs .20 and editable visual kits](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.20) · [Verified .15 visual baseline](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) · [Labs visual practice guide](docs/LABS_USER_GUIDE.md) · [Project website](https://ocfproject.org/) · [Report a Labs issue](https://github.com/ocfproject-org/ocf-app-labs/issues)
+[Download signed Android Labs](https://github.com/ocfproject-org/ocf-app-labs/releases) · [Verified .15 visual baseline](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.15) · [Labs visual practice guide](docs/LABS_USER_GUIDE.md) · [Project website](https://ocfproject.org/) · [Report a Labs issue](https://github.com/ocfproject-org/ocf-app-labs/issues)
 
 The shared OCF app is free and open source, with local practice data, no account, ads or telemetry. Official recordings are downloaded separately; visual studies are symbolic, optional and silent by default.
 
@@ -15,7 +15,7 @@ The shared OCF app is free and open source, with local practice data, no account
 
 ### Open-source visual kits — no Android device required
 
-The .20 release includes the original editable [Stillwater Light and Box ZIP](https://github.com/ocfproject-org/ocf-app-labs/releases/download/v0.1.0-labs.20/OCF-Light-and-Box-Kit.zip) and [OCF Paths ZIP](https://github.com/ocfproject-org/ocf-app-labs/releases/download/v0.1.0-labs.20/OCF-Paths-Kit.zip), with [SHA-256 checksums](https://github.com/ocfproject-org/ocf-app-labs/releases/download/v0.1.0-labs.20/OCF-VISUAL-KITS.sha256).
+The historical [Labs .20 editable kit archive](https://github.com/ocfproject-org/ocf-app-labs/releases/tag/v0.1.0-labs.20) includes the original editable [Stillwater Light and Box ZIP](https://github.com/ocfproject-org/ocf-app-labs/releases/download/v0.1.0-labs.20/OCF-Light-and-Box-Kit.zip) and [OCF Paths ZIP](https://github.com/ocfproject-org/ocf-app-labs/releases/download/v0.1.0-labs.20/OCF-Paths-Kit.zip), with [SHA-256 checksums](https://github.com/ocfproject-org/ocf-app-labs/releases/download/v0.1.0-labs.20/OCF-VISUAL-KITS.sha256).
 Extract either ZIP, then open **OCF-Light-and-Box.html** or **OCF-Paths.html** in a WebGL 2 browser. No server or Blender is needed to view the silent, interactive offline scenes; the editable Blender assets and source are also included. See the [Light and Box kit guide](docs/third-party/stillwater-light-box/source-kit/README.md) and [Paths kit guide](docs/third-party/stillwater-paths/source-kit/README.md).
 
 The browser previews are standalone visual practices, not native desktop or TV app builds and not automatically synchronized to arbitrary recordings. Personal Box design exports may contain local pictures; keep those private unless you deliberately choose to share them.
