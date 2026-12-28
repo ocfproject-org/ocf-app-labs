@@ -182,14 +182,14 @@ void main() {
     await tester.pump();
     final fullRect = tester.getRect(canvas);
     await tester.pump(const Duration(seconds: 4));
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(tester.getRect(canvas), fullRect);
     expect(tester.element(canvas), same(original));
     expect(fullscreen.hitTestable(), findsNothing);
     expect(find.byKey(const Key('stillwater-guide-play')).hitTestable(), findsNothing);
     await tester.tapAt(fullRect.center);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(fullscreen.hitTestable(), findsOneWidget);
     expect(tester.element(canvas), same(original));
     await tester.tap(fullscreen);
