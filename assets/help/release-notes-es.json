@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-labs.28": {
+      "title": "0.1.0-labs.28 — prelanzamiento experimental público",
+      "source_sha256": "77ef2a4695139d1bdc44d33ac111976954d56fbbc49a06c458aeb83666b82b05",
+      "blocks": [
+        "Labs experimental. Usa OCF Preview normal para el uso habitual.",
+        "Instalación y actualizaciones",
+        "• Las futuras ofertas de actualización de Labs exigen notas públicas exactas revisadas antes de publicar y una relectura del contenido publicado. El actualizador sigue rechazando las notas ausentes o no válidas; los metadatos públicos corregidos de .27 restauran sus cambios concretos sin reemplazar el APK."
+      ]
+    },
     "0.1.0-labs.27": {
       "title": "0.1.0-labs.27 — prelanzamiento experimental público",
       "source_sha256": "b09524e2d066fb52b71934c5120f6af0466b38b15f2f55c50c2548994c26a478",

@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-labs.28": {
+      "title": "0.1.0-labs.28 — préversion expérimentale publique",
+      "source_sha256": "77ef2a4695139d1bdc44d33ac111976954d56fbbc49a06c458aeb83666b82b05",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Installation et mises à jour",
+        "• Les futures propositions de mise à jour Labs exigent des notes publiques exactes revues avant publication et une relecture du contenu publié. Le programme de mise à jour rejette toujours les notes absentes ou invalides ; les métadonnées publiques corrigées de .27 rétablissent ses changements concrets sans remplacer l’APK."
+      ]
+    },
     "0.1.0-labs.27": {
       "title": "0.1.0-labs.27 — préversion expérimentale publique",
       "source_sha256": "b09524e2d066fb52b71934c5120f6af0466b38b15f2f55c50c2548994c26a478",

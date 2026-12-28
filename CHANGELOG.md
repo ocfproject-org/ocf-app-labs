@@ -8,6 +8,13 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-labs.28 — public experimental prerelease
+Experimental Labs. Use regular OCF Preview for normal use.
+
+Installation and updates
+
+- Future Labs update offers require exact reviewed public notes before release and an actual published-body readback. The updater still rejects missing or invalid notes; corrected public .27 metadata restores its concrete changes without replacing the APK.
+
 ## 0.1.0-labs.27 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
 

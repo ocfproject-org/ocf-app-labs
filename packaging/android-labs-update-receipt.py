@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from importlib import import_module
 import json
 from pathlib import Path
 import re
@@ -133,6 +134,9 @@ def verify_candidate(args, signed: Path, unsigned: Path, version: str, code: int
     if code >= 5014 and (ROOT.parent / "android/app/src/stillwater/assets/stillwater/index.html").is_file():
         run(sys.executable, ROOT / "check-stillwater-assets.py", ROOT.parent, signed, "--expect-present")
     run(sys.executable, ROOT / "check-lightweight-assets.py", ROOT.parent, signed, "--expect-present")
+    if code >= 5028:
+        import_module("check-labs-public-release-notes").verify_packaged(
+            ROOT.parent, args.tag, args.source, signed)
     return {"file": signed.name, "package": PACKAGE, "abi": abi,
             "build": code, "minimumSdk": int(minimum[1]), "signerSha256": CERT_SHA,
             "bytes": size, "sha256": sha(signed)}
@@ -150,6 +154,8 @@ def main():
     p.add_argument("--previous", type=Path, required=True)
     p.add_argument("--apk", type=Path, action="append", required=True)
     p.add_argument("--unsigned", type=Path, action="append", required=True)
+    p.add_argument("--public-notes", type=Path,
+                   help="Exact reviewed public body (mandatory from Labs .28)")
     args = p.parse_args()
     try:
         if not re.fullmatch(r"[0-9a-f]{40}", args.source):
@@ -159,6 +165,12 @@ def main():
                 raise ValueError("Exact SHA-256 required")
         if not 1 <= len(args.apk) == len(args.unsigned) <= 2:
             raise ValueError("One signed/unsigned pair per actual ABI")
+        if build_for_tag(args.tag) >= 5028:
+            if args.public_notes is None:
+                raise ValueError("Exact reviewed public Labs notes required before receipt")
+            public_notes = import_module("check-labs-public-release-notes")
+            public_notes.verify_body(ROOT.parent, args.tag, args.source,
+                                     public_notes.read_regular(args.public_notes, 64 * 1024).decode())
         verify_previous(args)
         records = [verify_candidate(args, s.resolve(strict=True), u.resolve(strict=True),
                                     args.tag[1:], build_for_tag(args.tag))

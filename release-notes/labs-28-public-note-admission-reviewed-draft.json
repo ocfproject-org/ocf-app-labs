@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "version": "0.1.0-labs.28",
+  "title": "0.1.0-labs.28 — public experimental prerelease",
+  "source_sha256": "77ef2a4695139d1bdc44d33ac111976954d56fbbc49a06c458aeb83666b82b05",
+  "blocks": [
+    "Experimental Labs. Use regular OCF Preview for normal use.",
+    "Installation and updates",
+    "• Future Labs update offers require exact reviewed public notes before release and an actual published-body readback. The updater still rejects missing or invalid notes; corrected public .27 metadata restores its concrete changes without replacing the APK."
+  ],
+  "status": "Source-level reviewed notes; public release body and APK acceptance remain separate verified gates.",
+  "locales": {
+    "es": {
+      "title": "0.1.0-labs.28 — prelanzamiento experimental público",
+      "source_sha256": "77ef2a4695139d1bdc44d33ac111976954d56fbbc49a06c458aeb83666b82b05",
+      "blocks": [
+        "Labs experimental. Usa OCF Preview normal para el uso habitual.",
+        "Instalación y actualizaciones",
+        "• Las futuras ofertas de actualización de Labs exigen notas públicas exactas revisadas antes de publicar y una relectura del contenido publicado. El actualizador sigue rechazando las notas ausentes o no válidas; los metadatos públicos corregidos de .27 restauran sus cambios concretos sin reemplazar el APK."
+      ]
+    },
+    "pt-BR": {
+      "title": "0.1.0-labs.28 — pré-lançamento experimental público",
+      "source_sha256": "77ef2a4695139d1bdc44d33ac111976954d56fbbc49a06c458aeb83666b82b05",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Instalação e atualizações",
+        "• As futuras ofertas de atualização do Labs exigem notas públicas exatas revisadas antes do lançamento e uma releitura do conteúdo publicado. O atualizador continua rejeitando notas ausentes ou inválidas; os metadados públicos corrigidos da .27 recuperam suas mudanças concretas sem substituir o APK."
+      ]
+    },
+    "fr": {
+      "title": "0.1.0-labs.28 — préversion expérimentale publique",
+      "source_sha256": "77ef2a4695139d1bdc44d33ac111976954d56fbbc49a06c458aeb83666b82b05",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Installation et mises à jour",
+        "• Les futures propositions de mise à jour Labs exigent des notes publiques exactes revues avant publication et une relecture du contenu publié. Le programme de mise à jour rejette toujours les notes absentes ou invalides ; les métadonnées publiques corrigées de .27 rétablissent ses changements concrets sans remplacer l’APK."
+      ]
+    },
+    "zh-Hans": {
+      "title": "0.1.0-labs.28 — 公开实验预发行版",
+      "source_sha256": "77ef2a4695139d1bdc44d33ac111976954d56fbbc49a06c458aeb83666b82b05",
+      "blocks": [
+        "实验性 Labs。日常使用请使用普通 OCF Preview。",
+        "安装与更新",
+        "• 未来的 Labs 更新提示要求发布前具备精确且经过审核的公开说明，并读取核验实际发布的内容。更新程序仍拒绝缺失或无效的说明；修正后的 .27 公开元数据恢复了具体变更说明，无需替换 APK。"
+      ]
+    }
+  }
+}
