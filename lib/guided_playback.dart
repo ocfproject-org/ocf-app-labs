@@ -8,6 +8,7 @@ import 'cosmic_art.dart';
 import 'preparation_art.dart';
 import 'guided_visual_slots.dart';
 import 'guided_native_practice.dart';
+import 'light_box_labs.dart';
 import 'practice_fullscreen_chrome.dart';
 import 'stillwater_labs.dart' show stillwaterLabsBuild, energyBallPhaseLabel, LocalStillwaterAppearance;
 import 'visual_energy_scene_settings.dart' show HumanoidPose;
@@ -282,6 +283,28 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
   bool _full = false, _visible = true, _preferLightweight = false, _preferRebal = false;
   late GuidedSceneChoice _choice = widget.initialChoice;
   double? _manualOrigin;
+  bool _editingBox = false;
+  final _chromeActionGate = PracticeChromeActionGate();
+
+  Future<void> _personalizeBox() async {
+    if (_editingBox || (_full && !_chromeActionGate.allowsControlActions)) return;
+    setState(() { _editingBox = true; _full = false; });
+    // Remove the presentation WebView before opening the shared editor.
+    // The original audio transport and poll remain active throughout.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final route = MaterialPageRoute<bool>(builder: (_) => LightBoxLabsPage(
+      root: widget.root, scene: LightBoxScene.box,
+      designOnly: true, testNativeOverride: widget.testNativeOverride,
+    ));
+    try {
+      await Navigator.of(context).push(route);
+      await route.completed;
+    } finally {
+      if (mounted) setState(() => _editingBox = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -366,7 +389,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
     final box = slot == 'part.preparation';
     final canNative = (field || box) && !widget.forceLightweight &&
         (widget.testNativeOverride || (Platform.isAndroid && stillwaterLabsBuild));
-    final nativeForeground = canNative && !_preferLightweight;
+    final nativeForeground = canNative && !_preferLightweight && !_editingBox;
     final background = !nativeForeground && slot != null && map != null && !map.off(slot);
     final prepForeground = slot != null && PreparationArtPainter.supports(slot);
     final running = _visible && _transport.active && _transport.playing;
@@ -423,6 +446,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
         if (!popped && _full) setState(() => _full = false);
       },
       child: PracticeFullscreenChrome(
+        actionGate: _chromeActionGate,
         fullscreen: _full,
         builder: (context, controlsVisible) => Scaffold(
         appBar: _full ? null : AppBar(title: Text(guidedPlaybackTitle(context))),
@@ -495,7 +519,26 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                           textAlign: TextAlign.center,
                         ),
                       )),
+                    if (_full && box && canNative)
+                      Positioned(
+                        top: 8 + practiceOverlayInsets(context).top,
+                        left: 8 + practiceOverlayInsets(context).left,
+                        child: PracticeChromeVisibility(visible: controlsVisible,
+                          child: Material(color: Colors.black.withValues(alpha: .7),
+                            borderRadius: BorderRadius.circular(12),
+                            child: IconButton(
+                              key: const Key('guided-box-personalize-fullscreen'),
+                              tooltip: pacingCopy(context, 'Choose and personalize box objects',
+                                'Elegir y personalizar objetos', 'Escolher e personalizar objetos',
+                                'Choisir et personnaliser les objets', '选择与自定义盒中物品'),
+                              onPressed: _editingBox ? null : _personalizeBox,
+                              icon: const Icon(Icons.edit_outlined, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ),
                     if (_full && (cosmic || manual))
+
                       Positioned(left: 8 + practiceOverlayInsets(context).left,
                         bottom: 8 + practiceOverlayInsets(context).bottom,
                         right: 8 + practiceOverlayInsets(context).right,
@@ -534,8 +577,18 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                         else if (widget.plan.recording != null)
                           Text(pacingCopy(context, 'Recording synchronized · verified narration cues', 'Grabación sincronizada · señales verificadas', 'Gravação sincronizada · sinais verificados', 'Enregistrement synchronisé · repères vérifiés', '录音同步 · 已验证旁白提示'))
                         else Text(pacingCopy(context, 'Block synchronized · narration phase timing unavailable', 'Sincronizado por bloque · ritmo de narración no disponible', 'Sincronizado por bloco · ritmo da narração indisponível', 'Synchronisé par bloc · repères de narration indisponibles', '区块同步 · 无旁白阶段时序')),
+                        if (box && canNative)
+                          FilledButton.icon(
+                            key: const Key('guided-box-personalize'),
+                            onPressed: _editingBox ? null : _personalizeBox,
+                            icon: const Icon(Icons.edit_outlined),
+                            label: Text(pacingCopy(context, 'Choose and personalize box objects',
+                              'Elegir y personalizar objetos', 'Escolher e personalizar objetos',
+                              'Choisir et personnaliser les objets', '选择与自定义盒中物品')),
+                          ),
                         if (boxVisual != null)
                           Text(switch (boxVisual.phase) {
+
                             'open' => pacingCopy(context, 'Open the box', 'Abre la caja', 'Abra a caixa', 'Ouvrez la boîte', '打开盒子'),
                             'place' => pacingCopy(context, 'Place concerns inside', 'Coloca tus preocupaciones', 'Coloque as preocupações', 'Déposez vos préoccupations', '放入烦恼'),
                             'close' => pacingCopy(context, 'Close the box', 'Cierra la caja', 'Feche a caixa', 'Fermez la boîte', '关闭盒子'),
