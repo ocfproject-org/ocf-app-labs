@@ -4,6 +4,162 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+const _practiceSystemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
+
+/// Window chrome is owned only by the current, foreground fullscreen route.
+/// The existing Android Visualizer channel hides both status and navigation
+/// bars, with transient bars available by edge swipe. No app audio is touched.
+class PracticeImmersiveScope extends StatefulWidget {
+  const PracticeImmersiveScope({super.key, required this.fullscreen, required this.child});
+  final bool fullscreen;
+  final Widget child;
+  @override
+  State<PracticeImmersiveScope> createState() => _PracticeImmersiveScopeState();
+}
+
+class _PracticeImmersiveScopeState extends State<PracticeImmersiveScope>
+    with WidgetsBindingObserver {
+  static _PracticeImmersiveScopeState? _owner;
+  bool _foreground = true, _current = true, _accessible = false, _keyboard = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _current = ModalRoute.isCurrentOf(context) ?? true;
+    _accessible = MediaQuery.accessibleNavigationOf(context);
+    _keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant PracticeImmersiveScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _sync();
+  }
+
+  void _set(bool value) => unawaited(_practiceSystemBars.invokeMethod<void>(
+    'immersive', value,
+  ).catchError((Object _) {
+    // Other platforms and builds without the optional channel keep their bars.
+  }));
+
+  void _sync() {
+    final shouldHide = widget.fullscreen && _foreground && _current &&
+        !_accessible && !_keyboard;
+    if (shouldHide) {
+      final hadOwner = _owner != null;
+      _owner = this;
+      if (!hadOwner) _set(true);
+    } else if (identical(_owner, this)) {
+      _owner = null;
+      _set(false);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (identical(_owner, this)) {
+      _owner = null;
+      _set(false);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Fullscreen imagery fills the window including cutouts; only the controls
+/// reserve gesture/cutout space. Non-fullscreen layout is unchanged.
+EdgeInsets practiceOverlayInsets(BuildContext context) {
+  final media = MediaQuery.of(context);
+  final safe = media.viewPadding;
+  final gestures = media.systemGestureInsets;
+  return EdgeInsets.fromLTRB(
+    safe.left > gestures.left ? safe.left : gestures.left,
+    safe.top > gestures.top ? safe.top : gestures.top,
+    safe.right > gestures.right ? safe.right : gestures.right,
+    safe.bottom > gestures.bottom ? safe.bottom : gestures.bottom,
+  );
+}
+
+class PracticeOverlayInsets extends StatelessWidget {
+  const PracticeOverlayInsets({super.key, required this.fullscreen,
+    this.top = true, this.bottom = true, required this.child});
+  final bool fullscreen, top, bottom;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final safe = fullscreen ? practiceOverlayInsets(context) : EdgeInsets.zero;
+    return Padding(padding: EdgeInsets.fromLTRB(safe.left, top ? safe.top : 0,
+      safe.right, bottom ? safe.bottom : 0), child: child);
+  }
+}
+
+/// A stable visual slot with optional controls above and below. Switching to
+/// fullscreen overlays both controls instead of resizing or remounting art.
+class PracticeStageLayout extends StatelessWidget {
+  const PracticeStageLayout({super.key, required this.fullscreen,
+    required this.controlsVisible, required this.visual,
+    required this.top, required this.bottom,
+    this.topFraction = .65, this.bottomFraction = .45});
+  final bool fullscreen, controlsVisible;
+  final Widget visual, top, bottom;
+  final double topFraction, bottomFraction;
+  @override
+  Widget build(BuildContext context) => CustomMultiChildLayout(
+    delegate: _PracticeStageDelegate(fullscreen, topFraction, bottomFraction),
+    children: [
+      LayoutId(id: 0, child: visual),
+      LayoutId(id: 1, child: PracticeChromeVisibility(visible: controlsVisible,
+        child: PracticeOverlayInsets(fullscreen: fullscreen, bottom: false,
+          child: top))),
+      LayoutId(id: 2, child: PracticeChromeVisibility(visible: controlsVisible,
+        child: PracticeOverlayInsets(fullscreen: fullscreen, top: false,
+          child: bottom))),
+    ],
+  );
+}
+
+class _PracticeStageDelegate extends MultiChildLayoutDelegate {
+  _PracticeStageDelegate(this.fullscreen, this.topFraction, this.bottomFraction);
+  final bool fullscreen;
+  final double topFraction, bottomFraction;
+  @override
+  void performLayout(Size size) {
+    final top = layoutChild(1, BoxConstraints(minWidth: size.width,
+      maxWidth: size.width, maxHeight: size.height * topFraction));
+    final bottom = layoutChild(2, BoxConstraints(minWidth: size.width,
+      maxWidth: size.width, maxHeight: (size.height * bottomFraction)
+        .clamp(0.0, fullscreen ? size.height : size.height - top.height).toDouble()));
+    final height = fullscreen ? size.height :
+        (size.height - top.height - bottom.height).clamp(0.0, size.height).toDouble();
+    layoutChild(0, BoxConstraints.tight(Size(size.width, height)));
+    positionChild(0, Offset(0, fullscreen ? 0 : top.height));
+    positionChild(1, Offset.zero);
+    positionChild(2, Offset(0, size.height - bottom.height));
+  }
+  @override
+  bool shouldRelayout(covariant _PracticeStageDelegate oldDelegate) =>
+      fullscreen != oldDelegate.fullscreen || topFraction != oldDelegate.topFraction ||
+      bottomFraction != oldDelegate.bottomFraction;
+}
+
 /// Transport callbacks may consult this as defense-in-depth against a late
 /// platform-view click that bypasses the normal Flutter pointer hit test.
 class PracticeChromeActionGate {
@@ -163,7 +319,9 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
+  Widget build(BuildContext context) => PracticeImmersiveScope(
+    fullscreen: widget.fullscreen,
+    child: Focus(
     focusNode: _focus,
     autofocus: true,
     onKeyEvent: (_, event) {
@@ -201,7 +359,7 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
         child: widget.builder(context, !widget.fullscreen || _visible),
       ),
     ),
-  );
+  ));
 }
 
 /// Separate visual reveal from control hit testing during native input replay.
@@ -257,7 +415,8 @@ class PracticeCompactBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    if (media.size.height >= 540 && media.textScaler.scale(16) < 24) {
+    if (media.size.height >= 600 ||
+        (media.size.height >= 540 && media.textScaler.scale(16) < 24)) {
       return child;
     }
     final available = (media.size.height - media.padding.vertical -
@@ -303,12 +462,20 @@ class PracticeFullscreenScaffold extends StatelessWidget {
         extendBodyBehindAppBar: fullscreen,
         appBar: PreferredSize(
           preferredSize: appBar.preferredSize,
-          child: PracticeChromeVisibility(visible: visible, child: appBar),
+          child: PracticeChromeVisibility(visible: visible,
+            child: PracticeOverlayInsets(fullscreen: fullscreen, top: false, bottom: false,
+              child: appBar)),
         ),
-        body: body,
+        body: Builder(builder: (bodyContext) {
+          final media = MediaQuery.of(bodyContext);
+          return MediaQuery(data: fullscreen ? media.removePadding(
+            removeTop: true, removeBottom: true, removeLeft: true, removeRight: true,
+          ) : media, child: body);
+        }),
         bottomNavigationBar: bottomNavigationBar == null ? null :
             PracticeChromeVisibility(visible: visible,
-              child: PracticeCompactBottomBar(child: bottomNavigationBar!)),
+              child: PracticeOverlayInsets(fullscreen: fullscreen, top: false,
+                child: PracticeCompactBottomBar(child: bottomNavigationBar!))),
       ),
     ),
   );

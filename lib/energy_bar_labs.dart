@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'visual_practice_labs.dart';
 import 'energy_bar_audio.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'engine.dart';
 import 'visual_guided_pacing.dart';
 
@@ -590,8 +591,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
     final base = VisualPracticeCopy.of(context);
     String t(String en, String es, String pt, String fr) =>
         base.t(en, es, pt, fr);
-    return Scaffold(
-      appBar: AppBar(
+    final header = AppBar(
         title: Text(
           t(
             'Learn Energy Bar Tool',
@@ -633,15 +633,28 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
             icon: const Icon(Icons.layers_outlined),
           ),
         ],
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(builder: (context, constraints) => Column(
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight * .65),
-              child: SingleChildScrollView(
-                key: const Key('energy-bar-top-controls'),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
+    );
+    return PopScope(
+      canPop: !_full,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _full) {
+          setState(() => _full = false);
+          unawaited(_send('presentationFullscreen', false));
+        }
+      },
+      child: PracticeFullscreenChrome(fullscreen: _full,
+        builder: (context, controlsVisible) => Scaffold(
+        appBar: _full ? null : header,
+        body: SafeArea(top: !_full, bottom: !_full, left: !_full, right: !_full,
+          child: PracticeStageLayout(fullscreen: _full, controlsVisible: controlsVisible,
+            topFraction: .65, bottomFraction: 0,
+            bottom: const SizedBox.shrink(),
+            top: Material(color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: _full ? .88 : 1),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (_full) SizedBox(height: header.preferredSize.height, child: header),
+                Flexible(child: SingleChildScrollView(
+                  key: const Key('energy-bar-top-controls'),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (!_full) Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
@@ -759,7 +772,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                 FilledButton(onPressed: _toggleAudio, child: Text(_guidedState == PlaybackState.playing ? t('Pause','Pausa','Pausa','Pause') : t('Resume / replay','Reanudar / repetir','Retomar / repetir','Reprendre / rejouer'))),
                 OutlinedButton(onPressed: _stopAudio, child: Text(t('Stop audio','Detener audio','Parar áudio','Arrêter le son'))),
               ]),
-            if (!_simple && !_audioActive)
+            if ((!_simple || _full) && !_audioActive)
               Column(mainAxisSize: MainAxisSize.min, children: [
                 Text('${practiceClock(_position)} / ${practiceClock(lesson.duration)} · ${lesson.caption(lesson.cueIndex(_position), base.language, 0)}'),
                 Slider(key: const Key('energy-bar-position'), min: 0,
@@ -772,17 +785,17 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                   IconButton(tooltip: t('Restart','Reiniciar','Reiniciar','Recommencer'), icon: const Icon(Icons.restart_alt), onPressed: () => _seek(0)),
                 ]),
               ]),
-                ]),
-              ),
+                  ]),
+                )),
+              ]),
             ),
-            if (_simple)
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
+            visual: _simple
+              ? LayoutBuilder(builder: (context, constraints) => ListView(
+                  padding: _full ? EdgeInsets.zero : const EdgeInsets.all(16),
                   children: [
                     if (!_hidden)
                       SizedBox(
-                        height: _full ? 252 : 168,
+                        height: _full ? constraints.maxHeight : 168,
                         child: RepaintBoundary(
                           child: CustomPaint(
                             key: const Key('energy-bar-lightweight-art'),
@@ -793,6 +806,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                           ),
                         ),
                       ),
+                    if (!_full) ...[
                     if (!_hidden) const SizedBox(height: 12),
                     Text(
                       lesson.caption(
@@ -888,12 +902,10 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                         'Vue simple : barre statique et toutes les étapes. Revenez en 3D pour la posture, la main et le gros plan.',
                       ),
                     ),
+                    ],
                   ],
-                ),
-              )
-            else
-              Expanded(
-                child: Stack(
+                ))
+            : Stack(
                   children: [
                     PlatformViewLink(
                       viewType: _view,
@@ -928,10 +940,9 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                       const Center(child: CircularProgressIndicator()),
                   ],
                 ),
-              ),
-          ],
-        )),
-      ),
+          ),
+        ),
+      )),
     );
   }
 }

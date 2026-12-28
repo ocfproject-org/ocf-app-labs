@@ -96,6 +96,14 @@ void main() {
   testWidgets('unmapped playback always offers ambient scenes, live switch, pause, seek and reopen choice', (tester) async {
     final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-unmapped-')))!;
     addTearDown(() => root.delete(recursive: true));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 760);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 48);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
     final plan = GuidedPlaybackPlan.withoutVerifiedCues(2198.0);
     GuidedTransport transport = (seconds: 8, active: true, playing: true);
     var choice = GuidedSceneChoice.automatic;
@@ -131,6 +139,22 @@ void main() {
     await tester.tap(find.byKey(const Key('guided-scene-automatic')));
     await tester.pump();
     expect(tester.widget<GuidedCosmicSurface>(surface).scene, GuidedSceneChoice.stars);
+    final original = tester.element(surface);
+    final full = find.byKey(const Key('guided-fullscreen'));
+    await tester.tap(full);
+    await tester.pump();
+    expect(tester.getRect(surface), const Rect.fromLTWH(0, 0, 390, 760));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(full.hitTestable(), findsNothing);
+    expect(tester.getRect(surface), const Rect.fromLTWH(0, 0, 390, 760));
+    tester.view.physicalSize = const Size(760, 390);
+    tester.view.padding = const FakeViewPadding(right: 48, top: 24);
+    tester.view.viewPadding = const FakeViewPadding(right: 48, top: 24);
+    await tester.pump();
+    expect(tester.getRect(surface), const Rect.fromLTWH(0, 0, 760, 390));
+    expect(tester.element(surface), same(original));
+    expect(tester.widget<GuidedCosmicSurface>(surface).seconds, 72);
     expect(toggles, 0);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
@@ -195,6 +219,10 @@ void main() {
     int toggles = 0;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 760);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 48);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.runAsync(() async {
@@ -271,6 +299,7 @@ void main() {
     expect(canvas, findsOneWidget);
     final original = tester.element(canvas);
     final rect = tester.getRect(canvas);
+    expect(rect, const Rect.fromLTWH(0, 0, 390, 760), reason: 'fullscreen fills even status and navigation insets');
     final exit = find.byKey(const Key('guided-fullscreen'));
     await tester.pump(const Duration(seconds: 4));
     await tester.pump(const Duration(milliseconds: 260));
@@ -282,6 +311,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 260));
     expect(exit.hitTestable(), findsOneWidget);
     expect(tester.element(canvas), same(original));
+    tester.view.physicalSize = const Size(760,390);
+    tester.view.padding = const FakeViewPadding(right: 48, top: 24);
+    tester.view.viewPadding = const FakeViewPadding(right: 48, top: 24);
+    await tester.pump();
+    expect(tester.getRect(canvas), const Rect.fromLTWH(0, 0, 760, 390));
+    expect(tester.element(canvas), same(original));
+    expect(tester.getRect(exit).right, lessThanOrEqualTo(712));
     await tester.tap(exit);
     await tester.pump();
     tester.view.physicalSize = const Size(760,390);

@@ -1433,26 +1433,29 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
         actionGate: _chromeActionGate,
         builder: (context, controlsVisible) => Scaffold(
           body: SafeArea(
+            top: !_full, bottom: !_full, left: !_full, right: !_full,
             child: CustomMultiChildLayout(
               delegate: _PracticeLayout(fullscreen: _full),
               children: [
                 LayoutId(id: _PracticeSlot.visual, child: visual),
                 LayoutId(id: _PracticeSlot.top, child: PracticeChromeVisibility(
                   visible: controlsVisible,
-                  child: Material(
+                  child: PracticeOverlayInsets(fullscreen: _full, bottom: false,
+                    child: Material(
                     color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: _full ? .88 : 1),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       SizedBox(height: header.preferredSize.height, child: header),
                       Flexible(child: SingleChildScrollView(child: audioControls)),
                     ]),
-                  ),
+                  )),
                 )),
                 LayoutId(id: _PracticeSlot.bottom, child: PracticeChromeVisibility(
                   visible: controlsVisible,
-                  child: Material(
+                  child: PracticeOverlayInsets(fullscreen: _full, top: false,
+                    child: Material(
                     color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: _full ? .88 : 1),
                     child: guideControls,
-                  ),
+                  )),
                 )),
               ],
             ),

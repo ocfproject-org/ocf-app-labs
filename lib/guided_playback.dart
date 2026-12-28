@@ -358,6 +358,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
         builder: (context, controlsVisible) => Scaffold(
         appBar: _full ? null : AppBar(title: Text(guidedPlaybackTitle(context))),
         body: SafeArea(
+          top: !_full, bottom: !_full, left: !_full, right: !_full,
           child: Column(
             children: [
               Expanded(
@@ -426,12 +427,15 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                         ),
                       )),
                     if (_full && cosmic)
-                      Positioned(left: 8, bottom: 8, right: 8,
+                      Positioned(left: 8 + practiceOverlayInsets(context).left,
+                        bottom: 8 + practiceOverlayInsets(context).bottom,
+                        right: 8 + practiceOverlayInsets(context).right,
                         child: PracticeChromeVisibility(visible: controlsVisible,
                           child: Text(ambientLabel, textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white70)))),
                     Positioned(
-                      top: 8, right: 8,
+                      top: 8 + (_full ? practiceOverlayInsets(context).top : 0),
+                      right: 8 + (_full ? practiceOverlayInsets(context).right : 0),
                       child: PracticeChromeVisibility(visible: controlsVisible, child: Material(
                         color: Colors.black.withValues(alpha: .7),
                         borderRadius: BorderRadius.circular(12),
