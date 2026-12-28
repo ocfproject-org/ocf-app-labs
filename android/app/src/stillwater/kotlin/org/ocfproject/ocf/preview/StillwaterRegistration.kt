@@ -164,7 +164,7 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
             override fun onPageFinished(view:WebView,url:String) {
                 if(url!=VIEW_URL||closed)return
                 loaded=true
-                view.evaluateJavascript("window.OCF && window.OCF.locale("+JSONObject.quote(locale)+")") {
+                view.evaluateJavascript("(()=>{const brand=document.querySelector('header .brand');if(brand)brand.style.setProperty('display','none','important');return window.OCF && window.OCF.locale("+JSONObject.quote(locale)+")})()") {
                     if(energyBar&&!closed)view.evaluateJavascript("window.OCF && window.OCF.energyBarMode()",null)
                 }
             }

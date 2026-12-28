@@ -9,6 +9,7 @@ import 'lightweight_art.dart';
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'visual_practice_help.dart';
 import 'stillwater_labs.dart';
 import 'energy_bar_labs.dart';
@@ -712,7 +713,7 @@ class VisualPracticeModulesHome extends StatelessWidget {
                             ),
                           ),
                           icon: const Icon(Icons.auto_awesome),
-                          label: const Text('Stillwater 3D'),
+                          label: Text(pacingCopy(context, 'Detailed 3D', '3D detallado', '3D detalhado', '3D détaillée', '精细 3D')),
                         ),
                         Text(
                           base.t(
@@ -857,10 +858,10 @@ class LightweightVisualPracticeHome extends StatelessWidget {
         children: [
           Text(
             base.t(
-              'Audio remains independent. Return to Stillwater to adjust its audio controls.',
-              'El audio es independiente. Vuelve a Stillwater para ajustarlo.',
-              'O áudio é independente. Volte ao Stillwater para ajustá-lo.',
-              'Le son reste indépendant. Revenez à Stillwater pour le régler.',
+              'Audio remains independent. Return to the 3D practice to adjust its audio controls.',
+              'El audio es independiente. Vuelve a la práctica 3D para ajustarlo.',
+              'O áudio é independente. Volte à prática 3D para ajustá-lo.',
+              'Le son reste indépendant. Revenez à la pratique 3D pour le régler.',
             ),
           ),
           const SizedBox(height: 12),
@@ -1119,7 +1120,9 @@ class _VisualBoxPageState extends State<VisualBoxPage>
         : _saved
         ? base.saved
         : c.saveHint;
-    return Scaffold(
+    return PracticeFullscreenScaffold(
+      fullscreen: _full,
+      onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
         title: Text(c.box),
         actions: [
@@ -1227,8 +1230,8 @@ class _VisualBoxPageState extends State<VisualBoxPage>
                           ));
                         } : null,
                         icon: const Icon(Icons.view_in_ar),
-                        label: Text(pacingCopy(context, 'Stillwater 3D style', 'Estilo Stillwater 3D',
-                          'Estilo Stillwater 3D', 'Style Stillwater 3D', 'Stillwater 3D 样式')),
+                        label: Text(pacingCopy(context, 'Detailed 3D style', 'Estilo 3D detallado',
+                          'Estilo 3D detalhado', 'Style 3D détaillé', '精细 3D 样式')),
                       ),
                     ExpansionTile(
                       title: Text(base.about),
@@ -1490,7 +1493,9 @@ class _VisualRebalPageState extends State<VisualRebalPage>
         : _saved
         ? base.saved
         : c.saveHint;
-    return Scaffold(
+    return PracticeFullscreenScaffold(
+      fullscreen: _full,
+      onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
         title: Text(c.rebal),
         actions: [

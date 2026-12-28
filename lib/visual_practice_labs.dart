@@ -10,6 +10,7 @@ import 'lightweight_art.dart';
 import 'visual_energy_scene_settings.dart' show HumanoidPose;
 import 'portable_store_access.dart';
 import 'visual_guided_pacing.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'energy_ball_cycle.dart';
 import 'paths_foreground.dart';
 
@@ -816,7 +817,9 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
         : _saved
         ? c.saved
         : c.autoSaved;
-    return Scaffold(
+    return PracticeFullscreenScaffold(
+      fullscreen: _full,
+      onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
         title: Text(c.ball),
         actions: [
@@ -902,7 +905,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
               top: false,
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final canvasHeight = (constraints.maxHeight * (_full ? .90 : .32))
+                  final canvasHeight = (constraints.maxHeight * (_full ? .95 : .32))
                       .clamp(94.0, _full ? 1200.0 : 205.0)
                       .toDouble();
                   return ListView(
