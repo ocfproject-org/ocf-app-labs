@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "input_zip_sha256": "0caf3d09139c3c92433e6ba69e35036e1907144eb74197d17df83d330e4432e4",
-  "runtime_html_sha256": "7904228d02f0f0339b22180195d83ba508dd6298a567489062e1ee2fec1b8330",
-  "runtime_html_bytes": 8736843,
+  "runtime_html_sha256": "bce79192db737491b77523112fbd0dfc012daf08c12e7b47591a38f1d126a773",
+  "runtime_html_bytes": 8738094,
   "reviewed_source_sha256": {
     "source/viewer.html": "0a942da942b895d33524901910f93dc7cdad0cd4e16f4f0dc4e128e66fe4f84b",
     "source/viewer.js": "67d14548c2f471b8e2d2364d4849371b614090e8155c3c5c368826d544d894d9",
@@ -32,5 +32,9 @@
       "models/standing.glb": "b87d74df3cbef07f51afb8e98c72b5a017af4e9ad6e9821e1b00bc911a2a3f85",
       "models/supine.glb": "ce4d5234ee7372870003340a31dd8023dcc5c4a8ae7997e24f1252615508c365"
     }
+  },
+  "energy_ball_geometry": {
+    "base_runtime_sha256": "7904228d02f0f0339b22180195d83ba508dd6298a567489062e1ee2fec1b8330",
+    "adapter_sha256": "cf4fee490adaec971fef197f5db02f3658a794debaa69a6779ff6d4d2c33dc0b"
   }
 }

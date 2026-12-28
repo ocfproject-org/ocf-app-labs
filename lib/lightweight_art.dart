@@ -81,7 +81,7 @@ class PracticePose {
     bool ball = false,
   }) {
     final unit = size.shortestSide;
-    if (ball) return unit * .51;
+    if (ball) return unit * .46;
     final long = horizontal ? size.width : size.height;
     final across = horizontal ? size.height : size.width;
     if (field) {
@@ -496,6 +496,30 @@ void practiceJewel(
   c.restore();
 }
 
+/// The same extent contract as the 3D renderer. At the first completed
+/// around-body stage (.78), even the conservative plate rectangle corners
+/// are enclosed. The final enlargement is visibly larger for every size.
+({Offset center, double radius, Offset heart, double length}) practiceBallEnvelope(
+  Size size, HumanoidPose posture, double extent, double fullRadius,
+) {
+  final pose = PracticePose(posture);
+  final unit = size.shortestSide, center = Offset.zero & size;
+  final length = pose.length(size, ball: true);
+  final heartOffset = (pose.centers[3] / 1000 - .5) * length;
+  final heart = center.center + (pose.horizontal
+      ? Offset(heartOffset, 0) : Offset(0, heartOffset));
+  final p = extent.clamp(0.0, 1.0);
+  final first = (p / .78).clamp(0.0, 1.0);
+  final halfAcross = pose.seated ? .5 : pose.horizontal ? 1 / 6 : .25;
+  final bodyRadius = length * math.sqrt(.25 + halfAcross * halfAcross) * 1.10;
+  final maxRadius = math.max(unit * fullRadius, bodyRadius * 1.16);
+  final radius = p <= .78
+      ? unit * .019 + first * (bodyRadius - unit * .019)
+      : bodyRadius + (p - .78) / .22 * (maxRadius - bodyRadius);
+  return (center: Offset.lerp(heart, center.center, first)!, radius: radius,
+    heart: heart, length: length);
+}
+
 /// The same spherical envelope is used in guided and manual Energy Ball.
 /// The art stays fixed as the light grows from, and returns to, the heart.
 void practiceSphere(
@@ -509,6 +533,7 @@ void practiceSphere(
   required bool withdrawn,
   required bool transparent,
   required bool visible,
+  HumanoidPose posture = HumanoidPose.seated,
 }) {
   if (size.isEmpty) return;
   final rect = Offset.zero & size;
@@ -518,13 +543,11 @@ void practiceSphere(
     if (!transparent)
       practiceSky(c, size, visible ? hue : _ice, detailed: true);
     if (!visible) return;
-    const pose = PracticePose(HumanoidPose.seated);
-    final length = pose.length(size, ball: true);
-    final unit = size.shortestSide, center = rect.center;
-    final heart = center + Offset(0, (pose.centers[3] / 1000 - .5) * length);
+    final pose = PracticePose(posture);
     final p = expansion.clamp(0.0, 1.0);
-    final at = Offset.lerp(heart, center, p)!;
-    final r = unit * (.019 + (fullRadius - .019) * p);
+    final envelope = practiceBallEnvelope(size, posture, p, fullRadius);
+    final unit = size.shortestSide, length = envelope.length;
+    final heart = envelope.heart, at = envelope.center, r = envelope.radius;
     final intensity = (.54 + .46 * density).clamp(0.0, 1.0);
     final light = Color.lerp(hue, Colors.white, .55)!;
     if (p > 0) _mist(c, at, r * 1.16, hue, .27 * intensity);

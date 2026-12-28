@@ -1063,7 +1063,7 @@ BallVisualStage _ballVisualStage(EnergyBallPhase phase) => switch (phase) {
 
 /// Independently authored visual cycle over the actual known preparation
 /// block. It is never a guessed spoken cue map.
-class GuidedBlockEnergyBall extends StatelessWidget {
+class GuidedBlockEnergyBall extends StatefulWidget {
   const GuidedBlockEnergyBall({
     super.key,
     required this.preferences,
@@ -1073,31 +1073,53 @@ class GuidedBlockEnergyBall extends StatelessWidget {
     required this.reducedMotion,
     required this.transparentBackground,
     this.cyclePositionMs,
+    this.pose = HumanoidPose.seated,
   });
+  final HumanoidPose pose;
   final int? cyclePositionMs;
   final VisualPracticePreferences preferences;
   final double elapsedSeconds, durationSeconds;
   final bool playing, reducedMotion, transparentBackground;
 
   @override
+  State<GuidedBlockEnergyBall> createState() => _GuidedBlockEnergyBallState();
+}
+
+class _GuidedBlockEnergyBallState extends State<GuidedBlockEnergyBall> {
+  bool _smooth = false;
+  @override
+  void didUpdateWidget(covariant GuidedBlockEnergyBall old) {
+    super.didUpdateWidget(old);
+    final delta = widget.elapsedSeconds - old.elapsedSeconds;
+    _smooth = widget.playing && old.playing && !widget.reducedMotion &&
+        widget.preferences.motion && delta >= 0 && delta <= .35;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final staticMotion = reducedMotion || !preferences.motion;
+    final staticMotion = widget.reducedMotion || !widget.preferences.motion;
     // Sample seek/pause immediately from the transport; the canvas painter
     // uses the exact phase even if the renderer has been hidden or rotated.
     final sample = EnergyBallCycle.atPosition(
-      cyclePositionMs ?? EnergyBallCycle.positionMs(elapsedSeconds, durationSeconds),
+      widget.cyclePositionMs ?? EnergyBallCycle.positionMs(widget.elapsedSeconds, widget.durationSeconds),
       reducedMotion: staticMotion,
     );
-    return CustomPaint(
-      key: const Key('guided-energy-ball-canvas'),
-      painter: _BallPainter(
-        preferences,
-        AlwaysStoppedAnimation(sample.expansion),
-        AlwaysStoppedAnimation(staticMotion ? 0 : (elapsedSeconds / 20) % 1),
-        _ballVisualStage(sample.phase),
-        transparentBackground: transparentBackground,
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: staticMotion ? 0 : widget.elapsedSeconds),
+      duration: _smooth && !staticMotion
+          ? const Duration(milliseconds: 150) : Duration.zero,
+      builder: (_, seconds, _) => CustomPaint(
+        key: const Key('guided-energy-ball-canvas'),
+        painter: _BallPainter(
+          widget.preferences,
+          AlwaysStoppedAnimation(sample.expansion),
+          AlwaysStoppedAnimation(staticMotion ? 0 : (seconds / 20) % 1),
+          _ballVisualStage(sample.phase),
+          pose: widget.pose,
+          transparentBackground: widget.transparentBackground,
+        ),
+        child: const SizedBox.expand(),
       ),
-      child: const SizedBox.expand(),
     );
   }
 }
@@ -1110,18 +1132,20 @@ class _BallPainter extends CustomPainter {
     this.turn,
     this.stage, {
     this.transparentBackground = false,
+    this.pose = HumanoidPose.seated,
   }) : super(
          repaint: Listenable.merge([
            extent,
            turn,
            if (prefs.color != BallColor.none)
-             PracticePlate.watch(HumanoidPose.seated),
+             PracticePlate.watch(pose),
          ]),
        );
   final VisualPracticePreferences prefs;
   final Animation<double> extent, turn;
   final BallVisualStage stage;
   final bool transparentBackground;
+  final HumanoidPose pose;
   @override
   void paint(Canvas canvas, Size size) {
     practiceSphere(
@@ -1132,19 +1156,21 @@ class _BallPainter extends CustomPainter {
       turn: turn.value,
       density: prefs.density,
       fullRadius: switch (prefs.size) {
-        BallSize.close => .338,
-        BallSize.open => .395,
-        BallSize.spacious => .455,
+        BallSize.close => .415,
+        BallSize.open => .445,
+        BallSize.spacious => .475,
       },
       withdrawn: stage == BallVisualStage.withdrawn,
       transparent: transparentBackground,
       visible: prefs.color != BallColor.none,
+      posture: pose,
     );
   }
 
   @override
   bool shouldRepaint(covariant _BallPainter old) =>
       transparentBackground != old.transparentBackground ||
+      old.pose != pose ||
       old.prefs != prefs ||
       old.stage != stage ||
       old.extent.value != extent.value ||

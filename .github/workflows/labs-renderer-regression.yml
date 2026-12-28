@@ -44,6 +44,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/ocf-browser" --ignore-scripts --no-audit --no-fund playwright@1.62.1
           export NODE_PATH="$RUNNER_TEMP/ocf-browser/node_modules"
           test -x /usr/bin/google-chrome
+          node tools/test_stillwater_envelope.cjs
           node tools/light-box/test_host.cjs
           node tools/paths/test_host.cjs
           node tools/paths/test_frame_pacing.cjs
