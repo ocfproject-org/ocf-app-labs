@@ -156,7 +156,9 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
                         WebResourceResponse("text/html","UTF-8",200,"OK",
                             mapOf("Cache-Control" to "no-store","X-Content-Type-Options" to "nosniff",
                                 "Content-Security-Policy" to "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; media-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"),
-                            context.assets.open("stillwater/index.html"))
+                            LightBoxDocumentTitle.localizedModel(
+                                context.assets.open("stillwater/index.html"),
+                                energyBar, locale))
                     }catch(_:Exception){denied()}
                 }
                 return denied()
@@ -165,15 +167,7 @@ private class StillwaterView(context:Context,id:Int,messenger:BinaryMessenger,lo
                 if(url!=VIEW_URL||closed)return
                 loaded=true
                 // App-facing title is localized without modifying the original kit or its credits.
-                val title=if(energyBar)when(locale){
-                    "es"->"Aprende la barra de energía";"pt"->"Aprenda a barra de energia"
-                    "fr"->"Apprendre la barre d’énergie";"zh"->"学习能量棒工具"
-                    else->"Learn Energy Bar Tool"
-                }else when(locale){
-                    "es"->"3D detallado";"pt"->"3D detalhado"
-                    "fr"->"3D détaillée";"zh"->"精细 3D"
-                    else->"Detailed 3D"
-                }
+                val title=LightBoxDocumentTitle.modelTitle(energyBar,locale)
                 // Preserve the renderer's existing locale support/fallback.
                 val viewerLocale=locale.takeIf{it in setOf("en","es","pt","fr")} ?: "en"
                 view.evaluateJavascript("(()=>{document.title="+JSONObject.quote(title)+";const brand=document.querySelector('header .brand');if(brand)brand.style.setProperty('display','none','important');return window.OCF && window.OCF.locale("+JSONObject.quote(viewerLocale)+")})()") {

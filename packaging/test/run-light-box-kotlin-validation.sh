@@ -21,7 +21,8 @@ java -cp "$KOTLIN_LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -
   "$root/packaging/test/AndroidLightBoxDocumentTitleTest.kt"
 mkdir "$scratch/viewers"
 java -cp "$scratch/title.jar:${stdlib[0]}" org.ocfproject.ocf.preview.AndroidLightBoxDocumentTitleTestKt \
-  "$root/android/app/src/stillwater/assets/stillwater-light-box/index.html" "$scratch/viewers"
+  "$root/android/app/src/stillwater/assets/stillwater-light-box/index.html" \
+  "$root/android/app/src/stillwater/assets/stillwater/index.html" "$scratch/viewers"
 # Optional offline browser check using existing local Playwright; never fetch.
 if [[ ${OCF_VERIFY_LIGHT_BOX_TITLE_BROWSER:-0} == 1 ]]; then
     node "$root/tools/light-box/test_title_accessibility.cjs" "$scratch/viewers"

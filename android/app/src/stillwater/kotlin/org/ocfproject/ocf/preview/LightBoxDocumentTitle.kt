@@ -12,11 +12,32 @@ import java.io.SequenceInputStream
  * Preserve the audited viewer, attribution, assets and all remaining bytes.
  */
 internal object LightBoxDocumentTitle {
-    private const val sourceHeader =
+    private const val lightBoxHeader =
         "<!doctype html>\n<html lang=\"en\">\n<head>\n" +
         "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n" +
         "<meta name=\"theme-color\" content=\"#07111c\">\n" +
         "<title>Stillwater · Light and Box</title>\n"
+
+    private const val modelHeader =
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n" +
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; media-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'\">\n" +
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n" +
+        "<title>Stillwater · OCF model viewer</title>\n"
+
+    fun modelTitle(energyBar: Boolean, locale: String): String =
+        if (energyBar) when (locale) {
+            "es" -> "Aprende la barra de energía"
+            "pt" -> "Aprenda a barra de energia"
+            "fr" -> "Apprendre la barre d’énergie"
+            "zh" -> "学习能量棒工具"
+            else -> "Learn Energy Bar Tool"
+        } else when (locale) {
+            "es" -> "3D detallado"
+            "pt" -> "3D detalhado"
+            "fr" -> "3D détaillée"
+            "zh" -> "精细 3D"
+            else -> "Detailed 3D"
+        }
 
     fun title(mode: String, locale: String): String {
         require(mode in setOf("trip", "box"))
@@ -29,7 +50,18 @@ internal object LightBoxDocumentTitle {
         }
     }
 
-    fun localized(source: InputStream, mode: String, locale: String): InputStream {
+    fun localized(source: InputStream, mode: String, locale: String): InputStream =
+        localizedHeader(source, lightBoxHeader, "Stillwater · Light and Box", locale) {
+            title(mode, locale)
+        }
+
+    fun localizedModel(source: InputStream, energyBar: Boolean, locale: String): InputStream =
+        localizedHeader(source, modelHeader, "Stillwater · OCF model viewer", locale) {
+            modelTitle(energyBar, locale)
+        }
+
+    private fun localizedHeader(source: InputStream, sourceHeader: String, oldTitle: String,
+        locale: String, title: () -> String): InputStream {
         try {
             require(locale in setOf("en", "es", "pt", "fr", "zh"))
             val original = sourceHeader.toByteArray(Charsets.UTF_8)
@@ -41,7 +73,7 @@ internal object LightBoxDocumentTitle {
             val language = if (locale == "zh") "zh-Hans" else locale
             val localized = sourceHeader
                 .replace("<html lang=\"en\">", "<html lang=\"$language\">")
-                .replace("<title>Stillwater · Light and Box</title>", "<title>${title(mode, locale)}</title>")
+                .replace("<title>$oldTitle</title>", "<title>${title()}</title>")
                 .toByteArray(Charsets.UTF_8)
             return SequenceInputStream(ByteArrayInputStream(localized), source)
         } catch (e: Exception) {
