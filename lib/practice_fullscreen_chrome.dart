@@ -26,6 +26,7 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
   final _pointers = <int>{};
   Timer? _timer;
   bool _visible = true, _accessible = false, _current = true;
+  bool _revealOnRelease = false;
 
   bool get _keyboardFocus => _focus.hasFocus && !_focus.hasPrimaryFocus &&
       FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
@@ -62,6 +63,7 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
     if (widget.fullscreen != oldWidget.fullscreen) {
       _visible = true;
       _pointers.clear();
+      _revealOnRelease = false;
       _arm();
     }
   }
@@ -76,13 +78,25 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
   }
 
   void _show() {
+    if (!_visible && _revealOnRelease && _pointers.isNotEmpty) return;
     if (!_visible && mounted) setState(() => _visible = true);
     _arm();
   }
 
   void _pointerEnd(PointerEvent event) {
     _pointers.remove(event.pointer);
-    _arm();
+    if (_pointers.isEmpty && _revealOnRelease) {
+      _revealOnRelease = false;
+      // Android hybrid platform views can change the Flutter hit target
+      // within a pointer sequence when chrome is rebuilt on pointer down.
+      // Keep hidden controls excluded until the entire reveal gesture ends.
+      // Native canvas orbit/pinch still receives all of its original events.
+      scheduleMicrotask(() {
+        if (mounted && _pointers.isEmpty) _show();
+      });
+    } else {
+      _arm();
+    }
   }
 
   @override
@@ -114,7 +128,12 @@ class _PracticeFullscreenChromeState extends State<PracticeFullscreenChrome> {
       behavior: HitTestBehavior.translucent,
       onPointerDown: (event) {
         _pointers.add(event.pointer);
-        _show();
+        if (widget.fullscreen && !_visible) {
+          _revealOnRelease = true;
+          _timer?.cancel();
+        } else {
+          _show();
+        }
       },
       onPointerUp: _pointerEnd,
       onPointerCancel: _pointerEnd,

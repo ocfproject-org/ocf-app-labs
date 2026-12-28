@@ -47,10 +47,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(controls.hitTestable(), findsNothing);
     expect(tester.getRect(find.byKey(canvas)), bounds);
-    await tester.tapAt(bounds.center);
+    // Tap exactly where the hidden mix control was. A reveal press must
+    // never activate it, including when a render frame occurs mid-gesture.
+    final hiddenHit = await tester.startGesture(tester.getCenter(controls));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(controls.hitTestable(), findsNothing);
+    expect(find.text('Live audio mix'), findsNothing);
+    await hiddenHit.up();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(controls.hitTestable(), findsOneWidget);
+    expect(find.text('Live audio mix'), findsNothing);
     expect(ticks, 2);
     expect(tester.element(find.byKey(canvas)), same(surface));
     await tester.tap(controls);
@@ -72,6 +79,19 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pump(const Duration(milliseconds: 200));
     expect(controls.hitTestable(), findsNothing);
+    final one = await tester.startGesture(bounds.center - const Offset(40, 0));
+    final two = await tester.startGesture(bounds.center + const Offset(40, 0));
+    await one.moveBy(const Offset(-40, 0));
+    await two.moveBy(const Offset(40, 0));
+    await tester.pump();
+    expect(controls.hitTestable(), findsNothing);
+    await one.up();
+    await tester.pump();
+    expect(controls.hitTestable(), findsNothing);
+    await two.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(controls.hitTestable(), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(tester.takeException(), isNull);
