@@ -1199,15 +1199,14 @@ class _VisualBoxPageState extends State<VisualBoxPage>
               bottom: false,
               child: LayoutBuilder(
                 builder: (context, constraints) => ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  padding: _full ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 8, 16, 20),
                   children: [
                     Semantics(
                       label: c.boxStatus(_stage),
                       image: true,
                       child: SizedBox(
-                        height: (constraints.maxHeight * (_full ? .88 : .35))
-                            .clamp(100.0, _full ? 1200.0 : 220.0)
-                            .toDouble(),
+                        height: _full ? constraints.maxHeight :
+                            (constraints.maxHeight * .35).clamp(100.0, 220.0).toDouble(),
                         child: PathsForegroundFrame(
                           root: widget.store.root, slot: 'part.preparation', running: _running,
                           fullscreen: _full, position: _guided ? () => _cycle.value * _pacing.seconds : null,
@@ -1222,7 +1221,7 @@ class _VisualBoxPageState extends State<VisualBoxPage>
                         ),
                       ),
                     ),
-                    if (_guided) AnimatedBuilder(animation: _cycle, builder: (_, _) => Text('${practiceClock(_cycle.value * _pacing.seconds)} / ${practiceClock(_pacing.seconds.toDouble())}')),
+                    if (_guided && !_full) AnimatedBuilder(animation: _cycle, builder: (_, _) => Text('${practiceClock(_cycle.value * _pacing.seconds)} / ${practiceClock(_pacing.seconds.toDouble())}')),
                     if (!_full) ...[
                     if (widget.advancedBuilder != null)
                       OutlinedButton.icon(
@@ -1567,7 +1566,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
               bottom: false,
               child: LayoutBuilder(
                 builder: (context, constraints) => ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  padding: _full ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 8, 16, 20),
                   children: [
                     Semantics(
                       label: status,
@@ -1577,10 +1576,8 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                         running: _running,
                         t: base.t,
                         builder: (advanced, failed) => SizedBox(
-                          height: (constraints.maxHeight * (_full ? .90 : .56)).clamp(
-                            100.0,
-                            _full ? 1200.0 : 420.0,
-                          ),
+                          height: _full ? constraints.maxHeight :
+                            (constraints.maxHeight * .56).clamp(100.0, 420.0),
                           child: PathsForegroundFrame(
                             root: widget.store.root, slot: 'focus.10', running: _running,
                             fullscreen: _full, position: () => _flow.value * _pacing.seconds,
@@ -1602,7 +1599,7 @@ class _VisualRebalPageState extends State<VisualRebalPage>
                         ),
                       ),
                     ),
-                    if (!_canRun) Text(c.rebalStaticHint),
+                    if (!_full && !_canRun) Text(c.rebalStaticHint),
                     if (!_full) ...[
                     ExpansionTile(
                       title: Text(base.about),

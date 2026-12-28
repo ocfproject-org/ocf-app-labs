@@ -905,11 +905,10 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
               top: false,
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final canvasHeight = (constraints.maxHeight * (_full ? .95 : .32))
-                      .clamp(94.0, _full ? 1200.0 : 205.0)
-                      .toDouble();
+                  final canvasHeight = _full ? constraints.maxHeight :
+                      (constraints.maxHeight * .32).clamp(94.0, 205.0).toDouble();
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                    padding: _full ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 8, 16, 20),
                     children: [
                       if (!_full) Wrap(
                         spacing: 8,
@@ -929,7 +928,7 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      if (!_full) const SizedBox(height: 8),
                       Semantics(
                         label: stage,
                         image: true,
@@ -949,9 +948,9 @@ class _VisualPracticeLabsPageState extends State<VisualPracticeLabsPage>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(next, key: const Key('visual-next-stage')),
-                      if (!_canAnimate &&
+                      if (!_full) const SizedBox(height: 8),
+                      if (!_full) Text(next, key: const Key('visual-next-stage')),
+                      if (!_full && !_canAnimate &&
                           (_stage == BallVisualStage.heart || _transition))
                         Text(c.staticMode),
                       if (!_full) Wrap(

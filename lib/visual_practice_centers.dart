@@ -712,7 +712,8 @@ class _VisualCentersPageState extends State<VisualCentersPage>
         : c.staticActive;
     final name = c.centerName(_center);
     final appearance = _prefs.appearances[_center]!;
-    return Scaffold(
+    return PracticeFullscreenScaffold(fullscreen: _full,
+      onExitFullscreen: () => setState(() => _full = false),
       appBar: AppBar(
         title: Text(c.title),
         actions: [
@@ -727,7 +728,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
       ),
       bottomNavigationBar: _loading
           ? null
-          : PracticeCompactBottomBar(child: SafeArea(
+          : SafeArea(
               top: false,
               minimum: const EdgeInsets.fromLTRB(8, 4, 8, 8),
               child: Material(
@@ -787,7 +788,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                   ],
                 ),
               ),
-            )),
+            ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
@@ -795,7 +796,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
               bottom: false,
               child: LayoutBuilder(
                 builder: (context, constraints) => ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  padding: _full ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 8, 16, 20),
                   children: [
                     if (_prefs.representation == CenterRepresentation.none)
                       Text(c.noImage, key: const Key('center-no-image'))
@@ -808,10 +809,8 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                           running: _running && _canAnimate,
                           t: base.t,
                           builder: (advanced, failed) => SizedBox(
-                            height: (constraints.maxHeight * (_full ? .88 : .56)).clamp(
-                              100.0,
-                              _full ? 1200.0 : 420.0,
-                            ),
+                            height: _full ? constraints.maxHeight :
+                              (constraints.maxHeight * .56).clamp(100.0, 420.0),
                             child: PathsForegroundFrame(
                               root: widget.store.root, slot: 'focus.10', running: _running,
                               fullscreen: _full, position: () => _cycle.value * _pacing.seconds,
@@ -1225,97 +1224,7 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
       'Exemplo silencioso de sinais explícitos de roteiro. Reproduza ou avance a linha do tempo. As posições não dependem do som de fundo.',
       'Exemple silencieux de repères explicites de scénario. Lancez ou parcourez la chronologie. Les positions sont indépendantes du fond sonore.',
     );
-    return Scaffold(
-      appBar: AppBar(
-        actions: [IconButton(tooltip: pacingCopy(context, "Fullscreen / controls", "Pantalla completa / controles", "Tela cheia / controles", "Plein écran / commandes", "全屏 / 控件"), onPressed: () => setState(() => _full = !_full), icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen))],
-        title: Text(
-          base.t(
-            'Timed visual cues',
-            'Señales visuales temporizadas',
-            'Sinais visuais temporizados',
-            'Repères visuels minutés',
-          ),
-        ),
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (!_full) Text(intro),
-              if (!_full) PracticePacingButton(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),
-              const SizedBox(height: 8),
-              AnimatedBuilder(
-                animation: _clock,
-                builder: (context, _) {
-                  final frame = _playback.frame;
-                  if (frame == null)
-                    return Text(c.noImage, key: const Key('guided-no-image'));
-                  final scene = frame.settings(widget.preferences);
-                  return Column(
-                    children: [
-                      Semantics(
-                        image: true,
-                        label: label(frame.selected),
-                        child: AdaptiveEnergyView(
-                          quality: scene.quality,
-                          running: _running && !_systemStill,
-                          t: base.t,
-                          builder: (advanced, failed) => SizedBox(
-                            height: (constraints.maxHeight * (_full ? .78 : .52)).clamp(
-                              120.0,
-                              _full ? 1100.0 : 390.0,
-                            ),
-                            width: double.infinity,
-                            child: widget.root == null ? RepaintBoundary(
-                              child: CustomPaint(
-                                key: const Key('guided-energy-scene'),
-                                painter: _GuidedFramePainter(
-                                  _renderer,
-                                  scene,
-                                  frame.vortices(
-                                    label,
-                                    reducedMotion: _systemStill,
-                                  ),
-                                  _playback.fieldPhase,
-                                  advanced,
-                                  failed,
-                                ),
-                              ),
-                            ) : PathsForegroundFrame(
-                              root: widget.root!, slot: 'focus.10', running: _running,
-                              fullscreen: _full, position: () => _clock.value * _pacing.seconds,
-                              duration: _pacing.seconds.toDouble(), loop: _pacing.loop,
-                              builder: (transparent) => RepaintBoundary(
-                              child: CustomPaint(
-                                key: const Key('guided-energy-scene'),
-                                painter: _GuidedFramePainter(
-                                  _renderer,
-                                  scene,
-                                  frame.vortices(
-                                    label,
-                                    reducedMotion: _systemStill,
-                                  ),
-                                  _playback.fieldPhase,
-                                  advanced,
-                                  failed,
-                                  transparentBackground: transparent,
-                                ),
-                              ),
-                            ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        label(frame.selected),
-                        key: const Key('guided-active-label'),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ],
-                  );
-                },
-              ),
+    final transport = <Widget>[
               AnimatedBuilder(
                 animation: _clock,
                 builder: (context, _) => Column(
@@ -1363,6 +1272,101 @@ class _VisualGuidedCueExampleState extends State<VisualGuidedCueExample>
                   ),
                 ],
               ),
+    ];
+    return PracticeFullscreenScaffold(fullscreen: _full,
+      onExitFullscreen: () => setState(() => _full = false),
+      appBar: AppBar(
+        actions: [IconButton(tooltip: pacingCopy(context, "Fullscreen / controls", "Pantalla completa / controles", "Tela cheia / controles", "Plein écran / commandes", "全屏 / 控件"), onPressed: () => setState(() => _full = !_full), icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen))],
+        title: Text(
+          base.t(
+            'Timed visual cues',
+            'Señales visuales temporizadas',
+            'Sinais visuais temporizados',
+            'Repères visuels minutés',
+          ),
+        ),
+      ),
+      bottomNavigationBar: _full ? SafeArea(top: false,
+        child: Material(child: Column(mainAxisSize: MainAxisSize.min, children: transport))) : null,
+      body: SafeArea(
+        top: !_full, bottom: !_full, left: !_full, right: !_full,
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            padding: _full ? EdgeInsets.zero : const EdgeInsets.all(16),
+            children: [
+              if (!_full) Text(intro),
+              if (!_full) PracticePacingButton(pacing: _pacing, onPressed: _pacingLoaded ? _editPacing : null),
+              if (!_full) const SizedBox(height: 8),
+              AnimatedBuilder(
+                animation: _clock,
+                builder: (context, _) {
+                  final frame = _playback.frame;
+                  if (frame == null)
+                    return Text(c.noImage, key: const Key('guided-no-image'));
+                  final scene = frame.settings(widget.preferences);
+                  return Column(
+                    children: [
+                      Semantics(
+                        image: true,
+                        label: label(frame.selected),
+                        child: AdaptiveEnergyView(
+                          quality: scene.quality,
+                          running: _running && !_systemStill,
+                          t: base.t,
+                          builder: (advanced, failed) => SizedBox(
+                            height: _full ? constraints.maxHeight :
+                              (constraints.maxHeight * .52).clamp(120.0, 390.0),
+                            width: double.infinity,
+                            child: widget.root == null ? RepaintBoundary(
+                              child: CustomPaint(
+                                key: const Key('guided-energy-scene'),
+                                painter: _GuidedFramePainter(
+                                  _renderer,
+                                  scene,
+                                  frame.vortices(
+                                    label,
+                                    reducedMotion: _systemStill,
+                                  ),
+                                  _playback.fieldPhase,
+                                  advanced,
+                                  failed,
+                                ),
+                              ),
+                            ) : PathsForegroundFrame(
+                              root: widget.root!, slot: 'focus.10', running: _running,
+                              fullscreen: _full, position: () => _clock.value * _pacing.seconds,
+                              duration: _pacing.seconds.toDouble(), loop: _pacing.loop,
+                              builder: (transparent) => RepaintBoundary(
+                              child: CustomPaint(
+                                key: const Key('guided-energy-scene'),
+                                painter: _GuidedFramePainter(
+                                  _renderer,
+                                  scene,
+                                  frame.vortices(
+                                    label,
+                                    reducedMotion: _systemStill,
+                                  ),
+                                  _playback.fieldPhase,
+                                  advanced,
+                                  failed,
+                                  transparentBackground: transparent,
+                                ),
+                              ),
+                            ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (!_full) Text(
+                        label(frame.selected),
+                        key: const Key('guided-active-label'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ],
+                  );
+                },
+              ),
+              if (!_full) ...transport,
               if (!_full) ...[
               SwitchListTile(
                 key: const Key('guided-follow'),

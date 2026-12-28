@@ -10,6 +10,7 @@ import 'engine.dart';
 import 'paths_copy.dart';
 import 'paths_model.dart';
 import 'paths_surface.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'visual_guided_pacing.dart';
 
 /// Native direct SAF JSON boundary for private Labs only. The Android system
@@ -381,7 +382,8 @@ class _PathsLabsPageState extends State<PathsLabsPage>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _full) setState(() => _full = false);
       },
-      child: Scaffold(
+      child: PracticeFullscreenChrome(fullscreen: _full,
+        builder: (context, controlsVisible) => Scaffold(
         appBar: _full
             ? null
             : AppBar(
@@ -407,10 +409,11 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                 ],
               ),
         body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                key: const Key('paths-native-stage-slot'),
+          top: !_full, bottom: !_full, left: !_full, right: !_full,
+          child: PracticeStageLayout(fullscreen: _full, controlsVisible: controlsVisible,
+            topFraction: 0, bottomFraction: _full ? .37 : .52,
+            top: const SizedBox.shrink(),
+            visual: KeyedSubtree(key: const Key('paths-native-stage-slot'),
                 child: Stack(
                   key: const Key('paths-native-stage'),
                   fit: StackFit.expand,
@@ -455,9 +458,9 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                         ),
                       ),
                     Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Material(
+                      top: 8 + (_full ? practiceOverlayInsets(context).top : 0),
+                      right: 8 + (_full ? practiceOverlayInsets(context).right : 0),
+                      child: PracticeChromeVisibility(visible: controlsVisible, child: Material(
                         color: Colors.black.withValues(alpha: .65),
                         borderRadius: BorderRadius.circular(16),
                         child: Row(
@@ -483,17 +486,14 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                             ),
                           ],
                         ),
-                      ),
+                      )),
                     ),
                   ],
                 ),
               ),
               // Keep transport usable in a compact/rotated window and large text.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight:
-                      MediaQuery.sizeOf(context).height * (_full ? .37 : .52),
-                ),
+              bottom: Material(
+                color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: _full ? .88 : 1),
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -562,10 +562,9 @@ class _PathsLabsPageState extends State<PathsLabsPage>
                   ),
                 ),
               ),
-            ],
           ),
         ),
-      ),
+      )),
     );
   }
 }
