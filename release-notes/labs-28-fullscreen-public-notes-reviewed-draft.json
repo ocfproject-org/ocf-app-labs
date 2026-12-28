@@ -76,5 +76,19 @@
         "• 离线 3D 功能仍包含所需的模型数据。独立的重复模型文件和演示视频不是单独的 APK 资源；可编辑的源模型仍公开提供。"
       ]
     }
+  },
+  "fragments": {
+    "feature-labs-fullscreen-idle-chrome.txt": {
+      "index": 2,
+      "source_sha256": "7dc0439e582c986aaa2910523317787804d015c51ea4255349b593636c5d617f"
+    },
+    "fix-labs-practice-display-names.txt": {
+      "index": 4,
+      "source_sha256": "7a327f86ed33acf3eadf99943187a09df034665e44402c2098ef8697dd2495d0"
+    },
+    "install-labs-public-note-admission.txt": {
+      "index": 6,
+      "source_sha256": "dcaf3dc45deb7729476edf13bbd8f13be257a29a2a47de8739caa35d703fa8e9"
+    }
   }
 }

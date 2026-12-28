@@ -4,6 +4,7 @@ from copy import deepcopy
 import hashlib
 from importlib import import_module
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -13,6 +14,91 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "packaging"))
 verifier = import_module("check-localized-release-notes")
+labs_verifier = import_module("check-labs-reviewed-notes")
+# The ordinary Alpha checker is deliberately alpha-only. This Labs fork has
+# separate reviewed Labs chapters in the same bundled file. Do not loosen
+# the ordinary parser, silently skip new chapters, or rewrite frozen history.
+LEGACY_LABS_CHAPTERS = {
+    "0.1.0-labs.20": "abeec5be087f93840ae591b8088fd644494a177d4a69310e0948ee698bb0a89f",
+    "0.1.0-labs.21": "70c3ef28eb87042e0ce481d7457d2c4553f83a438812599c9d097e2d9452d449",
+    "0.1.0-labs.22": "a1af29026b65a5d326ad13e36cbde5facc7993fbdb9cb3bc45b855be721d5433",
+}
+# Existing .23 Labs-only fragment summarizes two exact reviewed chapter bullets.
+# Preserve its original bytes and the immutable reviewed .23 source/locale
+# receipt rather than retroactively rewriting that historical fragment.
+LEGACY_LABS_FRAGMENT = "fix-labs-cumulative-update-history.txt"
+LEGACY_LABS_FRAGMENT_SHA = "4aa1f7ae21a64812afa4ffb43e710482d3b00db1b418fb0f7e01ff7ac03b59f9"
+LEGACY_LABS_FRAGMENT_RECEIPT = "f352f6fa4743ca46a56e2415760b1ad45a5b8e6675c8c51f9890f61afbf2bc9d"
+
+
+def labs_receipts():
+    records = {}
+    for path in (ROOT / "release-notes").glob("labs-*-reviewed-draft.json"):
+        row = labs_verifier.decode(path.read_bytes())
+        version = row["version"]
+        if version in records:
+            raise ValueError("Duplicate exact reviewed Labs receipt")
+        records[version] = row
+    return records
+
+
+def split_ordinary_and_verify_labs(text):
+    sections = re.split(r"(?m)^## ", text)
+    ordinary = [sections[0]]
+    records = labs_receipts()
+    seen = set()
+    for chapter in sections[1:]:
+        heading = chapter.split("\n", 1)[0]
+        match = re.fullmatch(r"(0[.]1[.]0-labs[.][1-9][0-9]*) — public experimental prerelease", heading)
+        if not match:
+            ordinary.append("## " + chapter)
+            continue
+        version = match[1]
+        if version in seen:
+            raise ValueError("Duplicate historical Labs chapter")
+        seen.add(version)
+        if version in records:
+            labs_verifier.verify(ROOT, version)
+        elif LEGACY_LABS_CHAPTERS.get(version) != hashlib.sha256(chapter.encode()).hexdigest():
+            raise ValueError("Unreviewed or changed Labs chapter")
+    if set(records) - seen or set(LEGACY_LABS_CHAPTERS) - seen:
+        raise ValueError("Missing existing Labs chapter")
+    return "".join(ordinary)
+
+
+def exact_labs_fragment_names():
+    records = labs_receipts()
+    fragments = ROOT / "release-notes/fragments"
+    legacy = (fragments / LEGACY_LABS_FRAGMENT).read_bytes()
+    if hashlib.sha256(legacy).hexdigest() != LEGACY_LABS_FRAGMENT_SHA or \
+            labs_verifier.verify(ROOT, "0.1.0-labs.23") != LEGACY_LABS_FRAGMENT_RECEIPT:
+        raise ValueError("Historical Labs fragment or reviewed chapter changed")
+    names = {LEGACY_LABS_FRAGMENT}
+    headings = {"feature": "New features", "fix": "Fixes",
+                "locale": "Language updates", "install": "Installation and updates"}
+    for version, review in records.items():
+        fragment_records = review.get("fragments", {})
+        if not fragment_records:
+            continue
+        labs_verifier.verify(ROOT, version)
+        for name, binding in fragment_records.items():
+            if (name in names or not re.fullmatch(r"(feature|fix|locale|install)-[a-z0-9-]+[.]txt", name)
+                    or set(binding) != {"index", "source_sha256"} or type(binding["index"]) is not int
+                    or not 0 <= binding["index"] < len(review["blocks"])):
+                raise ValueError("Invalid or duplicate reviewed Labs fragment binding")
+            raw = (fragments / name).read_bytes()
+            index = binding["index"]
+            category = next((block for block in reversed(review["blocks"][:index])
+                             if block in headings.values() or block == "Verification"), None)
+            if (hashlib.sha256(raw).hexdigest() != binding["source_sha256"]
+                    or raw != (review["blocks"][index].removeprefix("• ") + "\n").encode()
+                    or not review["blocks"][index].startswith("• ")
+                    or category != headings[name.split("-", 1)[0]]):
+                raise ValueError("Labs fragment differs from exact reviewed chapter/category")
+            names.add(name)
+    return names
+
+
 VERSION = "0.1.0-alpha.247"
 HEADING = f"{VERSION} — public prerelease"
 BUNDLED = f"## {HEADING}\n\nTest release.\n\n- Maintenance release. No user-facing app changes.\n"
@@ -25,13 +111,23 @@ def pack(locale):
 
 class LocalizedReleaseNotesContractTest(unittest.TestCase):
     def test_all_checked_in_english_entries_bind_to_each_real_full_archive(self):
-        source = verifier.parse_release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+        source = verifier.parse_release_notes(split_ordinary_and_verify_labs(
+            (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")))
         self.assertGreaterEqual(len(source), 49)
         for locale in verifier.SUPPORTED:
             with self.subTest(locale=locale):
                 translations = pack(locale)
                 self.assertGreaterEqual(len(translations["notes"]), 146)
                 verifier.validate(source, translations, locale)
+
+    def test_unknown_or_changed_legacy_labs_chapter_cannot_bypass_ordinary_gate(self):
+        actual = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        with self.assertRaises(ValueError):
+            split_ordinary_and_verify_labs(actual.replace(
+                "## 0.1.0-labs.20 — public experimental prerelease\n",
+                "## 0.1.0-labs.20 — public experimental prerelease\nUnexpected change\n", 1))
+        with self.assertRaises(ValueError):
+            split_ordinary_and_verify_labs(actual + "\n## 0.1.0-labs.999 — public experimental prerelease\n- Unreviewed material.\n")
 
     def test_exact_published_target_and_extra_archive_entries(self):
         source = verifier.parse_release_notes(BUNDLED)
@@ -70,7 +166,10 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
         records = manifest["fragments"]
         self.assertTrue(base.issubset(current))
         if next_draft:
-            self.assertEqual(current - base, set(records), "Every new fragment needs an exact translated draft")
+            labs = exact_labs_fragment_names()
+            self.assertFalse(labs & (base | set(records)), "Labs and ordinary fragment receipts must be disjoint")
+            self.assertEqual(current - base, set(records) | labs,
+                             "Every new ordinary or Labs fragment needs an exact translated review")
         else:
             self.assertTrue(set(records).issubset(current - base), "Published fragments are immutable")
         groups = {"feature": "New features", "fix": "Fixes",
@@ -110,10 +209,13 @@ class LocalizedReleaseNotesContractTest(unittest.TestCase):
                     expected.append(heads[heading])
                     expected.extend("• " + records[n]["translations"][locale] for n in names)
                 self.assertEqual(entry["blocks"], expected)
+                # The prior ordinary archive sequence/digest is still exact;
+                # Labs chapters have their own newer entries before Alpha.
+                ordinary_order = [key for key in data["notes"] if verifier.RELEASE_ID.fullmatch(key)]
                 if next_draft:
-                    self.assertEqual(list(data["notes"])[0], version)
-                offset = list(data["notes"]).index(version)
-                self.assertEqual(len(data["notes"]) - offset - 1, manifest["prior_entry_count"])
+                    self.assertEqual(ordinary_order[0], version)
+                offset = ordinary_order.index(version)
+                self.assertEqual(len(ordinary_order) - offset - 1, manifest["prior_entry_count"])
                 raw_pack = (ROOT / "assets/help" / f"release-notes-{locale}.json").read_bytes()
                 self.assertEqual(hashlib.sha256(raw_pack[raw_pack.index(marker):]).hexdigest(),
                                  manifest["prior_archive_suffix_sha256"][locale])
