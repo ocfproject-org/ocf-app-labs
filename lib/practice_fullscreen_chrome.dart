@@ -105,9 +105,20 @@ class PracticeOverlayInsets extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) {
-    final safe = fullscreen ? practiceOverlayInsets(context) : EdgeInsets.zero;
-    return Padding(padding: EdgeInsets.fromLTRB(safe.left, top ? safe.top : 0,
-      safe.right, bottom ? safe.bottom : 0), child: child);
+    if (!fullscreen) return child;
+    final safe = practiceOverlayInsets(context);
+    // An overlay already owns these physical insets. Its nested AppBar or
+    // SafeArea must not reserve the same padding again inside a fixed-height
+    // toolbar: that clips its title, Back button and actions on Android.
+    // If top/bottom are delegated to Scaffold, leave those insets intact.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(safe.left, top ? safe.top : 0,
+        safe.right, bottom ? safe.bottom : 0),
+      child: MediaQuery.removePadding(
+        context: context, removeLeft: true, removeRight: true,
+        removeTop: top, removeBottom: bottom, child: child,
+      ),
+    );
   }
 }
 
