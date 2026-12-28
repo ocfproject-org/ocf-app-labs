@@ -956,6 +956,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
             presetPicker: (choose) => ManagedSourcePresets(
               library: widget.access.library,
               ambience: true,
+              waterfall: true,
               accepts: (audio) => isVisualAmbience(
                 audio,
                 widget.access.acceptedTakeKeys,
