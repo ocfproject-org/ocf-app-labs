@@ -87,7 +87,7 @@ void main() {
     expect(await target.list(),isEmpty);
     // The native picker copies this exact archive into the target's private
     // intake. The Android app-data alias need not share the canonical prefix.
-    final intake = await Directory('${target.root.path}/intake').create();
+    final intake = await Directory('${target.root.path}/intake').create(recursive: true);
     await zip.copy('${intake.path}/ocf-123456789.zip');
     final alias = await Link('${root.path}/target-alias').create(target.root.path);
     final staged = await target.androidIntakeDocument({
