@@ -34,12 +34,8 @@ class VisualPracticeGuideButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                t(
-                  'Stillwater 3D',
-                  'Stillwater 3D',
-                  'Stillwater 3D',
-                  'Stillwater 3D',
-                ),
+                pacingCopy(context, 'Detailed 3D', '3D detallado', '3D detalhado',
+                  '3D détaillée', '精细 3D'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               Text(
@@ -89,19 +85,19 @@ class VisualPracticeGuideButton extends StatelessWidget {
               ),
               Text(
                 t(
-                  'In Audio settings, choose an eligible Focus bed, your own narration, or both, with separate volumes. The bed repeats and narration plays once. Choose a longer Stillwater duration if desired; the Energy Bar lesson scales to longer narration, not automatically to speech. Use the explicit play, pause, resume and stop controls. Neither study supplies a recording or requires audio.',
-                  'En Ajustes de audio elige una base Focus compatible, tu propia narración o ambas, con volúmenes separados. La base se repite y la narración se reproduce una vez. Si quieres, alarga Stillwater; la lección de la barra se ajusta a una narración más larga, no automáticamente al habla. Usa los controles de iniciar, pausar, reanudar y detener. Ningún estudio incluye una grabación ni requiere audio.',
-                  'Em Ajustes de áudio, escolha uma base Focus compatível, sua própria narração ou ambas, com volumes separados. A base se repete e a narração toca uma vez. Se desejar, aumente a duração do Stillwater; a lição da barra se ajusta a uma narração mais longa, não automaticamente à fala. Use os controles de iniciar, pausar, retomar e parar. Nenhum estudo fornece uma gravação nem exige áudio.',
-                  'Dans Réglages audio, choisissez une base Focus compatible, votre propre narration ou les deux, avec des volumes séparés. La base se répète et la narration joue une fois. Prolongez Stillwater si vous le souhaitez ; la leçon de la barre s’étire pour une narration plus longue, sans alignement automatique sur la parole. Utilisez les commandes de lecture, pause, reprise et arrêt. Aucune étude ne fournit d’enregistrement ni ne demande de son.',
+                  'In Audio settings, choose an eligible Focus bed, your own narration, or both, with separate volumes. The bed repeats and narration plays once. Choose a longer 3D practice duration if desired; the Energy Bar lesson scales to longer narration, not automatically to speech. Use the explicit play, pause, resume and stop controls. Neither study supplies a recording or requires audio.',
+                  'En Ajustes de audio elige una base Focus compatible, tu propia narración o ambas, con volúmenes separados. La base se repite y la narración se reproduce una vez. Si quieres, alarga la práctica 3D; la lección de la barra se ajusta a una narración más larga, no automáticamente al habla. Usa los controles de iniciar, pausar, reanudar y detener. Ningún estudio incluye una grabación ni requiere audio.',
+                  'Em Ajustes de áudio, escolha uma base Focus compatível, sua própria narração ou ambas, com volumes separados. A base se repete e a narração toca uma vez. Se desejar, aumente a duração da prática 3D; a lição da barra se ajusta a uma narração mais longa, não automaticamente à fala. Use os controles de iniciar, pausar, retomar e parar. Nenhum estudo fornece uma gravação nem exige áudio.',
+                  'Dans Réglages audio, choisissez une base Focus compatible, votre propre narration ou les deux, avec des volumes séparés. La base se répète et la narration joue une fois. Prolongez la pratique 3D si vous le souhaitez ; la leçon de la barre s’étire pour une narration plus longue, sans alignement automatique sur la parole. Utilisez les commandes de lecture, pause, reprise et arrêt. Aucune étude ne fournit d’enregistrement ni ne demande de son.',
                 ),
               ),
               const SizedBox(height: 12),
               Text(pacingCopy(context,
-                'Practice pacing: choose 5–30 minute presets or custom 1–60 minutes (Energy Bar 2–60). Repeat is on initially; turn it off for one cycle. Fullscreen hides setup; pause, reset and restore controls remain available. Audio is never started or repeated automatically.',
-                'Ritmo: elige 5–30 minutos o 1–60 personalizados (barra 2–60). Repetir está activo al inicio; desactívalo para un ciclo. Pantalla completa oculta ajustes; pausa, reinicio y restauración permanecen disponibles. El audio no se inicia ni repite automáticamente.',
-                'Ritmo: escolha 5–30 minutos ou 1–60 personalizados (barra 2–60). Repetir está ativo inicialmente; desative para um ciclo. Tela cheia oculta ajustes; pausar, reiniciar e restaurar ficam disponíveis. O áudio não inicia nem repete automaticamente.',
-                'Rythme : choisissez 5–30 minutes ou 1–60 personnalisées (barre 2–60). Répéter est actif au départ ; désactivez pour un cycle. Plein écran masque les réglages ; pause, réinitialisation et retour restent disponibles. Le son ne démarre ni ne se répète automatiquement.',
-                '练习节奏：选择 5–30 分钟预设或自定义 1–60 分钟（能量棒 2–60）。默认重复，可关闭以完成一次循环。全屏隐藏设置；暂停、重置和恢复控件仍可使用。音频不会自动启动或重复。')),
+                'Practice pacing: choose 5–30 minute presets or custom 1–60 minutes (Energy Bar 2–60). Repeat is on initially; turn it off for one cycle. Fullscreen hides setup; inactive controls fade after three seconds. Tap the screen to reveal them. Audio is never started or repeated automatically.',
+                'Ritmo: elige 5–30 minutos o 1–60 personalizados (barra 2–60). Repetir está activo al inicio; desactívalo para un ciclo. Pantalla completa oculta ajustes; los controles desaparecen tras tres segundos sin actividad. Toca la pantalla para mostrarlos. El audio no se inicia ni repite automáticamente.',
+                'Ritmo: escolha 5–30 minutos ou 1–60 personalizados (barra 2–60). Repetir está ativo inicialmente; desative para um ciclo. Tela cheia oculta ajustes; os controles desaparecem após três segundos sem atividade. Toque na tela para mostrá-los. O áudio não inicia nem repete automaticamente.',
+                'Rythme : choisissez 5–30 minutes ou 1–60 personnalisées (barre 2–60). Répéter est actif au départ ; désactivez pour un cycle. Plein écran masque les réglages ; les commandes disparaissent après trois secondes sans activité. Touchez l’écran pour les afficher. Le son ne démarre ni ne se répète automatiquement.',
+                '练习节奏：选择 5–30 分钟预设或自定义 1–60 分钟（能量棒 2–60）。默认重复，可关闭以完成一次循环。全屏隐藏设置；三秒无操作后隐藏控件。轻触屏幕即可显示。音频不会自动启动或重复。')),
               Text(
                 t(
                   'Use the eye icon to hide imagery or the layers icon for a lightweight view. Reduced motion is optional. Visuals are symbolic, silent by default and offline after installation; selected audio must already be available. Going to the background pauses audio; resume explicitly on return. Use regular Preview for ordinary practice.',

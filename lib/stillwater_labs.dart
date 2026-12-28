@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'visual_scene_cues.dart';
 import 'energy_ball_cycle.dart';
 import 'energy_bar_audio.dart';
@@ -1014,9 +1015,9 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     final base = VisualPracticeCopy.of(context);
     String t(String en, String es, String pt, String fr) =>
         base.t(en, es, pt, fr);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Stillwater 3D'),
+    final header = AppBar(
+        title: Text(_guided ? stillwaterGuideName(context, _guide) :
+            pacingCopy(context, 'Detailed 3D', '3D detallado', '3D detalhado', '3D détaillée', '精细 3D')),
         actions: [
           IconButton(tooltip: pacingCopy(context, 'Fullscreen / controls', 'Pantalla completa / controles', 'Tela cheia / controles', 'Plein écran / commandes', '全屏 / 控件'), onPressed: () { setState(() => _full = !_full); unawaited(_send('presentationFullscreen', _full)); }, icon: Icon(_full ? Icons.fullscreen_exit : Icons.fullscreen)),
           IconButton(
@@ -1057,10 +1058,10 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
             icon: const Icon(Icons.save_outlined),
           ),
         ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
+      );
+    final audioControls = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
             if (_full && _audioActive)
               Wrap(spacing: 8, children: [
                 VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.stillwater, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
@@ -1176,9 +1177,10 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                   ],
                 ),
               ),
-            if (_failed)
-              Expanded(
-                child: Center(
+      ],
+    );
+    final visual = _failed
+              ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(18),
                     child: Column(
@@ -1207,11 +1209,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                       ],
                     ),
                   ),
-                ),
-              )
-            else
-              Expanded(
-                child: Stack(
+                )
+              : Stack(
                   children: [
                     PlatformViewLink(
                       viewType: _view,
@@ -1259,9 +1258,8 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                         child: Center(child: CircularProgressIndicator()),
                       ),
                   ],
-                ),
-              ),
-            if (!_failed)
+                );
+    final guideControls = _failed ? const SizedBox.shrink() :
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * (_full ? .37 : .48)),
                 child: SingleChildScrollView(
@@ -1411,10 +1409,72 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                   ],
                   ),
                 ),
-              ),
-          ],
+              );
+    void leaveFullscreen() {
+      setState(() => _full = false);
+      unawaited(_send('presentationFullscreen', false));
+    }
+    return PopScope(
+      canPop: !_full,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _full) leaveFullscreen();
+      },
+      child: PracticeFullscreenChrome(
+        fullscreen: _full,
+        builder: (context, controlsVisible) => Scaffold(
+          body: SafeArea(
+            child: CustomMultiChildLayout(
+              delegate: _PracticeLayout(fullscreen: _full),
+              children: [
+                LayoutId(id: _PracticeSlot.visual, child: visual),
+                LayoutId(id: _PracticeSlot.top, child: PracticeChromeVisibility(
+                  visible: controlsVisible,
+                  child: Material(
+                    color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: _full ? .88 : 1),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      SizedBox(height: header.preferredSize.height, child: header),
+                      Flexible(child: SingleChildScrollView(child: audioControls)),
+                    ]),
+                  ),
+                )),
+                LayoutId(id: _PracticeSlot.bottom, child: PracticeChromeVisibility(
+                  visible: controlsVisible,
+                  child: Material(
+                    color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: _full ? .88 : 1),
+                    child: guideControls,
+                  ),
+                )),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+enum _PracticeSlot { visual, top, bottom }
+
+/// Fullscreen chrome overlays the canvas; show/hide never changes its bounds.
+class _PracticeLayout extends MultiChildLayoutDelegate {
+  _PracticeLayout({required this.fullscreen});
+  final bool fullscreen;
+
+  @override
+  void performLayout(Size size) {
+    // Bound both regions so landscape and large text cannot remove the canvas.
+    final top = layoutChild(_PracticeSlot.top,
+      BoxConstraints(maxWidth: size.width, minWidth: size.width, maxHeight: size.height * .48));
+    final bottom = layoutChild(_PracticeSlot.bottom,
+      BoxConstraints(maxWidth: size.width, minWidth: size.width, maxHeight: size.height * .45));
+    final visualHeight = fullscreen ? size.height :
+        (size.height - top.height - bottom.height).clamp(0.0, size.height).toDouble();
+    layoutChild(_PracticeSlot.visual, BoxConstraints.tight(Size(size.width, visualHeight)));
+    positionChild(_PracticeSlot.visual, Offset(0, fullscreen ? 0 : top.height));
+    positionChild(_PracticeSlot.top, Offset.zero);
+    positionChild(_PracticeSlot.bottom, Offset(0, size.height - bottom.height));
+  }
+
+  @override
+  bool shouldRelayout(covariant _PracticeLayout oldDelegate) => fullscreen != oldDelegate.fullscreen;
 }

@@ -6,10 +6,10 @@ import 'package:ocf_preview/visual_practice_help.dart';
 
 void main() {
   for (final item in [
-    ('en', 'Visual practice help', 'Optional audio', 'Close'),
-    ('es', 'Ayuda de práctica visual', 'Audio opcional', 'Cerrar'),
-    ('pt', 'Ajuda da prática visual', 'Áudio opcional', 'Fechar'),
-    ('fr', 'Aide à la pratique visuelle', 'Son facultatif', 'Fermer'),
+    ('en', 'Visual practice help', 'Optional audio', 'Close', 'Detailed 3D'),
+    ('es', 'Ayuda de práctica visual', 'Audio opcional', 'Cerrar', '3D detallado'),
+    ('pt', 'Ajuda da prática visual', 'Áudio opcional', 'Fechar', '3D detalhado'),
+    ('fr', 'Aide à la pratique visuelle', 'Son facultatif', 'Fermer', '3D détaillée'),
   ]) {
     testWidgets('Offline visual help ${item.$1} at 200% text', (tester) async {
       tester.view.physicalSize = const Size(320, 640);
@@ -36,7 +36,8 @@ void main() {
       await tester.tap(find.byKey(const Key('visual-practice-guide')));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('Stillwater 3D'), findsOneWidget);
+      expect(find.text(item.$5), findsOneWidget);
+      expect(find.textContaining('Stillwater'), findsNothing);
       final audio = find.text(item.$3);
       await tester.ensureVisible(audio);
       await tester.pumpAndSettle();
