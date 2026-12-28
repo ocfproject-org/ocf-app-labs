@@ -10,6 +10,7 @@ import 'portable_store_access.dart';
 import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
 import 'paths_foreground.dart';
+import 'practice_fullscreen_chrome.dart';
 import 'visual_energy_scene.dart';
 import 'visual_energy_scene_settings.dart';
 import 'visual_scene_cues.dart';
@@ -726,7 +727,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
       ),
       bottomNavigationBar: _loading
           ? null
-          : SafeArea(
+          : PracticeCompactBottomBar(child: SafeArea(
               top: false,
               minimum: const EdgeInsets.fromLTRB(8, 4, 8, 8),
               child: Material(
@@ -786,7 +787,7 @@ class _VisualCentersPageState extends State<VisualCentersPage>
                   ],
                 ),
               ),
-            ),
+            )),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(

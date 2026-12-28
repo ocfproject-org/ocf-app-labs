@@ -111,6 +111,52 @@ void main() {
       expect((await store.loadRebal()).purpose, RebalPurpose.healing);
     },
   );
+  testWidgets('All lightweight practice routes remain clickable above compact system navigation at 200 percent', (tester) async {
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('labs-compact-buttons-')))!;
+    addTearDown(() => root.delete(recursive: true));
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    addTearDown(tester.binding.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final (route, canvas, control) in [
+      ('Energy Ball', 'visual-practice-canvas', find.byKey(const Key('visual-reset'))),
+      ('Energy Conversion Box', 'visual-box-canvas', find.widgetWithText(OutlinedButton, 'Reset')),
+      ('REBAL circulation', 'visual-rebal-canvas', find.byTooltip('Reset')),
+      ('Seven chakra centers', 'center-canvas', find.byKey(const Key('center-next'))),
+    ]) {
+      await _mount(tester, LightweightVisualPracticeHome(root: root));
+      tester.view.physicalSize = const Size(600, 320);
+      tester.view.padding = const FakeViewPadding(right: 48, bottom: 24);
+      tester.view.viewPadding = const FakeViewPadding(right: 48, bottom: 24);
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pump();
+      final entry = find.text(route);
+      if (entry.evaluate().isEmpty) await tester.scrollUntilVisible(entry, 120);
+      await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
+      expect(entry.hitTestable(), findsOneWidget);
+      expect(tester.getRect(entry).bottom, lessThanOrEqualTo(296));
+      await tester.tap(entry.hitTestable());
+      await tester.runAsync(() async {
+        for (var i = 0; i < 100 && control.evaluate().isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(control, findsOneWidget, reason: '$route ($canvas)');
+      await tester.ensureVisible(control);
+      await tester.pumpAndSettle();
+      expect(control.hitTestable(), findsOneWidget, reason: route);
+      expect(tester.getRect(control).bottom, lessThanOrEqualTo(296), reason: route);
+      expect(tester.getRect(control).right, lessThanOrEqualTo(552), reason: route);
+      await tester.tap(control.hitTestable());
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: route);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets(
     'module selector navigates to Box; same selection survives actions and save/reopen',
     (tester) async {

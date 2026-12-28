@@ -813,7 +813,9 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
           ),
         ),
       ),
-      body: ListView(
+      body: SafeArea(
+        top: false,
+        child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
@@ -1037,6 +1039,7 @@ class _EnergyBarAudioSettingsState extends State<EnergyBarAudioSettings> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

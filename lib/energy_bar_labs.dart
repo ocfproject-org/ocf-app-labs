@@ -635,8 +635,13 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
         ],
       ),
       body: SafeArea(
-        child: Column(
+        child: LayoutBuilder(builder: (context, constraints) => Column(
           children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight * .65),
+              child: SingleChildScrollView(
+                key: const Key('energy-bar-top-controls'),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (!_full) Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
@@ -767,6 +772,9 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                   IconButton(tooltip: t('Restart','Reiniciar','Reiniciar','Recommencer'), icon: const Icon(Icons.restart_alt), onPressed: () => _seek(0)),
                 ]),
               ]),
+                ]),
+              ),
+            ),
             if (_simple)
               Expanded(
                 child: ListView(
@@ -922,7 +930,7 @@ class _EnergyBarLabsPageState extends State<EnergyBarLabsPage>
                 ),
               ),
           ],
-        ),
+        )),
       ),
     );
   }
