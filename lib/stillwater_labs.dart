@@ -720,6 +720,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   Future<void> _openLightweight() async {
+    if (!_canUseChrome) return;
     final builder = widget.lightweightBuilder;
     if (builder == null) {
       Navigator.of(context).pop();
@@ -842,6 +843,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   void _toggleImage() {
+    if (!_canUseChrome) return;
     if (!_ready) return;
     if (!_hidden && _running) _pause();
     setState(() => _hidden = !_hidden);
@@ -983,6 +985,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
   }
 
   Future<void> _save() async {
+    if (!_canUseChrome) return;
     if (_guided || !_ready) return;
     setState(() {
       _saving = true;
@@ -1025,6 +1028,12 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
     String t(String en, String es, String pt, String fr) =>
         base.t(en, es, pt, fr);
     final header = AppBar(
+        automaticallyImplyLeading: false,
+        leading: ModalRoute.of(context)?.canPop == true ? BackButton(
+          onPressed: () {
+            if (_canUseChrome) Navigator.maybePop(context);
+          },
+        ) : null,
         title: Text(_guided ? stillwaterGuideName(context, _guide) :
             pacingCopy(context, 'Detailed 3D', '3D detallado', '3D detalhado', '3D détaillée', '精细 3D')),
         actions: [
@@ -1073,7 +1082,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
       children: [
             if (_full && _audioActive)
               Wrap(spacing: 8, children: [
-                VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.stillwater, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
+                VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.stillwater, canInteract: () => _canUseChrome, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
                 FilledButton(onPressed: _toggleAudio, child: Text(_audioState == PlaybackState.playing ? t('Pause','Pausa','Pausa','Pause') : t('Resume / replay','Reanudar / repetir','Retomar / repetir','Reprendre / rejouer'))),
                 OutlinedButton(onPressed: _stopAudio, child: Text(t('Stop audio','Detener audio','Parar áudio','Arrêter le son'))),
               ]),
@@ -1124,7 +1133,7 @@ class _StillwaterLabsPageState extends State<StillwaterLabsPage>
                             ),
                           ),
                         if (_audioActive) ...[
-                          VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.stillwater, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
+                          VisualAudioVolumeButton(access: widget.audio!, settings: _audioSettings, scene: VisualAudioScene.stillwater, canInteract: () => _canUseChrome, onSaved: (value) { if (mounted) setState(() => _audioSettings = value); }),
                           FilledButton(
                             key: const Key('stillwater-audio-pause-resume'),
                             onPressed: _toggleAudio,

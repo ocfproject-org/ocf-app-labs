@@ -331,6 +331,55 @@ void main() {
     }, skip: Platform.environment['OCF_VISUAL_MIX_PACED_NULL'] != '1');
   }
 
+  testWidgets('live mix rejects stale fullscreen gain and dialog callbacks', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('visual-mix-action-gate-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final engine = NativeEngine(independent: true);
+    addTearDown(engine.dispose);
+    var allowed = false;
+    var master = .6;
+    var saves = 0;
+    final access = EnergyBarAudioAccess(
+      library: ManagedLibrary(dir), engine: engine, acceptedTakeKeys: {},
+      start: (_, _, _) async => false, changed: () {}, resume: () async {},
+      focusPicker: (_) => const SizedBox(), masterVolume: () => master,
+      setMasterVolume: (value) => master = value,
+    );
+    await tester.pumpWidget(host(Scaffold(body: VisualAudioVolumeButton(
+      access: access, settings: const EnergyBarAudioPreferences(),
+      scene: VisualAudioScene.stillwater,
+      canInteract: () => allowed, onSaved: (_) => saves++,
+    ))));
+    final slider = find.byKey(const Key('visual-audio-master-inline'));
+    final button = find.byKey(const Key('visual-audio-volume'));
+    // Deliberately bypass widget hit-testing, as native Android replay can.
+    tester.widget<LevelSlider>(slider).onChanged!(.2);
+    tester.widget<OutlinedButton>(button).onPressed!();
+    await tester.pump();
+    expect(master, .6);
+    expect(saves, 0);
+    expect(find.byType(AlertDialog), findsNothing);
+    allowed = true;
+    await tester.runAsync(() async {
+      tester.widget<LevelSlider>(slider).onChanged!(.8);
+      await tester.pump();
+      final deadline = Stopwatch()..start();
+      final store = EnergyBarAudioStore(dir, scene: VisualAudioScene.stillwater);
+      while ((await store.load()).masterGain != .8 &&
+          deadline.elapsed < const Duration(seconds: 2)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect((await store.load()).masterGain, .8);
+    });
+    expect(master, .8);
+    expect(saves, 1);
+    await tap(tester, button);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Individual audio levels'), findsOneWidget);
+    await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextButton)));
+    await tester.pumpWidget(const SizedBox());
+  }, skip: Platform.environment['OCF_VISUAL_MIX_PACED_NULL'] != '1');
+
   testWidgets(
     'Actual lesson audio settings route: distinct source library, existing presets, file, live mix, persisted gains and unchanged clock',
     (tester) async {

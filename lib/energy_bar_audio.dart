@@ -368,11 +368,14 @@ class VisualAudioVolumeButton extends StatefulWidget {
     required this.settings,
     required this.scene,
     required this.onSaved,
+    this.canInteract,
   });
   final EnergyBarAudioAccess access;
   final EnergyBarAudioPreferences settings;
   final VisualAudioScene scene;
   final ValueChanged<EnergyBarAudioPreferences> onSaved;
+  // A fullscreen host can reject late native callbacks from its reveal tap.
+  final bool Function()? canInteract;
 
   @override
   State<VisualAudioVolumeButton> createState() =>
@@ -386,6 +389,7 @@ class _VisualAudioVolumeButtonState extends State<VisualAudioVolumeButton> {
   EnergyBarAudioAccess get access => widget.access;
   EnergyBarAudioPreferences get settings => widget.settings;
   VisualAudioScene get scene => widget.scene;
+  bool get _canInteract => widget.canInteract?.call() ?? true;
 
   void _save(EnergyBarAudioPreferences selected) {
     widget.onSaved(selected);
@@ -445,6 +449,7 @@ class _VisualAudioVolumeButtonState extends State<VisualAudioVolumeButton> {
             label: copy.playerVolume,
             value: volume,
             onChanged: (gain) {
+              if (!_canInteract) return;
               access.setMasterVolume(gain);
               setState(() {});
               _save(settings.withGain(3, gain));
@@ -455,6 +460,7 @@ class _VisualAudioVolumeButtonState extends State<VisualAudioVolumeButton> {
             icon: const Icon(Icons.tune),
             label: Text(title),
             onPressed: () async {
+              if (!_canInteract) return;
               var volume = access.masterVolume();
               var selected = settings;
               bool error = false;
@@ -478,6 +484,7 @@ class _VisualAudioVolumeButtonState extends State<VisualAudioVolumeButton> {
                           onChanged: !hasSource
                               ? null
                               : (gain) {
+                                  if (!_canInteract) return;
                                   try {
                                     final state = access.engine.state;
                                     if (state == PlaybackState.playing ||
@@ -510,6 +517,7 @@ class _VisualAudioVolumeButtonState extends State<VisualAudioVolumeButton> {
                             label: copy.playerVolume,
                             value: volume,
                             onChanged: (value) {
+                              if (!_canInteract) return;
                               access.setMasterVolume(value);
                               setState(() {
                                 volume = value;
