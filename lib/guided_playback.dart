@@ -32,7 +32,7 @@ class GuidedBlockCue {
   /// freezes the illustration's turn while its extent draws inward.
   double recordingMotionAt(double seconds) => switch (recordingPhase) {
     'circulate' => seconds,
-    'optional-withdraw' => startFrame / timelineRate,
+    'optional-withdraw' || 'optional-withdrawn' || 'optional-hold' => startFrame / timelineRate,
     _ => 0.0,
   };
   // Convert the individually reviewed phase to the reusable visual sample;
@@ -49,7 +49,8 @@ class GuidedBlockCue {
           (EnergyBallCycle.retainStartMs - EnergyBallCycle.expandStartMs)).round(),
       'optional-expand' => (EnergyBallCycle.expandStartMs + p *
           (EnergyBallCycle.retainStartMs - EnergyBallCycle.expandStartMs)).round(),
-      'circulate' => EnergyBallCycle.retainStartMs,
+      'circulate' || 'optional-hold' => EnergyBallCycle.retainStartMs,
+      'optional-withdrawn' => EnergyBallCycle.withdrawnStartMs,
       'optional-withdraw' => (EnergyBallCycle.withdrawStartMs + p *
           (EnergyBallCycle.withdrawnStartMs - EnergyBallCycle.withdrawStartMs)).round(),
       _ => 0,
@@ -71,15 +72,40 @@ class GuidedPlaybackPlan {
   static GuidedPlaybackPlan fromRecording(VerifiedRecordingVisualCues record) {
     final cues = <GuidedBlockCue>[
       for (final c in record.cues)
-        if (c.scene == RecordingVisualScene.energyBall || c.scene == RecordingVisualScene.conversionBox)
-          GuidedBlockCue(c.scene == RecordingVisualScene.energyBall ? 'part.energy-ball' : 'part.preparation',
+        if (_recordingSlot(c.scene) case final slot?)
+          GuidedBlockCue(slot,
             c.startMs * timelineRate ~/ 1000, c.endMs * timelineRate ~/ 1000,
             recordingPhase: c.phase),
     ];
     return GuidedPlaybackPlan._(List.unmodifiable(cues), record.durationMs * timelineRate ~/ 1000, recording: record);
   }
+  static String? _recordingSlot(RecordingVisualScene scene) => switch (scene) {
+    RecordingVisualScene.settle => 'part.body-comfort',
+    RecordingVisualScene.conversionBox => 'part.preparation',
+    RecordingVisualScene.relaxation => 'part.relaxation',
+    RecordingVisualScene.resonantTuning => 'part.resonant-tuning',
+    RecordingVisualScene.energyBall => 'part.energy-ball',
+    RecordingVisualScene.focusTen => 'part.focus-ten',
+    _ => null, // no unverified renderer or inferred stages
+  };
   final List<GuidedBlockCue> cues;
   final int totalFrames;
+
+  /// Optional, explicitly illustrative visual-only sequence using the user's
+  /// existing Paths duration and weights. It is never part of a recording map.
+  static GuidedPlaybackPlan illustrativePreparation(PathsMap map) {
+    final total = (map.duration * timelineRate).round();
+    final weight = map.weights.fold<int>(0, (a,b) => a+b);
+    var cumulative = 0, start = 0;
+    final cues = <GuidedBlockCue>[];
+    for (final (index, slot) in pathsPrepSlots.indexed) {
+      cumulative += map.weights[index];
+      final end = total * cumulative ~/ weight;
+      if (end > start) cues.add(GuidedBlockCue(slot,start,end));
+      start = end;
+    }
+    return GuidedPlaybackPlan._(List.unmodifiable(cues),total,unmapped:true);
+  }
 
   static GuidedPlaybackPlan? fromTimeline(
     SessionTimeline timeline,
@@ -131,13 +157,23 @@ class GuidedPlaybackPlan {
 }
 
 typedef GuidedTransport = ({double seconds, bool active, bool playing});
-enum GuidedSceneChoice { automatic, stars, nebula, lightTunnel }
+enum GuidedSceneChoice { automatic, stars, nebula, lightTunnel, preparation }
 String guidedSceneLabel(BuildContext c, GuidedSceneChoice choice) => switch (choice) {
   GuidedSceneChoice.automatic => pacingCopy(c, 'Auto', 'Auto', 'Auto', 'Auto', '自动'),
   GuidedSceneChoice.stars => pacingCopy(c, 'Star field', 'Campo estelar', 'Campo estelar', 'Champ étoilé', '星空'),
   GuidedSceneChoice.nebula => pacingCopy(c, 'Nebula', 'Nebulosa', 'Nebulosa', 'Nébuleuse', '星云'),
   GuidedSceneChoice.lightTunnel => pacingCopy(c, 'Light tunnel', 'Túnel de luz', 'Túnel de luz', 'Tunnel de lumière', '光之隧道'),
+  GuidedSceneChoice.preparation => pacingCopy(c, 'Preparation illustration', 'Ilustración de preparación', 'Ilustração de preparação', 'Illustration de préparation', '准备示意'),
 };
+
+/// Illustrative progression over an explicitly timed custom box block.
+/// These weights are visual-only and never presented as narration cues.
+({String phase, double progress}) illustrativeBoxPhase(double fraction) {
+  final p = fraction.clamp(0.0,1.0);
+  if (p < .2) return (phase:'open',progress:p/.2);
+  if (p < .75) return (phase:'place',progress:(p-.2)/.55);
+  return (phase:'close',progress:(p-.75)/.25);
+}
 
 /// The practice clock remains authoritative. Animate only between successive
 /// transport samples. Seeks, pausing and reduced motion take effect at once.
@@ -240,6 +276,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
   GuidedTransport _transport = (seconds: 0, active: false, playing: false);
   bool _full = false, _visible = true, _preferLightweight = false, _preferRebal = false;
   late GuidedSceneChoice _choice = widget.initialChoice;
+  double? _manualOrigin;
   @override
   void initState() {
     super.initState();
@@ -267,7 +304,12 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
     try { next = widget.readTransport(); } catch (_) {
       next = (seconds: 0, active: false, playing: false);
     }
-    if (next != _transport) setState(() => _transport = next);
+    if (next != _transport) setState(() {
+      _transport = next;
+      if (_choice == GuidedSceneChoice.preparation && _manualOrigin == null && next.active) {
+        _manualOrigin = next.seconds;
+      }
+    });
   }
 
   @override
@@ -294,11 +336,18 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
   Widget build(BuildContext context) {
     final map = _paths;
     final auto = _choice == GuidedSceneChoice.automatic;
-    final cue = _transport.active && auto ? widget.plan.at(_transport.seconds) : null;
+    final manual = _choice == GuidedSceneChoice.preparation;
+    final visualSeconds = manual
+        ? (_transport.seconds - (_manualOrigin ?? _transport.seconds)).clamp(0.0,86400.0).toDouble()
+        : _transport.seconds;
+    final manualPlan = manual ? GuidedPlaybackPlan.illustrativePreparation(map ?? PathsMap()) : null;
+    final cue = !_transport.active ? null : auto ? widget.plan.at(visualSeconds) : manualPlan?.at(visualSeconds);
     final cosmic = _transport.active && cue == null;
-    final cosmicScene = auto ? GuidedSceneChoice.stars : _choice;
+    final cosmicScene = auto || manual ? GuidedSceneChoice.stars : _choice;
     final next = auto && cosmic ? widget.plan.nextAfter(_transport.seconds) : null;
-    final ambientLabel = auto && widget.plan.recording != null && next != null
+    final ambientLabel = manual
+        ? pacingCopy(context, 'Preparation illustration · not synchronized to narration', 'Ilustración de preparación · no sincronizada con la narración', 'Ilustração de preparação · não sincronizada com a narração', 'Illustration de préparation · non synchronisée à la narration', '准备示意 · 未与旁白同步')
+        : auto && widget.plan.recording != null && next != null
         ? pacingCopy(context, 'Ambient visual · next verified cue', 'Visual ambiental · próxima señal verificada', 'Visual ambiente · próximo sinal verificado', 'Visuel ambiant · prochain repère vérifié', '环境画面 · 下一个已验证提示') + ' ${_clock(next.startFrame / timelineRate)}'
         : pacingCopy(context, 'Ambient visual · not synchronized to narration', 'Visual ambiental · no sincronizado con la narración', 'Visual ambiente · não sincronizado com a narração', 'Visuel ambiant · non synchronisé à la narration', '环境画面 · 未与旁白同步');
     final slot = cue?.slot;
@@ -308,11 +357,12 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
         (widget.testNativeOverride || (Platform.isAndroid && stillwaterLabsBuild));
     final nativeForeground = canNative && !_preferLightweight;
     final background = !nativeForeground && slot != null && map != null && !map.off(slot);
+    final prepForeground = slot != null && PreparationArtPainter.supports(slot);
     final running = _visible && _transport.active && _transport.playing;
     final reduced = MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.reduceMotionOf(context) || (map?.reduced ?? false);
     final phase = cue == null ? 0.0 :
-        (_transport.seconds - cue.startFrame / timelineRate).clamp(0.0, 86400.0).toDouble();
+        (visualSeconds - cue.startFrame / timelineRate).clamp(0.0, 86400.0).toDouble();
     final duration = cue == null ? 0.0 : (cue.endFrame - cue.startFrame) / timelineRate;
     final ballReduced = reduced || !_ball.motion || (_preferRebal && !_rebal.motion);
     final recordingPhase = cue?.recordingPhase;
@@ -325,12 +375,19 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
       cyclePosition,
       reducedMotion: ballReduced,
     );
+    // User-authored timed block has an illustrative three-part movement,
+    // not a narration timestamp. Verified recordings use their exact phases.
+    final boxVisual = box ? recordingPhase == null
+        ? illustrativeBoxPhase(cue!.fractionAt(visualSeconds))
+        : (phase: recordingPhase, progress: cue!.fractionAt(visualSeconds))
+        : null;
+    final prepTime = recordingPhase == 'hold' ? duration : phase;
     Widget lightweight(bool transparent) => box
         ? GuidedBlockBox(preferences: _box, transparentBackground: transparent,
-            stage: switch (recordingPhase) {
+            stage: switch (boxVisual!.phase) {
               'open' => BoxStage.opened, 'place' => BoxStage.placed,
               'close' => BoxStage.closed, _ => BoxStage.ready,
-            }, progress: recordingPhase == null ? 0 : cue!.fractionAt(_transport.seconds))
+            }, progress: boxVisual.progress)
         : Stack(
           fit: StackFit.expand,
           children: [
@@ -377,16 +434,16 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                         running: running,
                         forceLightweight: widget.forceLightweight,
                       ),
-                    if (background && PreparationArtPainter.supports(slot))
+                    if (prepForeground)
                       IgnorePointer(
                         child: _SampledVisual(
                           key: ValueKey('guided-prep-$slot'),
-                          seconds: reduced ? 0 : phase,
-                          running: running && !reduced,
+                          seconds: reduced ? 0 : prepTime,
+                          running: running && !reduced && recordingPhase != 'hold',
                           builder: (time) => CustomPaint(
                             painter: PreparationArtPainter(
                               slot: slot, seconds: time, duration: duration,
-                              reduced: reduced, transparent: true,
+                              reduced: reduced, transparent: background,
                             ),
                             child: const SizedBox.expand(),
                           ),
@@ -405,13 +462,13 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                             (field && ballReduced) ||
                             (box && !_box.motion),
                         cyclePositionMs: recordingPhase == null || box ? null : cyclePosition,
-                        recordingBoxPhase: box ? recordingPhase : null,
-                        recordingBoxProgress: box && recordingPhase != null ? cue!.fractionAt(_transport.seconds) : 0,
+                        recordingBoxPhase: boxVisual?.phase,
+                        recordingBoxProgress: boxVisual?.progress ?? 0,
                         fallback: lightweight(false),
                       ),
                     if ((field || box) && !nativeForeground)
                       lightweight(background),
-                    if (!_transport.active || (map != null && !background && slot != null && slot != 'part.energy-ball' && slot != 'part.preparation'))
+                    if (!_transport.active || (map != null && !background && !prepForeground && slot != null && slot != 'part.energy-ball' && slot != 'part.preparation'))
                       Center(child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Text(
@@ -426,7 +483,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                           textAlign: TextAlign.center,
                         ),
                       )),
-                    if (_full && cosmic)
+                    if (_full && (cosmic || manual))
                       Positioned(left: 8 + practiceOverlayInsets(context).left,
                         bottom: 8 + practiceOverlayInsets(context).bottom,
                         right: 8 + practiceOverlayInsets(context).right,
@@ -460,13 +517,13 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                       children: [
                         if (slot != null)
                           Text(pathsCopy(context, slot), key: const Key('guided-current-block'), style: Theme.of(context).textTheme.titleMedium),
-                        if (cosmic)
+                        if (manual || cosmic)
                           Text(ambientLabel, key: const Key('guided-no-cue'))
                         else if (widget.plan.recording != null)
                           Text(pacingCopy(context, 'Recording synchronized · verified narration cues', 'Grabación sincronizada · señales verificadas', 'Gravação sincronizada · sinais verificados', 'Enregistrement synchronisé · repères vérifiés', '录音同步 · 已验证旁白提示'))
                         else Text(pacingCopy(context, 'Block synchronized · narration phase timing unavailable', 'Sincronizado por bloque · ritmo de narración no disponible', 'Sincronizado por bloco · ritmo da narração indisponível', 'Synchronisé par bloc · repères de narration indisponibles', '区块同步 · 无旁白阶段时序')),
-                        if (box && recordingPhase != null)
-                          Text(switch (recordingPhase) {
+                        if (boxVisual != null)
+                          Text(switch (boxVisual.phase) {
                             'open' => pacingCopy(context, 'Open the box', 'Abre la caja', 'Abra a caixa', 'Ouvrez la boîte', '打开盒子'),
                             'place' => pacingCopy(context, 'Place concerns inside', 'Coloca tus preocupaciones', 'Coloque as preocupações', 'Déposez vos préoccupations', '放入烦恼'),
                             'close' => pacingCopy(context, 'Close the box', 'Cierra la caja', 'Feche a caixa', 'Fermez la boîte', '关闭盒子'),
@@ -516,10 +573,19 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                               label: Text(guidedSceneLabel(context, choice)),
                               selected: _choice == choice,
                               onSelected: (_) {
-                                setState(() => _choice = choice);
+                                setState(() {
+                                  _choice = choice;
+                                  _manualOrigin = choice == GuidedSceneChoice.preparation ? _transport.seconds : null;
+                                });
                                 widget.onChoice?.call(choice);
                               }),
                         ]),
+                        if (manual)
+                          TextButton(
+                            key: const Key('guided-restart-preparation'),
+                            onPressed: () => setState(() => _manualOrigin = _transport.seconds),
+                            child: Text(pacingCopy(context, 'Restart illustration', 'Reiniciar ilustración', 'Reiniciar ilustração', 'Recommencer l’illustration', '重新开始示意')),
+                          ),
                         Text('${_clock(_transport.seconds)} / ${_clock(widget.plan.totalFrames / timelineRate)}'),
                         if (_transport.active && widget.onToggle != null)
                           OutlinedButton(

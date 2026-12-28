@@ -8,6 +8,8 @@ import 'package:ocf_preview/official_focus_beds.dart';
 import 'package:ocf_preview/session_pack.dart';
 import 'package:ocf_preview/template_preparation.dart';
 import 'package:ocf_preview/timeline.dart';
+import 'package:ocf_preview/guided_playback.dart';
+import 'package:ocf_preview/guided_visual_slots.dart';
 
 int frames(num seconds) => timelineFramesForSeconds(seconds.toDouble());
 
@@ -615,6 +617,15 @@ void main() {
     final imported = PackRecipe.decode(pack.encode());
     expect(imported.timeline!.toJson(), result.timeline.toJson());
     expect(imported.timeline!.resolveDurations(media), result.durations);
+    final visual = GuidedPlaybackPlan.fromTimeline(result.timeline,result.durations,result.stopFrame)!;
+    expect(visual.cues.take(6).map((c)=>c.slot), [
+      'part.body-comfort','part.preparation','part.relaxation','part.resonant-tuning','part.energy-ball','part.focus-ten'
+    ]);
+    expect(visual.at(180)!.slot,'focus.10');
+    if(persistGuidedVisualMetadata) {
+      final restoredVisual=GuidedPlaybackPlan.fromTimeline(imported.timeline!,result.durations,result.stopFrame)!;
+      expect(restoredVisual.cues.map((c)=>(c.slot,c.startFrame,c.endFrame)),visual.cues.map((c)=>(c.slot,c.startFrame,c.endFrame)));
+    }
     expect(result.playbackRecipe(includedMedia: {narration.key}).included, {
       narration.key,
     });

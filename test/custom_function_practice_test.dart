@@ -9,6 +9,8 @@ import 'package:ocf_preview/custom_function_practice.dart';
 import 'package:ocf_preview/custom_function_recipe.dart';
 import 'package:ocf_preview/custom_function_starter.dart';
 import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/guided_playback.dart';
+import 'package:ocf_preview/guided_visual_slots.dart';
 import 'package:ocf_preview/personal_assembly.dart';
 import 'package:ocf_preview/personal_plan.dart';
 import 'package:ocf_preview/personal_takes.dart';
@@ -177,6 +179,13 @@ void main() {
     final reopened = SessionTimeline.fromJson(timeline.toJson());
     expect(reopened.practicedFunctionId, isNull);
     expect(reopened.sources, timeline.sources);
+    final durations = timeline.resolveDurations(independent.media);
+    final plan = GuidedPlaybackPlan.fromTimeline(timeline,durations,0)!;
+    expect(plan.cues.map((c)=>c.slot), containsAll(['part.body-comfort','part.preparation','part.relaxation','part.focus-ten']));
+    if(persistGuidedVisualMetadata) {
+      final restoredPlan = GuidedPlaybackPlan.fromTimeline(reopened,durations,0)!;
+      expect(restoredPlan.cues.map((c)=>(c.slot,c.startFrame,c.endFrame)), plan.cues.map((c)=>(c.slot,c.startFrame,c.endFrame)));
+    }
     expect(await File('${root.path}/session-timeline.json').exists(), isFalse);
     final short = await assemble(CustomFunctionEnding.wakingWithoutSleep);
     expect(short.timeline.blocks.any((b) => b.focusLevel == 20), isFalse);

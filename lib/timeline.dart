@@ -379,7 +379,7 @@ class SessionSegment {
         data.containsKey('sweepToNext') && data['sweepToNext'] is! bool) {
       throw const FormatException('This segment has invalid loop settings.');
     }
-    return SessionSegment(
+    final segment = SessionSegment(
       title: _title(data['title']),
       bedKey: data['bed'] == null ? null : _source(data['bed']),
       loopBed: data['loopBed'] as bool,
@@ -414,6 +414,16 @@ class SessionSegment {
           ? _frames(data['exitSignalFrames'], min: timelineRate)
           : null,
     );
+    if (!persistGuidedVisualMetadata) return segment;
+    final prep = data['visualPreparation'];
+    final slot = GuidedPreparationSlot.values.where((slot) => slot.name == prep).firstOrNull;
+    final visualFocus = data['visualFocusLevel'];
+    if (prep != null && slot == null ||
+        visualFocus != null && (visualFocus is! int || visualFocus < 1 || visualFocus > 49 ||
+            segment.focusLevel != null && segment.focusLevel != visualFocus)) {
+      throw const FormatException('Invalid visual block identity.');
+    }
+    return withGuidedFocusLevel(withGuidedPreparationSlot(segment, slot), visualFocus as int?);
   }
 
   Map<String, Object?> toJson() => {
@@ -429,6 +439,10 @@ class SessionSegment {
     'fixedFrames': fixedFrames,
     'tailFrames': tailFrames,
     if (focusLevel != null) 'focusLevel': focusLevel,
+    if (persistGuidedVisualMetadata && guidedPreparationSlot(this) != null)
+      'visualPreparation': guidedPreparationSlot(this)!.name,
+    if (persistGuidedVisualMetadata && guidedFocusLevel(this) != null)
+      'visualFocusLevel': guidedFocusLevel(this)!,
     if (sweepToNext) 'sweepToNext': true,
     if (userSweepDirection != null)
       'userSweepDirection': userSweepDirection!.name,

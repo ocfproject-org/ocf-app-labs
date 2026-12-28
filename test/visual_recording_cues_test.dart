@@ -8,6 +8,7 @@ import 'package:ocf_preview/energy_ball_cycle.dart';
 import 'package:ocf_preview/guided_native_practice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/visual_recording_cues.dart';
+import 'package:ocf_preview/reviewed_preparation_cues.dart';
 
 void main() {
   final a = 'a' * 64, b = 'b' * 64, c = 'c' * 64, d = 'd' * 64;
@@ -38,9 +39,11 @@ void main() {
     final receipt = sha256.convert(File('docs/visual-recording-energy-ball-receipt.json').readAsBytesSync()).toString();
     for (final fmt in OfficialRecordingFormat.values) {
       final record = reviewedRecordingCuesFor(offer, fmt)!;
-      expect(record.sourceCueReceiptSha, receipt);
+      final legacy = reviewedRecordingVisualCueRecords.map(VerifiedRecordingVisualCues.decodeReviewed).singleWhere((r) => r.assetId == record.assetId);
+      expect(legacy.sourceCueReceiptSha, receipt);
       final reviewed = jsonDecode(File('docs/visual-recording-energy-ball-receipt.json').readAsStringSync());
-      expect(record.cues.map((c) => {'scene':c.scene.name,'phase':c.phase,'startMs':c.startMs,'endMs':c.endMs}).toList(), reviewed['rows']);
+      expect(legacy.cues.map((c) => {'scene':c.scene.name,'phase':c.phase,'startMs':c.startMs,'endMs':c.endMs}).toList(), reviewed['rows']);
+      expect(record.sourceCueReceiptSha, reviewedPreparationCueReceiptSha);
       expect(record.assetId, offer.encoding(fmt)!.assetId);
       expect(record.assetSha, offer.encoding(fmt)!.sha);
       expect(record.durationMs, fmt == OfficialRecordingFormat.flac ? 2198537 : 2198570);
@@ -57,11 +60,17 @@ void main() {
       expect(plan.at(757.309)!.recordingPhase, 'circulate');
       expect(plan.at(978)!.recordingPhase, 'optional-withdraw');
       expect(plan.at(978)!.ballPosition(978), greaterThan(EnergyBallCycle.withdrawStartMs));
-      expect(plan.at(989), isNull);
+      expect(plan.at(989)!.recordingPhase, 'optional-hold');
+      expect(plan.at(989)!.ballPosition(989), EnergyBallCycle.retainStartMs);
+      expect(plan.at(1232)!.recordingPhase, 'circulate');
+      expect(plan.at(1236)!.recordingPhase, 'entry');
+      expect(plan.at(155)!.slot, 'part.relaxation');
+      expect(plan.at(500)!.slot, 'part.resonant-tuning');
+      expect(plan.at(1400), isNull);
       expect(plan.at(678.519)!.recordingPhase, 'heart'); // backwards seek
       expect(plan.at(2200), isNull);
     }
-    expect(reviewedRecordingCuesFor(offers.firstWhere((o) => o.functionId != 'OCF-EXP-007'), OfficialRecordingFormat.mp3), isNull);
+    expect(reviewedRecordingCuesFor(offers.firstWhere((o) => o.functionId != 'OCF-EXP-007'), OfficialRecordingFormat.mp3), isNotNull);
     final proofChanged = OfficialAudio.fromJson({...offer.toJson(), 'sha256': 'a' * 64});
     expect(reviewedRecordingCuesFor(proofChanged, OfficialRecordingFormat.mp3), isNull);
     for (final count in [1, 4, 12]) {
@@ -70,6 +79,30 @@ void main() {
       expect(guidedRecordingBoxPosition('place', 1, count), guidedRecordingBoxPosition('close', 0, count));
       expect(guidedRecordingBoxPosition('close', 1, count), 1);
     }
+  });
+  test('all 178 catalog sessions bind both independent encodings to exact preparation receipt', () {
+    final file = File('docs/visual-recording-preparation-receipt.json');
+    expect(sha256.convert(file.readAsBytesSync()).toString(), reviewedPreparationCueReceiptSha);
+    final rows = (jsonDecode(file.readAsStringSync())['sessions'] as List).cast<Map<String,dynamic>>();
+    expect(rows, hasLength(178));
+    final byAsset = { for(final row in rows) for(final asset in (row['assets'] as List)) asset[0]: row };
+    final offers = OfficialAudio.browse(File('assets/catalog/catalog.json').readAsBytesSync());
+    var n=0;
+    for(final offer in offers) {
+      for(final format in OfficialRecordingFormat.values) {
+        final encoding = offer.encoding(format);
+        if (encoding == null) continue;
+        final row = byAsset[encoding.assetId];
+        if (row == null) continue;
+        final record = reviewedRecordingCuesFor(offer, format)!;
+        expect(record.cues.map((c) => {'scene':c.scene.name,'phase':c.phase,'startMs':c.startMs,'endMs':c.endMs}).toList(), row['cues']);
+        final scenes=record.cues.map((c)=>c.scene).toSet();
+        expect(scenes, containsAll([RecordingVisualScene.settle,RecordingVisualScene.conversionBox,RecordingVisualScene.relaxation,RecordingVisualScene.focusTen]));
+        if(row['specialEnergyBallReview'] != true) expect(scenes, isNot(contains(RecordingVisualScene.resonantTuning)));
+        n++;
+      }
+    }
+    expect(n,356);
   });
   test('reject unbound, out-of-range, unknown or overlapping positions', () {
     for (final bad in [

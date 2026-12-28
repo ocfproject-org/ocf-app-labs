@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/guided_playback.dart';
+import 'package:ocf_preview/official.dart';
+import 'package:ocf_preview/preparation_art.dart';
 import 'package:ocf_preview/visual_recording_cues.dart';
 import 'package:ocf_preview/visual_practice_labs.dart';
 import 'package:ocf_preview/visual_practice_modules.dart';
@@ -38,7 +40,7 @@ void main() {
     expect(guidedPreparationSlot(prep), GuidedPreparationSlot.energyBall);
     expect(guidedPreparationSlot(prep.rename('Changed entirely')), GuidedPreparationSlot.energyBall);
     expect(guidedPreparationSlot(prep.withLevels()), GuidedPreparationSlot.energyBall);
-    expect(guidedPreparationSlot(SessionSegment.fromJson(prep.toJson())), isNull);
+    expect(guidedPreparationSlot(SessionSegment.fromJson(prep.toJson())), persistGuidedVisualMetadata ? GuidedPreparationSlot.energyBall : null);
     final timeline = SessionTimeline(title: 'Test', blocks: [
       typedPrep(PreparationPart.box, 5), prep, unknown(5), hold(15, 10), hold(21, 20),
     ]);
@@ -56,6 +58,17 @@ void main() {
     expect(plan.at(35), isNull);
     expect(plan.at(5)?.slot, 'part.energy-ball');
     expect(plan.at(double.nan), isNull);
+    // Actual editable durations and order, not catalog recording timestamps.
+    final revised = SessionTimeline(title:'Reordered',blocks:[
+      typedPrep(PreparationPart.energyBall,32), unknown(3),
+      typedPrep(PreparationPart.box,7).rename('Renamed box'), hold(15,18),
+    ]);
+    final rebuilt=GuidedPlaybackPlan.fromTimeline(revised,revised.resolveDurations({}),0)!;
+    expect(rebuilt.at(31.999)?.slot,'part.energy-ball');
+    expect(rebuilt.at(32),isNull);
+    expect(rebuilt.at(35)?.slot,'part.preparation');
+    expect(rebuilt.at(42)?.slot,'focus.15');
+    expect(rebuilt.at(40)?.slot,'part.preparation'); // seek back after reorder
     final customHold = withGuidedFocusLevel(unknown(10), 49);
     expect(GuidedPlaybackPlan.fromTimeline(SessionTimeline(title: 'Local explicit hold', blocks: [customHold]), [10 * timelineRate], 0)!.at(0)?.slot, 'focus.49');
     expect(guidedFocusLevel(customHold.withLevels()), 49);
@@ -204,6 +217,49 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('actual Preparation Learning regular recording renderer and explicit unsynced fallback', (tester) async {
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('guided-preparation-actual-')))!;
+    addTearDown(() => root.delete(recursive:true));
+    final offer=OfficialAudio.browse(File('assets/catalog/catalog.json').readAsBytesSync()).firstWhere((o)=>o.isPreparation && o.edition=='0.3.0');
+    final plan=GuidedPlaybackPlan.fromRecording(reviewedRecordingCuesFor(offer,OfficialRecordingFormat.mp3)!);
+    GuidedTransport clock=(seconds:0,active:true,playing:false);
+    int toggles=0;
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaterialApp(home:GuidedPlaybackPage(root:root,plan:plan,
+        forceLightweight:true,readTransport:()=>clock,onToggle:()=>toggles++)));
+      await Future<void>.delayed(const Duration(milliseconds:120));
+    });
+    await tester.pump();
+    Future<void> tick(double second) async {
+      clock=(seconds:second,active:true,playing:false);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds:180)));
+      await tester.pump();
+    }
+    for(final slot in ['part.body-comfort','part.preparation','part.relaxation','part.focus-ten']) {
+      final cue=plan.cues.firstWhere((c)=>c.slot==slot);
+      await tick((cue.startFrame+cue.endFrame)/2/timelineRate);
+      if(slot=='part.preparation') {
+        expect(find.byType(GuidedBlockBox),findsOneWidget);
+      } else {
+        final painters=tester.widgetList<CustomPaint>(find.byType(CustomPaint)).map((w)=>w.painter).whereType<PreparationArtPainter>();
+        expect(painters.single.slot,slot);
+      }
+      expect(find.text('Recording synchronized · verified narration cues'),findsOneWidget);
+    }
+    final prep=plan.cues.first;
+    await tick((prep.startFrame+prep.endFrame)/2/timelineRate);
+    expect(find.byKey(const ValueKey('guided-prep-part.body-comfort')),findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('guided-scene-preparation')));
+    await tester.tap(find.byKey(const Key('guided-scene-preparation')));
+    await tester.pump();
+    expect(find.text('Preparation illustration · not synchronized to narration'),findsOneWidget);
+    expect(find.text('Recording synchronized · verified narration cues'),findsNothing);
+    expect(toggles,0);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(tester.takeException(),isNull);
   });
 
   testWidgets('one live visual route follows transport, gaps, pause, seek and release without changing audio', (tester) async {

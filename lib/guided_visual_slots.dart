@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
-/// In-memory, typed preparation identity from the Focus Journey compiler.
-/// No title matching, recording analysis, or portable format change. Saved
-/// generic timelines without this identity remain unsupported for prep cues.
+/// Typed preparation identity from authored preparation and custom templates.
+/// No title matching or recording analysis. Labs persists optional visual metadata;
+/// ordinary timelines without explicit identity remain unsupported for prep cues.
+const persistGuidedVisualMetadata = bool.fromEnvironment('OCF_VISUAL_PRACTICE_LABS');
+
 enum GuidedPreparationSlot {
   comfort('part.body-comfort'),
   box('part.preparation'),

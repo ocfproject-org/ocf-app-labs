@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'engine.dart';
+import 'guided_visual_slots.dart';
 import 'media.dart';
 import 'mix.dart';
 import 'session_zip.dart';
@@ -558,7 +559,7 @@ class SessionPack {
             clip.span.end >= (end > origin ? origin : end),
       );
       blocks.add(
-        SessionSegment(
+        copyGuidedBlockIdentity(SessionSegment(
           title: block.title,
           bedKey: clip.audio.key,
           loopBed: block.loopBed,
@@ -575,7 +576,7 @@ class SessionPack {
           userSweepDirection:block.userSweepDirection,
           intervalCue:block.intervalCue,
           exitSignalFrames: block.exitSignalFrames,
-        ),
+        ), block),
       );
     }
     final planned = SessionTimeline(
