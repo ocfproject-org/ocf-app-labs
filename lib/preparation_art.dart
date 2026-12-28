@@ -28,6 +28,7 @@ class PreparationArtPainter extends CustomPainter {
     required this.duration,
     required this.reduced,
     required this.transparent,
+    this.recordingPhase,
   }) : super(
          repaint: supports(slot)
              ? PracticePlate.watch(
@@ -48,6 +49,9 @@ class PreparationArtPainter extends CustomPainter {
   final String slot;
   final double seconds, duration;
   final bool reduced, transparent;
+  // A null phase is the explicitly illustrative user-authored block. An
+  // actual recording phase never falls back to an invented moving sweep.
+  final String? recordingPhase;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -106,7 +110,11 @@ class PreparationArtPainter extends CustomPainter {
           final settle = reduced ? 1.0 : _ease(t / math.min(total * .45, 8.0));
           stage.settle(settle);
         case 'part.relaxation':
-          stage.unwind(progress);
+          if (recordingPhase == null) {
+            stage.unwind(progress);
+          } else {
+            stage.relaxationArea(recordingPhase!);
+          }
         case 'part.resonant-tuning':
           stage.resonate();
         case 'part.focus-ten':
@@ -122,6 +130,7 @@ class PreparationArtPainter extends CustomPainter {
       old.slot != slot ||
       old.transparent != transparent ||
       old.reduced != reduced ||
+      old.recordingPhase != recordingPhase ||
       !reduced && (old.duration != duration || old.seconds != seconds);
 }
 
@@ -311,6 +320,46 @@ class _Stage {
       final alpha = .82 * math.sin(math.pi * u);
       p.color = (i % 3 == 0 ? _ivory : color).withValues(alpha: alpha);
       c.drawCircle(Offset(x, y), i % 4 + 1.1, p);
+    }
+  }
+
+  /// A verified caption describes one body-region group. Dwell at that
+  /// group instead of interpolating between body regions. Overview/unknown
+  /// phases have a neutral whole-body wash, not an invented highlight.
+  void relaxationArea(String phase) {
+    final horizontal = size.width >= size.height;
+    final length = math.min(size.longestSide * .87, 1810.0);
+    c.save();
+    try {
+      if (horizontal) c.rotate(-math.pi / 2);
+      c.scale(length / 1000);
+      c.translate(0, -500);
+      final pulse = swell;
+      glow(const Offset(0, 490), 216, _aqua, .24, aspect: 2.5);
+      final targets = switch (phase) {
+        'relax-face' => const [(Offset(0, 70), 65.0, 1.0)],
+        'relax-jaw-neck' => const [(Offset(0, 138), 55.0, 1.0)],
+        'relax-shoulders' => const [(Offset(0, 190), 125.0, .39)],
+        'relax-arms' => const [
+          (Offset(-125, 363), 44.0, 3.7),
+          (Offset(125, 363), 44.0, 3.7),
+        ],
+        'relax-chest' => const [(Offset(0, 238), 94.0, .69)],
+        'relax-abdomen-back' => const [(Offset(0, 368), 90.0, 1.1)],
+        'relax-hips-thighs' => const [(Offset(0, 565), 101.0, 1.8)],
+        'relax-lower-legs-feet' => const [(Offset(0, 839), 100.0, 1.7)],
+        _ => const <(Offset, double, double)>[],
+      };
+      _resting.draw(c);
+      if (targets.isEmpty) {
+        glow(const Offset(0, 490), 154, _mint, .22 + .12 * pulse, aspect: 3.2);
+      }
+      for (final (at, radius, aspect) in targets) {
+        glow(at, radius, _mint, .51 + .16 * pulse, aspect: aspect);
+        glow(at, radius * .67, _ivory, .27, aspect: aspect);
+      }
+    } finally {
+      c.restore();
     }
   }
 

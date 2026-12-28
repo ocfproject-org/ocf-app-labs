@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,17 +60,24 @@ void main() {
           findsOneWidget,
         );
         expect(find.text(copy.clNoInstalledNotes), findsOneWidget);
-        final (release, intro) = switch (locale.languageCode) {
-          'es' => (
-            '0.1.0-alpha.139 — prelanzamiento público',
-            'Versión de prueba.',
-          ),
-          'pt' => (
-            '0.1.0-alpha.139 — pré-lançamento público',
-            'Versão de teste.',
-          ),
-          _ => ('0.1.0-alpha.139 — public prerelease', 'Test release.'),
-        };
+        // Resolve the actual latest bundled release, not an obsolete version.
+        // For translated locales require its reviewed asset entry rather than
+        // accepting English fallback or deriving expectations from the widget.
+        final latest = parseReleaseNotes(
+          File('CHANGELOG.md').readAsStringSync(),
+        ).first;
+        var release = latest.title;
+        var intro = latest.blocks.first;
+        if (locale.languageCode != 'en') {
+          final tag = locale.toLanguageTag();
+          final asset = jsonDecode(
+            File('assets/help/release-notes-$tag.json').readAsStringSync(),
+          ) as Map<String, dynamic>;
+          final entry = (asset['notes'] as Map<String, dynamic>)[latest.version]
+              as Map<String, dynamic>;
+          release = entry['title'] as String;
+          intro = (entry['blocks'] as List).first as String;
+        }
         expect(find.text(release), findsOneWidget);
         expect(find.text(intro), findsOneWidget);
         expect(find.text(copy.clEnglishNotes), findsNothing);

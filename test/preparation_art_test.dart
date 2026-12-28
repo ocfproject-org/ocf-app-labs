@@ -23,12 +23,14 @@ PreparationArtPainter _art(
   double duration = 36,
   bool reduced = false,
   bool transparent = false,
+  String? recordingPhase,
 }) => PreparationArtPainter(
   slot: slot,
   seconds: seconds,
   duration: duration,
   reduced: reduced,
   transparent: transparent,
+  recordingPhase: recordingPhase,
 );
 
 Future<String> _capture(
@@ -85,6 +87,31 @@ void main() {
     }
   });
 
+  testWidgets('reviewed relaxation areas remain distinct, including reduced motion',
+    (t) async {
+      await t.runAsync(() async {
+        await PracticePlate.watch(HumanoidPose.supine).load();
+        final distinct = <String>{};
+        const phases = ['overview', 'face', 'jaw-neck', 'shoulders', 'arms',
+          'chest', 'abdomen-back', 'hips-thighs', 'lower-legs-feet'];
+        for (final phase in phases) {
+          final a = _art('part.relaxation', 2, reduced: true,
+              recordingPhase: 'relax-$phase');
+          final b = _art('part.relaxation', 30, reduced: true,
+              recordingPhase: 'relax-$phase');
+          distinct.add(await _capture(a));
+          expect(await _capture(a), await _capture(b));
+          expect(b.shouldRepaint(a), isFalse);
+        }
+        expect(distinct, hasLength(phases.length));
+        final face = _art('part.relaxation', 0, reduced: true,
+            recordingPhase: 'relax-face');
+        final feet = _art('part.relaxation', 0, reduced: true,
+            recordingPhase: 'relax-lower-legs-feet');
+        expect(feet.shouldRepaint(face), isTrue);
+        expect(await _capture(feet), isNot(await _capture(face)));
+      });
+    });
   testWidgets(
     'preparation illustrations follow transport, stop on reduced motion and preserve background transparency',
     (t) async {

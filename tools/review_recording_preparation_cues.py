@@ -72,6 +72,34 @@ def phase(scene, phase_name, start, end):
 def compact(obj):
     return json.dumps(obj, ensure_ascii=True, separators=(',', ':'))
 
+# The reviewed shared relaxation captions group several neighboring body
+# areas into a single narration event. Use the event's actual start, not
+# interpolated word times or a linear head-to-toe sweep. The repeated
+# sequence is independently verified in every exact recording below.
+RELAXATION_AREAS = {
+    'audio-0.3.0': [(0, 'overview'), (2, 'face'), (3, 'jaw-neck'),
+                    (4, 'shoulders'), (5, 'arms'), (6, 'chest'),
+                    (7, 'abdomen-back'), (8, 'hips-thighs'),
+                    (9, 'lower-legs-feet'), (10, 'overview'),
+                    (12, 'face'), (13, 'shoulders'), (14, 'overview')],
+    'audio-0.2.0': [(0, 'overview'), (5, 'face'), (7, 'jaw-neck'),
+                    (9, 'shoulders'), (11, 'arms'), (13, 'chest'),
+                    (15, 'abdomen-back'), (17, 'hips-thighs'),
+                    (19, 'lower-legs-feet'), (21, 'overview')],
+    'audio-0.1.0-a6-20261111': [(0, 'overview'), (5, 'face'), (7, 'jaw-neck'),
+                    (9, 'shoulders'), (11, 'arms'), (13, 'chest'),
+                    (15, 'abdomen-back'), (17, 'hips-thighs'),
+                    (19, 'lower-legs-feet'), (21, 'overview')],
+}
+
+def relaxation_phases(tag, rows, start, end):
+    stages = RELAXATION_AREAS[tag]
+    assert start + stages[-1][0] < end
+    return [phase('relaxation', 'relax-' + area, rows[start + offset][0],
+                  rows[start + stages[i+1][0]][0] if i+1 < len(stages)
+                  else rows[end][0])
+            for i, (offset, area) in enumerate(stages)]
+
 def project(archive):
     site = exact_json(archive / 'site-build-receipt.json', SITE_SHA)
     catalog = exact_json(archive / 'catalog.json', CAT_SHA)
@@ -148,7 +176,7 @@ def project(archive):
                     assert prefix_is(rows[116][2], 38, 'bb8d5437c3a8ebb49925020bae80525ab3757a55a502f23c35682d28d1921c49')
                     assert prefix_is(rows[118][2], 40, '47d5f7cd0664917d58865a2ebd46baccceccf94a143e4187f1f77257ca6e2ec1')
                     cues.extend([
-                        phase('relaxation', 'relaxation', rows[starts['relaxation']][0], rows[26][0]),
+                        *relaxation_phases(tag, rows, starts['relaxation'], 26),
                         phase('resonantTuning', 'tuning', rows[26][0], rows[36][0]),
                         phase('resonantTuning', 'hold', rows[36][0], rows[39][0]),
                     ])
@@ -173,8 +201,7 @@ def project(archive):
                     focus_last = focus_start + len(patterns['focusTen']) - 1
                     arrival = next(i for i in range(focus_start, focus_last+1)
                                    if prefix_is(rows[i][2], 25, 'c9708f441259d1b8546b6d18adba888dd4e2794dbd31396a8b4886d603055cb3'))
-                    cues.append(phase('relaxation', 'relaxation',
-                                      rows[starts['relaxation']][0], rows[focus_start][0]))
+                    cues.extend(relaxation_phases(tag, rows, starts['relaxation'], focus_start))
                 if focus_start < arrival:
                     cues.append(phase('focusTen', 'entry', rows[focus_start][0], rows[arrival][0]))
                 # The final caption explicitly invites rest. Hold at arrival
@@ -200,7 +227,7 @@ def project(archive):
     receipt = {
         'schema': 1, 'catalogSha256': CAT_SHA, 'siteBuildReceiptSha256': SITE_SHA,
         'priorEnergyBallReceiptSha256': LEGACY_SHA,
-        'reviewMethod': 'Exact local caption SHA and shared full-caption sequence match from each edition; explicit semantic stage windows measured per recording, with narrated wait/hold boundaries. No inferred unrelated scenes or narration text retained.',
+        'reviewMethod': 'Exact local caption SHA and shared full-caption sequence match from each edition; explicit semantic stage windows measured per recording, with narrated wait/hold boundaries. Relaxation body-area groups start at independently verified caption boundaries; no inferred word-level timing, unrelated scenes or narration text retained.',
         'templates': templates, 'sessions': sessions,
     }
     raw = (json.dumps(receipt, ensure_ascii=True, indent=2)+'\n').encode()

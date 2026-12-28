@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-labs.30": {
+      "title": "0.1.0-labs.30 — préversion expérimentale publique",
+      "source_sha256": "9bb542ee6c72a1318ed5b34f8054c9c7f920868ee0b62be76f859803b06f1a49",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview standard pour un usage normal.",
+        "Corrections",
+        "• La relaxation guidée met en évidence la zone du corps selon les repères de sous-titres vérifiés des 178 enregistrements, la conserve pendant les pauses et ne change qu’au prochain repère cartographié. Les sous-titres groupés ne garantissent pas une synchronisation mot à mot ; les blocs personnalisés minutés restent illustratifs."
+      ]
+    },
     "0.1.0-labs.29": {
       "title": "0.1.0-labs.29 — préversion expérimentale publique",
       "source_sha256": "82f75972c5d478fd895aaf409509b49649024602889b92b7891b204bc8e1c389",

@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-labs.30": {
+      "title": "0.1.0-labs.30 — pré-lançamento experimental público",
+      "source_sha256": "9bb542ee6c72a1318ed5b34f8054c9c7f920868ee0b62be76f859803b06f1a49",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Correções",
+        "• O relaxamento guiado destaca a região do corpo conforme as marcações revisadas das legendas nas 178 gravações, mantendo-a durante as pausas e mudando apenas na próxima marcação mapeada. Legendas agrupadas não implicam sincronização palavra por palavra; blocos personalizados com duração continuam ilustrativos."
+      ]
+    },
     "0.1.0-labs.29": {
       "title": "0.1.0-labs.29 — pré-lançamento experimental público",
       "source_sha256": "82f75972c5d478fd895aaf409509b49649024602889b92b7891b204bc8e1c389",

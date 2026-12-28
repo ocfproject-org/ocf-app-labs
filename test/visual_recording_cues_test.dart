@@ -104,6 +104,49 @@ void main() {
     }
     expect(n,356);
   });
+  test('reviewed relaxation holds each actual body region until next cue, both encodings', () {
+    final rows = (jsonDecode(File('docs/visual-recording-preparation-receipt.json')
+        .readAsStringSync())['sessions'] as List).cast<Map<String,dynamic>>();
+    final preparation = rows.singleWhere((r) =>
+        r['functionId'] == null && r['tag'] == 'audio-0.3.0');
+    final offers = OfficialAudio.browse(File('assets/catalog/catalog.json').readAsBytesSync());
+    final expected = <int, String>{
+      173940: 'overview', 229220: 'face', 256300: 'jaw-neck',
+      284940: 'shoulders', 311980: 'arms', 341100: 'chest',
+      369420: 'abdomen-back', 395260: 'hips-thighs',
+      420940: 'lower-legs-feet', 446020: 'overview',
+      453580: 'face', 455700: 'shoulders', 457860: 'overview',
+    };
+    final allAssets = {for(final r in rows) for(final a in (r['assets'] as List)) a[0]: r};
+    var checked = 0;
+    for(final offer in offers) {
+      for(final fmt in OfficialRecordingFormat.values) {
+        final asset = offer.encoding(fmt);
+        if(asset == null) continue;
+        final row = allAssets[asset.assetId];
+        if(row == null) continue;
+        final record = reviewedRecordingCuesFor(offer, fmt)!;
+        final plan = GuidedPlaybackPlan.fromRecording(record);
+        final relax = record.cues.where((c) => c.scene == RecordingVisualScene.relaxation).toList();
+        expect(relax.length, greaterThanOrEqualTo(10));
+        for (final cue in relax.reversed) {
+          expect(cue.phase, startsWith('relax-'));
+          expect(plan.at(cue.startMs / 1000)!.recordingPhase, cue.phase);
+          expect(plan.at((cue.endMs - 1) / 1000)!.recordingPhase, cue.phase);
+        }
+        if (identical(row, preparation)) {
+          expect({for(final c in relax) c.startMs: c.phase},
+              {for(final e in expected.entries) e.key: 'relax-${e.value}'});
+          expect(plan.at(229.219)!.recordingPhase, 'relax-overview');
+          expect(plan.at(229.220)!.recordingPhase, 'relax-face');
+          expect(plan.at(420.940)!.recordingPhase, 'relax-lower-legs-feet');
+          expect(plan.at(229.225)!.recordingPhase, 'relax-face'); // backward seek
+        }
+        checked++;
+      }
+    }
+    expect(checked, 356);
+  });
   test('reject unbound, out-of-range, unknown or overlapping positions', () {
     for (final bad in [
       {...fixture(), 'sourceCueReceiptSha': ''},
