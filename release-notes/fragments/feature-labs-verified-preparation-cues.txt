@@ -1,0 +1,1 @@
+Guided preparation now uses reviewed recording-specific timing for 178 sessions (356 exact audio encodings). Supported comfort, Conversion Box, relaxation and Focus 10 cues follow playback; only the verified v0.3 Energy Ball recording adds resonant tuning and Energy Ball cues.

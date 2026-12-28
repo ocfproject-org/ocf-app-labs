@@ -8,6 +8,23 @@ Phone-specific verification is called out when it is still pending.
 
 - App backups ask where to save before preparing the archive, then save automatically and show the verified filename and destination. Android posts a silent completion notification when already allowed.
 
+## 0.1.0-labs.29 — public experimental prerelease
+Experimental Labs. Use regular OCF Preview for normal use.
+
+New features
+
+- Guided preparation now uses reviewed recording-specific timing for 178 sessions (356 exact audio encodings). Supported comfort, Conversion Box, relaxation and Focus 10 cues follow playback; only the verified v0.3 Energy Ball recording adds resonant tuning and Energy Ball cues.
+
+- Typed preparation blocks and Focus Journey holds follow clip-fit or fixed timing. Versioned Labs recipes retain identities on save and ZIP import. Older untyped blocks remain playable; unsupported timing is explicitly illustrative when selected.
+
+- Open the full offline Energy Conversion Box editor directly from guided playback, including fullscreen controls. Personalize all 13 symbols and 10 text-object shapes, save the private design and return to the active visual practice without restarting audio.
+
+Fixes
+
+- Energy Ball and REBAL first-surround visuals now enclose the whole body in each supported posture, with a larger later expansion. Detailed 3D and lightweight views preserve the selected posture and use one body.
+
+- Held Energy Ball and REBAL spheres keep moving while playback runs without growing their radius. Pausing and reduced motion freeze the effect; discontinuous seeks update the visual stage instead of leaving the previous overlay behind.
+
 ## 0.1.0-labs.28 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
 

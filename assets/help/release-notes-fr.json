@@ -2,6 +2,20 @@
   "schema": 1,
   "locale": "fr",
   "notes": {
+    "0.1.0-labs.29": {
+      "title": "0.1.0-labs.29 — préversion expérimentale publique",
+      "source_sha256": "e9f414638a8ec1b62f451c6dfd003147011167fd3872afbe95ff37dea761b894",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Nouveautés",
+        "• La préparation guidée utilise des repères temporels révisés propres à 178 séances (356 encodages audio exacts). Les repères pris en charge de confort, Boîte de conversion, relaxation et Focus 10 suivent la lecture ; seul l’enregistrement vérifié Boule d’énergie v0.3 ajoute l’accordage résonant et la Boule d’énergie.",
+        "• Les nouveaux blocs de préparation identifiés et les étapes du Parcours Focus suivent leurs durées calculées, ajustées à l’audio ou fixes. La recette versionnée de Labs conserve ces identités à l’enregistrement et à l’importation ZIP de séance. Les anciens blocs non identifiés restent lisibles ; les repères non pris en charge restent explicitement illustratifs.",
+        "• Ouvrez l’éditeur hors ligne complet de la Boîte de conversion d’énergie directement depuis la lecture guidée, y compris via les commandes en plein écran. Personnalisez les 13 symboles et les 10 formes d’objets textuels, enregistrez le modèle privé et revenez à la pratique visuelle active sans redémarrer l’audio.",
+        "Corrections",
+        "• Les premières visualisations de la Boule d’énergie et du REBAL entourent désormais tout le corps dans chaque posture prise en charge, avec un agrandissement ultérieur. Les vues 3D détaillées et légères conservent la posture choisie et n’utilisent qu’un seul corps.",
+        "• Les sphères maintenues de Boule d’énergie et du REBAL restent animées pendant la lecture sans agrandir leur rayon. La pause et la réduction des mouvements figent l’effet ; un déplacement discontinu de la lecture actualise la phase visuelle au lieu de laisser la superposition précédente."
+      ]
+    },
     "0.1.0-labs.28": {
       "title": "0.1.0-labs.28 — préversion expérimentale publique",
       "source_sha256": "08bd2637bd47caa9f8aa213d787ada5e7649ae1c884f3e4def17137c305d3e2b",

@@ -1,0 +1,1 @@
+Held Energy Ball and REBAL spheres keep moving while playback runs without growing their radius. Pausing and reduced motion freeze the effect; discontinuous seeks update the visual stage instead of leaving the previous overlay behind.

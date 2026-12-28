@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "version": "0.1.0-labs.29",
+  "title": "0.1.0-labs.29 — public experimental prerelease",
+  "source_sha256": "e9f414638a8ec1b62f451c6dfd003147011167fd3872afbe95ff37dea761b894",
+  "blocks": [
+    "Experimental Labs. Use regular OCF Preview for normal use.",
+    "New features",
+    "• Guided preparation now uses reviewed recording-specific timing for 178 sessions (356 exact audio encodings). Supported comfort, Conversion Box, relaxation and Focus 10 cues follow playback; only the verified v0.3 Energy Ball recording adds resonant tuning and Energy Ball cues.",
+    "• Typed preparation blocks and Focus Journey holds follow clip-fit or fixed timing. Versioned Labs recipes retain identities on save and ZIP import. Older untyped blocks remain playable; unsupported timing is explicitly illustrative when selected.",
+    "• Open the full offline Energy Conversion Box editor directly from guided playback, including fullscreen controls. Personalize all 13 symbols and 10 text-object shapes, save the private design and return to the active visual practice without restarting audio.",
+    "Fixes",
+    "• Energy Ball and REBAL first-surround visuals now enclose the whole body in each supported posture, with a larger later expansion. Detailed 3D and lightweight views preserve the selected posture and use one body.",
+    "• Held Energy Ball and REBAL spheres keep moving while playback runs without growing their radius. Pausing and reduced motion freeze the effect; discontinuous seeks update the visual stage instead of leaving the previous overlay behind."
+  ],
+  "status": "Reviewed integrated source-only candidate; Android signed/package and device acceptance remain distinct gates.",
+  "locales": {
+    "es": {
+      "title": "0.1.0-labs.29 — prelanzamiento experimental público",
+      "source_sha256": "e9f414638a8ec1b62f451c6dfd003147011167fd3872afbe95ff37dea761b894",
+      "blocks": [
+        "Labs experimental. Usa OCF Preview normal para el uso habitual.",
+        "Novedades",
+        "• La preparación guiada usa tiempos revisados específicos de 178 sesiones (356 codificaciones exactas de audio). Las señales compatibles de comodidad, Caja de conversión, relajación y Focus 10 siguen la reproducción; solo la grabación verificada Bola de energía v0.3 añade sintonización resonante y Bola de energía.",
+        "• Los nuevos bloques de preparación con identidad explícita y las etapas de un Viaje Focus siguen sus duraciones resueltas, ya sean ajustadas al audio o fijas. La receta versionada de Labs conserva sus identidades al guardar e importar un ZIP de sesión. Los bloques antiguos sin identidad siguen siendo reproducibles; los tiempos no compatibles son ilustrativos de forma explícita.",
+        "• Abre el editor completo sin conexión de la Caja de conversión de energía directamente desde la reproducción guiada, incluso desde los controles a pantalla completa. Personaliza los 13 símbolos y las 10 formas de objetos de texto, guarda el diseño privado y vuelve a la práctica visual activa sin reiniciar el audio.",
+        "Correcciones",
+        "• Las visualizaciones iniciales de la Bola de energía y REBAL ahora rodean todo el cuerpo en cada postura compatible, con una expansión posterior mayor. Las vistas 3D detalladas y ligeras conservan la postura elegida y usan un solo cuerpo.",
+        "• Las esferas estáticas de la Bola de energía y REBAL mantienen el movimiento mientras se reproduce el audio sin aumentar su radio. La pausa y el movimiento reducido congelan el efecto; los saltos en la reproducción actualizan la fase visual en lugar de dejar la superposición anterior."
+      ]
+    },
+    "pt-BR": {
+      "title": "0.1.0-labs.29 — pré-lançamento experimental público",
+      "source_sha256": "e9f414638a8ec1b62f451c6dfd003147011167fd3872afbe95ff37dea761b894",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Novidades",
+        "• A preparação guiada usa tempos revisados específicos de 178 sessões (356 codificações exatas de áudio). Os sinais compatíveis de conforto, Caixa de conversão, relaxamento e Focus 10 acompanham a reprodução; só a gravação verificada Bola de energia v0.3 acrescenta sintonia ressonante e Bola de energia.",
+        "• Os novos blocos de preparação com identidade explícita e as etapas da Jornada Focus seguem seus tempos resolvidos, ajustados ao áudio ou fixos. A receita versionada do Labs preserva essas identidades ao salvar e importar um ZIP de sessão. Blocos antigos sem identidade continuam reproduzíveis; tempos não compatíveis são explicitamente ilustrativos.",
+        "• Abra o editor offline completo da Caixa de conversão de energia diretamente da reprodução guiada, inclusive pelos controles em tela cheia. Personalize os 13 símbolos e as 10 formas de objetos de texto, salve o desenho privado e retorne à prática visual ativa sem reiniciar o áudio.",
+        "Correções",
+        "• As visualizações iniciais da Bola de energia e REBAL agora envolvem o corpo inteiro em cada postura compatível, com expansão maior posteriormente. As vistas 3D detalhadas e leves preservam a postura escolhida e usam apenas um corpo.",
+        "• As esferas mantidas da Bola de energia e REBAL continuam em movimento durante a reprodução sem aumentar o raio. Pausar ou reduzir o movimento congela o efeito; saltos na reprodução atualizam a etapa visual em vez de manter a sobreposição anterior."
+      ]
+    },
+    "fr": {
+      "title": "0.1.0-labs.29 — préversion expérimentale publique",
+      "source_sha256": "e9f414638a8ec1b62f451c6dfd003147011167fd3872afbe95ff37dea761b894",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview normal pour un usage habituel.",
+        "Nouveautés",
+        "• La préparation guidée utilise des repères temporels révisés propres à 178 séances (356 encodages audio exacts). Les repères pris en charge de confort, Boîte de conversion, relaxation et Focus 10 suivent la lecture ; seul l’enregistrement vérifié Boule d’énergie v0.3 ajoute l’accordage résonant et la Boule d’énergie.",
+        "• Les nouveaux blocs de préparation identifiés et les étapes du Parcours Focus suivent leurs durées calculées, ajustées à l’audio ou fixes. La recette versionnée de Labs conserve ces identités à l’enregistrement et à l’importation ZIP de séance. Les anciens blocs non identifiés restent lisibles ; les repères non pris en charge restent explicitement illustratifs.",
+        "• Ouvrez l’éditeur hors ligne complet de la Boîte de conversion d’énergie directement depuis la lecture guidée, y compris via les commandes en plein écran. Personnalisez les 13 symboles et les 10 formes d’objets textuels, enregistrez le modèle privé et revenez à la pratique visuelle active sans redémarrer l’audio.",
+        "Corrections",
+        "• Les premières visualisations de la Boule d’énergie et du REBAL entourent désormais tout le corps dans chaque posture prise en charge, avec un agrandissement ultérieur. Les vues 3D détaillées et légères conservent la posture choisie et n’utilisent qu’un seul corps.",
+        "• Les sphères maintenues de Boule d’énergie et du REBAL restent animées pendant la lecture sans agrandir leur rayon. La pause et la réduction des mouvements figent l’effet ; un déplacement discontinu de la lecture actualise la phase visuelle au lieu de laisser la superposition précédente."
+      ]
+    },
+    "zh-Hans": {
+      "title": "0.1.0-labs.29 — 公开实验预发行版",
+      "source_sha256": "e9f414638a8ec1b62f451c6dfd003147011167fd3872afbe95ff37dea761b894",
+      "blocks": [
+        "实验性 Labs。日常使用请使用普通 OCF Preview。",
+        "新增功能",
+        "• 引导准备现采用针对178个练习场次审核的时间点（356个精确音频编码版本）。支持的舒适调整、能量转换盒、放松和 Focus 10 提示随播放进度变化；只有经验证的 v0.3 能量球录音增加共振调谐和能量球提示。",
+        "• 新增具有明确类型的准备模块和 Focus 旅程阶段，按计算出的时长运行，可选择匹配音频或固定时长。带版本的 Labs 配方在保存和导入练习 ZIP 时保留这些类型。旧的无类型模块仍可播放；不支持的时间点会明确标为示意。",
+        "• 从引导播放（含全屏控件）直接打开完整的离线能量转换盒编辑器。可自定义全部13个符号及10种文字物件形状，保存私有设计并返回正在进行的可视练习，无需重新启动音频。",
+        "修复",
+        "• 能量球和 REBAL 初次环绕的可视效果现能在每种支持的姿势下包围全身，随后进一步扩大。详细 3D 和轻量视图保留所选姿势，仅使用一个人体。",
+        "• 能量球和 REBAL 保持阶段的球体在播放期间持续动态变化，但半径不会增大。暂停或减少动态效果会冻结动画；跳转播放位置会更新可视阶段，而不会残留上一个叠加层。"
+      ]
+    }
+  },
+  "fragments": {
+    "feature-labs-verified-preparation-cues.txt": {
+      "index": 2,
+      "source_sha256": "e37fd5a6c82ba998cc19d1f921f08b1392582c8d300ffa0e263ed0a016ba1b4a"
+    },
+    "feature-labs-typed-journey-guidance.txt": {
+      "index": 3,
+      "source_sha256": "a1088f22590fcb4f13c31959f5e243b675716f7d0441a16df309154a503e53de"
+    },
+    "feature-labs-guided-box-personalization.txt": {
+      "index": 4,
+      "source_sha256": "cf3ce2cad80387e4ff250041b1bb89894905fc0b1319397cc80cac72f191fc4e"
+    },
+    "fix-labs-energy-ball-body-envelope.txt": {
+      "index": 6,
+      "source_sha256": "eb0389b6f49e8245ce024918c94fa027d6ef9e7f787c69d4f928358b7111b488"
+    },
+    "fix-labs-held-sphere-motion-and-seek.txt": {
+      "index": 7,
+      "source_sha256": "51659f1526890f3e1d01dd44b56fc37b7a7561b9a28e8326f4f2d358b9be7ba1"
+    }
+  }
+}
