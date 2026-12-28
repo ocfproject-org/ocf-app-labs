@@ -9,7 +9,8 @@ import 'preparation_art.dart';
 import 'guided_visual_slots.dart';
 import 'guided_native_practice.dart';
 import 'practice_fullscreen_chrome.dart';
-import 'stillwater_labs.dart' show stillwaterLabsBuild, energyBallPhaseLabel;
+import 'stillwater_labs.dart' show stillwaterLabsBuild, energyBallPhaseLabel, LocalStillwaterAppearance;
+import 'visual_energy_scene_settings.dart' show HumanoidPose;
 import 'energy_ball_cycle.dart';
 import 'paths_copy.dart';
 import 'paths_model.dart';
@@ -27,14 +28,17 @@ class GuidedBlockCue {
   final int startFrame, endFrame;
   double fractionAt(double seconds) => ((seconds * timelineRate - startFrame) /
       (endFrame - startFrame)).clamp(0.0, 1.0);
-  /// Narration explicitly starts circulation in the circulate cue. Before
-  /// that, the shape expands without an invented spinning cue. Withdrawal
-  /// freezes the illustration's turn while its extent draws inward.
-  double recordingMotionAt(double seconds) => switch (recordingPhase) {
-    'circulate' => seconds,
-    'optional-withdraw' || 'optional-withdrawn' || 'optional-hold' => startFrame / timelineRate,
-    _ => 0.0,
-  };
+  /// The exact reviewed cues still control extent and overlay onset.
+  /// Particle drift uses the independent real transport throughout the
+  /// visible established/expanding/withdrawing sphere. A held extent is
+  /// not a pause. No spoken instruction, duration or cue is inferred.
+  bool get recordingFieldMotion => const {
+    'expand', 'surround', 'breath-expand', 'circulate', 'optional-expand',
+    'optional-hold', 'optional-withdraw',
+  }.contains(recordingPhase);
+  double recordingMotionAt(double seconds) => recordingFieldMotion
+      ? seconds
+      : recordingPhase == 'optional-withdrawn' ? startFrame / timelineRate : 0.0;
   // Convert the individually reviewed phase to the reusable visual sample;
   // never stretch the full exercise across a narration phase.
   int ballPosition(double seconds) {
@@ -273,6 +277,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
   VisualPracticePreferences _ball = const VisualPracticePreferences();
   BoxChoices _box = const BoxChoices();
   RebalChoices _rebal = const RebalChoices();
+  HumanoidPose _ballPose = HumanoidPose.seated;
   GuidedTransport _transport = (seconds: 0, active: false, playing: false);
   bool _full = false, _visible = true, _preferLightweight = false, _preferRebal = false;
   late GuidedSceneChoice _choice = widget.initialChoice;
@@ -292,7 +297,13 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
       final ball = await LocalVisualPracticePreferences(widget.root).load();
       final box = await LocalModulePreferences(widget.root).loadBox();
       final rebal = await LocalModulePreferences(widget.root).loadRebal();
-      if (mounted) setState(() { _paths = paths; _ball = ball; _box = box; _rebal = rebal; });
+      var ballPose = HumanoidPose.seated;
+      try {
+        final appearance = await LocalStillwaterAppearance(widget.root).load();
+        ballPose = HumanoidPose.values.byName(appearance.pose);
+      } catch (_) {}
+      if (mounted) setState(() { _paths = paths; _ball = ball; _box = box; _rebal = rebal;
+        _ballPose = ballPose; });
     } catch (_) {
       if (mounted) setState(() => _paths = PathsMap());
     }
@@ -367,7 +378,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
     final ballReduced = reduced || !_ball.motion || (_preferRebal && !_rebal.motion);
     final recordingPhase = cue?.recordingPhase;
     final motionSeconds = recordingPhase == null ? phase : cue!.recordingMotionAt(_transport.seconds);
-    final visualRunning = running && (recordingPhase == null || box || recordingPhase == 'circulate');
+    final visualRunning = running && (recordingPhase == null || box || cue!.recordingFieldMotion);
     final cyclePosition = recordingPhase == null
         ? EnergyBallCycle.positionMs(phase, duration)
         : cue!.ballPosition(_transport.seconds);
@@ -392,6 +403,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
           fit: StackFit.expand,
           children: [
             GuidedBlockEnergyBall(
+              pose: _preferRebal ? _rebal.scene.pose : _ballPose,
               preferences: _ball, elapsedSeconds: motionSeconds, durationSeconds: duration,
               playing: visualRunning, reducedMotion: ballReduced,
               transparentBackground: transparent,
