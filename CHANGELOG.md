@@ -11,6 +11,14 @@ Phone-specific verification is called out when it is still pending.
 ## 0.1.0-labs.28 — public experimental prerelease
 Experimental Labs. Use regular OCF Preview for normal use.
 
+New features
+
+- Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. Native and lightweight views stay mounted at the same visual and playback position; active gestures, dialogs, accessible navigation and reduced motion are respected.
+
+Fixes
+
+- Visual practice controls and help now use the practice names or Detailed 3D instead of Stillwater branding; original model attribution remains unchanged.
+
 Installation and updates
 
 - Future Labs update offers require exact reviewed public notes before release and an actual published-body readback. The updater still rejects missing or invalid notes; corrected public .27 metadata restores its concrete changes without replacing the APK.
