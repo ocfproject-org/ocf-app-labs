@@ -6,6 +6,8 @@ For Energy Ball v0.3.0, the project’s published `audio-0.3.0` manifest, exact 
 
 For further recordings, obtain the authorized release metadata and actual measured caption or authored cue sidecars; verify all hashes against the pinned publication and exact selected encoding. Manually review semantic action boundaries, declare the rendering adapter, leave unsupported intervals blank, generate a source receipt and add per-encoding records. Test exact identity, mismatch, seeks, pause, gaps, optional intent and native renderer adapters before admitting. Never use title/duration alone or stretch an unrelated demo over a recording. Unknown or unmapped playback uses selectable ambient scenes and explicitly does not claim narration synchronization.
 
+Shared relaxation uses the independent reviewed caption onset for each body-area group across the 178 exact recordings. A grouped caption may mention multiple neighboring body parts; the visual dwells in that group and does not claim word-level timing. Countdown and pauses retain the current region until a new region is narrated. Introductory and whole-body passages use a neutral wash. Typed custom blocks without finer narration cues retain an explicitly illustrative timing sweep; they are not treated as recording-specific timestamps.
+
 Actual Android acceptance remains required before a release is published. The Flutter tests are source-level proof and do not assert Android performance or installed native playback.
 
 ### Private authored guidance and portable recipes

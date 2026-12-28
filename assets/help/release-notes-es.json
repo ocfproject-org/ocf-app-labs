@@ -2,6 +2,15 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-labs.30": {
+      "title": "0.1.0-labs.30 — prelanzamiento experimental público",
+      "source_sha256": "9bb542ee6c72a1318ed5b34f8054c9c7f920868ee0b62be76f859803b06f1a49",
+      "blocks": [
+        "Labs experimental. Usa OCF Preview normal para el uso habitual.",
+        "Correcciones",
+        "• La relajación guiada resalta la zona del cuerpo según las señales de subtítulos revisadas de las 178 grabaciones; la mantiene durante las pausas y solo cambia con la siguiente señal mapeada. Los subtítulos agrupados no implican sincronización palabra por palabra; los bloques personalizados con duración siguen siendo ilustrativos."
+      ]
+    },
     "0.1.0-labs.29": {
       "title": "0.1.0-labs.29 — prelanzamiento experimental público",
       "source_sha256": "82f75972c5d478fd895aaf409509b49649024602889b92b7891b204bc8e1c389",

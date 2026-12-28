@@ -146,13 +146,19 @@ class GuidedPlaybackPlan {
 
   GuidedBlockCue? nextAfter(double seconds) {
     if (!seconds.isFinite) return null;
-    final frame = (seconds * timelineRate).floor();
+    // The native transport reports sample-frame time as a double.
+    // Round back to its frame; floor can select the previous cue at an
+    // exact caption boundary due to floating-point representation.
+    final frame = (seconds * timelineRate).round();
     return cues.where((cue) => cue.startFrame > frame).firstOrNull;
   }
 
   GuidedBlockCue? at(double seconds) {
     if (!seconds.isFinite || seconds < 0) return null;
-    final frame = (seconds * timelineRate).floor();
+    // The native transport reports sample-frame time as a double.
+    // Round back to its frame; floor can select the previous cue at an
+    // exact caption boundary due to floating-point representation.
+    final frame = (seconds * timelineRate).round();
     for (final cue in cues) {
       if (frame < cue.startFrame) return null;
       if (frame < cue.endFrame) return cue;
@@ -480,6 +486,7 @@ class _GuidedPlaybackPageState extends State<GuidedPlaybackPage> with WidgetsBin
                             painter: PreparationArtPainter(
                               slot: slot, seconds: time, duration: duration,
                               reduced: reduced, transparent: background,
+                              recordingPhase: recordingPhase,
                             ),
                             child: const SizedBox.expand(),
                           ),

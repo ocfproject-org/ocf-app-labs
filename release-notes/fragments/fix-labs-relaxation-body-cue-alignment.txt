@@ -1,0 +1,1 @@
+Guided relaxation highlights the body region from reviewed caption cues in all 178 recordings, holding it through pauses and moving only at the next mapped cue. Grouped captions do not imply word-level timing; custom timed blocks remain illustrative.

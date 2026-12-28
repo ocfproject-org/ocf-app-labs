@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "version": "0.1.0-labs.30",
+  "title": "0.1.0-labs.30 — public experimental prerelease",
+  "source_sha256": "9bb542ee6c72a1318ed5b34f8054c9c7f920868ee0b62be76f859803b06f1a49",
+  "blocks": [
+    "Experimental Labs. Use regular OCF Preview for normal use.",
+    "Fixes",
+    "• Guided relaxation highlights the body region from reviewed caption cues in all 178 recordings, holding it through pauses and moving only at the next mapped cue. Grouped captions do not imply word-level timing; custom timed blocks remain illustrative."
+  ],
+  "status": "Reviewed source-only candidate; native Android acceptance remains a separate gate.",
+  "locales": {
+    "es": {
+      "title": "0.1.0-labs.30 — prelanzamiento experimental público",
+      "source_sha256": "9bb542ee6c72a1318ed5b34f8054c9c7f920868ee0b62be76f859803b06f1a49",
+      "blocks": [
+        "Labs experimental. Usa OCF Preview normal para el uso habitual.",
+        "Correcciones",
+        "• La relajación guiada resalta la zona del cuerpo según las señales de subtítulos revisadas de las 178 grabaciones; la mantiene durante las pausas y solo cambia con la siguiente señal mapeada. Los subtítulos agrupados no implican sincronización palabra por palabra; los bloques personalizados con duración siguen siendo ilustrativos."
+      ]
+    },
+    "pt-BR": {
+      "title": "0.1.0-labs.30 — pré-lançamento experimental público",
+      "source_sha256": "9bb542ee6c72a1318ed5b34f8054c9c7f920868ee0b62be76f859803b06f1a49",
+      "blocks": [
+        "Labs experimental. Use o OCF Preview normal para uso habitual.",
+        "Correções",
+        "• O relaxamento guiado destaca a região do corpo conforme as marcações revisadas das legendas nas 178 gravações, mantendo-a durante as pausas e mudando apenas na próxima marcação mapeada. Legendas agrupadas não implicam sincronização palavra por palavra; blocos personalizados com duração continuam ilustrativos."
+      ]
+    },
+    "fr": {
+      "title": "0.1.0-labs.30 — préversion expérimentale publique",
+      "source_sha256": "9bb542ee6c72a1318ed5b34f8054c9c7f920868ee0b62be76f859803b06f1a49",
+      "blocks": [
+        "Labs expérimental. Utilisez OCF Preview standard pour un usage normal.",
+        "Corrections",
+        "• La relaxation guidée met en évidence la zone du corps selon les repères de sous-titres vérifiés des 178 enregistrements, la conserve pendant les pauses et ne change qu’au prochain repère cartographié. Les sous-titres groupés ne garantissent pas une synchronisation mot à mot ; les blocs personnalisés minutés restent illustratifs."
+      ]
+    },
+    "zh-Hans": {
+      "title": "0.1.0-labs.30 — 公开实验性预发行版",
+      "source_sha256": "9bb542ee6c72a1318ed5b34f8054c9c7f920868ee0b62be76f859803b06f1a49",
+      "blocks": [
+        "实验性 Labs。日常使用请选择常规 OCF Preview。",
+        "修复",
+        "• 引导放松根据全部 178 个录音中已核验的字幕提示突出相应身体区域，在停顿期间保持，并仅在下一个已映射提示出现时切换。成组字幕不代表逐字同步；自定义定时区块仍为示意动画。"
+      ]
+    }
+  },
+  "fragments": {
+    "fix-labs-relaxation-body-cue-alignment.txt": {
+      "index": 2,
+      "source_sha256": "5def0f5b3e8367605988e0940359ea494727061c6d7452bb2b4911ffbf503cc2"
+    }
+  }
+}
