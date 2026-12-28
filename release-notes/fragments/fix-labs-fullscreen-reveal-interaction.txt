@@ -1,1 +1,1 @@
-Fullscreen reveal uses a separate interaction guard: the first touch shows controls without issuing a media command, and playback changes require a subsequent deliberate input. Late taps during the reveal transition are blocked.
+Fullscreen reveal uses an independent interaction guard: the first touch shows controls without issuing media or mixer commands. Playback, volume and other control actions require a subsequent deliberate input; late taps during reveal are blocked.

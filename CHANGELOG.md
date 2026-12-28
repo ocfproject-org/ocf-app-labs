@@ -15,6 +15,8 @@ New features
 
 - Fullscreen visual practice controls fade after three idle seconds and return on touch or supported keyboard input. 3D and lightweight scenes and playback retain their position; active gestures, dialogs, accessible navigation and reduced motion are respected.
 
+- Fullscreen visual practices use immersive Android edge-to-edge space instead of reserved top and bottom bar bands. The scene keeps its position, controls remain available on reveal, and normal system bars return on exit or when needed by accessibility or the keyboard.
+
 - A new original synthesized waterfall ambience preset is generated offline on the device, with no audio download. Choose it in visual practice Presets or reuse it from the Library; it loops independently alongside the Focus bed and narration, with separate saved levels.
 
 Fixes
@@ -23,7 +25,7 @@ Fixes
 
 - Visual practice audio settings account for Android navigation and keyboard space so Save stays reachable with all three sources selected, larger text or rotation. Energy Bar, 3D Box, Focus flight and lightweight controls use bounded or scrollable layouts.
 
-- Fullscreen reveal uses a separate interaction guard: the first touch shows controls without issuing a media command, and playback changes require a subsequent deliberate input. Late taps during the reveal transition are blocked.
+- Fullscreen reveal uses an independent interaction guard: the first touch shows controls without issuing media or mixer commands. Playback, volume and other control actions require a subsequent deliberate input; late taps during reveal are blocked.
 
 Installation and updates
 

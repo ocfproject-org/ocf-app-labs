@@ -4,16 +4,17 @@
   "notes": {
     "0.1.0-labs.28": {
       "title": "0.1.0-labs.28 — prelanzamiento experimental público",
-      "source_sha256": "e3487a5e90d2b1798502035887a8be99bd83d2739f3e6b1859538fe381b03c02",
+      "source_sha256": "08bd2637bd47caa9f8aa213d787ada5e7649ae1c884f3e4def17137c305d3e2b",
       "blocks": [
         "Labs experimental. Usa OCF Preview normal para el uso habitual.",
         "Novedades",
         "• Los controles de práctica visual a pantalla completa se desvanecen tras tres segundos de inactividad y reaparecen al tocar o usar una entrada de teclado compatible. Las escenas 3D y ligeras y la reproducción conservan su posición; se respetan los gestos activos, los diálogos, la navegación accesible y el movimiento reducido.",
+        "• Las prácticas visuales a pantalla completa usan el espacio inmersivo de Android de borde a borde en lugar de reservar franjas para las barras superior e inferior. La escena conserva su posición, los controles reaparecen al mostrarlos y las barras del sistema vuelven al salir o cuando las necesita la accesibilidad o el teclado.",
         "• Un nuevo entorno sonoro original de cascada sintetizada se genera sin conexión en el dispositivo, sin descargar audio. Elígelo en los preajustes de práctica visual o reutilízalo desde la Biblioteca; se repite de forma independiente junto al fondo Focus y la narración, con niveles guardados por separado.",
         "Correcciones",
         "• Los controles, la ayuda y los títulos accesibles de los visores de práctica visual usan los nombres localizados de las prácticas o 3D detallado en lugar de los nombres internos del kit Stillwater; se conserva la atribución original de los modelos.",
         "• Los ajustes de audio de práctica visual tienen en cuenta el espacio de navegación y teclado de Android para que Guardar siga accesible con las tres fuentes seleccionadas, texto ampliado o rotación. Los controles de la Barra de energía, la Caja 3D, el vuelo Focus y las vistas ligeras tienen diseños ajustados al espacio o desplazables.",
-        "• La reaparición de los controles a pantalla completa usa una protección de interacción independiente: el primer toque muestra los controles sin enviar órdenes de reproducción, y para cambiar la reproducción hace falta otra acción deliberada. Se bloquean los toques tardíos durante la transición.",
+        "• La reaparición de los controles a pantalla completa usa una protección de interacción independiente: el primer toque solo muestra los controles, sin enviar órdenes de reproducción ni mezcla. La reproducción, el volumen y otras acciones requieren otra entrada deliberada; se bloquean los toques tardíos durante la transición.",
         "Instalación y actualizaciones",
         "• Las futuras ofertas de actualización de Labs exigen notas públicas exactas revisadas antes de publicar y una relectura del contenido publicado. El actualizador sigue rechazando las notas ausentes o no válidas; los metadatos públicos corregidos de .27 restauran sus cambios concretos sin reemplazar el APK.",
         "Verificación",

@@ -1,0 +1,1 @@
+Fullscreen visual practices use immersive Android edge-to-edge space instead of reserved top and bottom bar bands. The scene keeps its position, controls remain available on reveal, and normal system bars return on exit or when needed by accessibility or the keyboard.

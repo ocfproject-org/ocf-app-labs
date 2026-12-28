@@ -4,16 +4,17 @@
   "notes": {
     "0.1.0-labs.28": {
       "title": "0.1.0-labs.28 — pré-lançamento experimental público",
-      "source_sha256": "e3487a5e90d2b1798502035887a8be99bd83d2739f3e6b1859538fe381b03c02",
+      "source_sha256": "08bd2637bd47caa9f8aa213d787ada5e7649ae1c884f3e4def17137c305d3e2b",
       "blocks": [
         "Labs experimental. Use o OCF Preview normal para uso habitual.",
         "Novidades",
         "• Os controles da prática visual em tela cheia desaparecem após três segundos de inatividade e reaparecem ao tocar ou usar uma entrada de teclado compatível. As cenas 3D e leves e a reprodução mantêm sua posição; gestos ativos, diálogos, navegação acessível e movimento reduzido são respeitados.",
+        "• As práticas visuais em tela cheia usam o espaço imersivo de ponta a ponta do Android, sem reservar faixas para as barras superior e inferior. A cena mantém sua posição, os controles ficam disponíveis ao reaparecer e as barras do sistema retornam ao sair ou quando necessárias para acessibilidade ou teclado.",
         "• Um novo ambiente sonoro original de cachoeira sintetizada é gerado offline no dispositivo, sem baixar áudio. Escolha-o nas predefinições da prática visual ou reutilize-o na Biblioteca; ele se repete independentemente da base Focus e da narração, com níveis salvos separadamente.",
         "Correções",
         "• Os controles, a ajuda e os títulos acessíveis dos visualizadores de prática visual usam os nomes localizados das práticas ou 3D detalhado em vez dos nomes internos do kit Stillwater; a atribuição original dos modelos é preservada.",
         "• As configurações de áudio da prática visual consideram o espaço de navegação e do teclado do Android para manter Salvar acessível com as três fontes selecionadas, texto maior ou rotação. Os controles da Barra de energia, Caixa 3D, voo Focus e vistas leves usam layouts ajustados ao espaço ou roláveis.",
-        "• A reaparição dos controles em tela cheia usa uma proteção de interação independente: o primeiro toque mostra os controles sem enviar comandos de mídia, e alterações na reprodução exigem uma ação deliberada posterior. Toques tardios durante a transição são bloqueados.",
+        "• A reaparição dos controles em tela cheia usa uma proteção de interação independente: o primeiro toque apenas mostra os controles, sem enviar comandos de mídia ou mixagem. Reprodução, volume e outras ações exigem uma entrada deliberada posterior; toques tardios durante a transição são bloqueados.",
         "Instalação e atualizações",
         "• As futuras ofertas de atualização do Labs exigem notas públicas exatas revisadas antes do lançamento e uma releitura do conteúdo publicado. O atualizador continua rejeitando notas ausentes ou inválidas; os metadados públicos corrigidos da .27 recuperam suas mudanças concretas sem substituir o APK.",
         "Verificação",
