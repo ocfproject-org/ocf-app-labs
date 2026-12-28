@@ -689,7 +689,9 @@ class VisualPracticeModulesHome extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(base.title)),
-      body: ListView(
+      body: SafeArea(
+        top: false,
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(c.choose),
@@ -822,6 +824,7 @@ class VisualPracticeModulesHome extends StatelessWidget {
             child: Text(CenterCopy(base).title),
           ),
         ],
+        ),
       ),
     );
   }
@@ -853,7 +856,9 @@ class LightweightVisualPracticeHome extends StatelessWidget {
           ),
         ),
       ),
-      body: ListView(
+      body: SafeArea(
+        top: false,
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(
@@ -896,6 +901,7 @@ class LightweightVisualPracticeHome extends StatelessWidget {
             child: Text(CenterCopy(base).title),
           ),
         ],
+        ),
       ),
     );
   }

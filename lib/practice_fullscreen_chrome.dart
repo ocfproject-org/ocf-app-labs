@@ -176,6 +176,30 @@ class PracticeChromeVisibility extends StatelessWidget {
   }
 }
 
+/// In compact or enlarged-text practice windows, keep every transport control
+/// reachable without letting a populated footer occupy the entire viewport.
+class PracticeCompactBottomBar extends StatelessWidget {
+  const PracticeCompactBottomBar({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (media.size.height >= 540 && media.textScaler.scale(16) < 24) {
+      return child;
+    }
+    final available = (media.size.height - media.padding.vertical -
+        media.viewInsets.bottom).clamp(0.0, media.size.height).toDouble();
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: available * .45),
+        child: SingleChildScrollView(child: child),
+      ),
+    );
+  }
+}
+
 /// Shared lightweight practice scaffold. The regular layout is unchanged;
 /// fullscreen controls overlay the whole body and never resize it when hidden.
 class PracticeFullscreenScaffold extends StatelessWidget {
@@ -211,7 +235,8 @@ class PracticeFullscreenScaffold extends StatelessWidget {
         ),
         body: body,
         bottomNavigationBar: bottomNavigationBar == null ? null :
-            PracticeChromeVisibility(visible: visible, child: bottomNavigationBar!),
+            PracticeChromeVisibility(visible: visible,
+              child: PracticeCompactBottomBar(child: bottomNavigationBar!)),
       ),
     ),
   );

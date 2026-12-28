@@ -1079,7 +1079,7 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
         ],
       ),
       body: SafeArea(
-        child: Column(
+        child: LayoutBuilder(builder: (context, constraints) => Column(
           children: [
             if (!_full && !keyboard && !compact)
               Text(
@@ -1096,7 +1096,8 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
               const SizedBox.shrink(),
             if (!keyboard)
               ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: compact ? 76 : 180),
+                constraints: BoxConstraints(maxHeight: (constraints.maxHeight * .34)
+                    .clamp(0.0, compact ? 76.0 : 180.0).toDouble()),
                 child: SingleChildScrollView(
                   child: _audioControls(compact: compact),
                 ),
@@ -1109,6 +1110,11 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
               key: const ValueKey('light-box-native-slot'),
               child: _visual(),
             ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight * .40),
+              child: SingleChildScrollView(
+                key: const Key('light-box-bottom-controls'),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (_trip && !_full && !keyboard && !compact)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -1234,8 +1240,11 @@ class _LightBoxLabsPageState extends State<LightBoxLabsPage>
                   ),
                 ],
               ),
+                ]),
+              ),
+            ),
           ],
-        ),
+        )),
       ),
     );
   }
