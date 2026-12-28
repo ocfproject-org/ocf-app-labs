@@ -14,3 +14,15 @@ scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 java -cp "$KOTLIN_LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect   -classpath "$ANDROID_JAR:$JSON_JAR:${stdlib[0]}" -d "$scratch/validator.jar"   "$root/android/app/src/stillwater/kotlin/org/ocfproject/ocf/preview/LightBoxLocalDesign.kt"   "$root/packaging/test/AndroidLightBoxLocalDesignTest.kt"
 java -cp "$scratch/validator.jar:$JSON_JAR:$ANDROID_JAR:${stdlib[0]}"   org.ocfproject.ocf.preview.AndroidLightBoxLocalDesignTestKt
+
+java -cp "$KOTLIN_LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
+  -classpath "${stdlib[0]}" -d "$scratch/title.jar" \
+  "$root/android/app/src/stillwater/kotlin/org/ocfproject/ocf/preview/LightBoxDocumentTitle.kt" \
+  "$root/packaging/test/AndroidLightBoxDocumentTitleTest.kt"
+mkdir "$scratch/viewers"
+java -cp "$scratch/title.jar:${stdlib[0]}" org.ocfproject.ocf.preview.AndroidLightBoxDocumentTitleTestKt \
+  "$root/android/app/src/stillwater/assets/stillwater-light-box/index.html" "$scratch/viewers"
+# Optional offline browser check using existing local Playwright; never fetch.
+if [[ ${OCF_VERIFY_LIGHT_BOX_TITLE_BROWSER:-0} == 1 ]]; then
+    node "$root/tools/light-box/test_title_accessibility.cjs" "$scratch/viewers"
+fi

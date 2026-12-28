@@ -149,20 +149,16 @@ private class LightBoxView(private val context:Context,id:Int,messenger:BinaryMe
                         WebResourceResponse("text/html","UTF-8",200,"OK",
                             mapOf("Cache-Control" to "no-store","X-Content-Type-Options" to "nosniff",
                                 "Content-Security-Policy" to CSP),
-                            context.assets.open("stillwater-light-box/index.html"))
+                            LightBoxDocumentTitle.localized(
+                                context.assets.open("stillwater-light-box/index.html"),
+                                mode, locale))
                     }catch(_:Exception){denied()}
                 }
                 return denied()
             }
             override fun onPageFinished(view:WebView,url:String){
                 if(url!=URL||closed||failed)return
-                val title=if(mode=="trip")"Focus 15 → 21" else when(locale){
-                    "es"->"Caja de conversión de energía · 3D"
-                    "pt"->"Caixa de conversão de energia · 3D"
-                    "fr"->"Boîte de conversion d’énergie · 3D"
-                    "zh"->"能量转换盒 · 3D"
-                    else->"Energy Conversion Box · 3D"
-                }
+                val title=LightBoxDocumentTitle.title(mode,locale)
                 eval("(()=>{document.title="+JSONObject.quote(title)+";return Boolean(window.OCFLightBox && window.OCFLightBox.init("+JSONObject.quote(mode)+","+JSONObject.quote(locale)+"))})()"){raw->
                     loaded=raw=="true"
                     if(!loaded)unavailable()
