@@ -11,6 +11,9 @@ import 'visual_practice_labs.dart';
 import 'visual_guided_pacing.dart';
 import 'practice_fullscreen_chrome.dart';
 import 'visual_practice_help.dart';
+import 'guided_preference_transfer_page.dart';
+import 'guided_preference_files.dart';
+import 'media.dart';
 import 'stillwater_labs.dart';
 import 'energy_bar_labs.dart';
 import 'energy_bar_audio.dart';
@@ -823,6 +826,13 @@ class VisualPracticeModulesHome extends StatelessWidget {
             ),
             child: Text(CenterCopy(base).title),
           ),
+          if (NativeGuidedPreferenceFiles.available)
+            OutlinedButton.icon(
+              onPressed: () => open('play/visual-preferences-export',
+                GuidedPreferenceTransferPage(library: energyBarAudio?.library ?? ManagedLibrary(root))),
+              icon: const Icon(Icons.file_upload_outlined),
+              label: Text(pacingCopy(context, 'Export visual preferences', 'Exportar preferencias visuales', 'Exportar preferências visuais', 'Exporter les préférences visuelles', '导出视觉偏好')),
+            ),
         ],
         ),
       ),
